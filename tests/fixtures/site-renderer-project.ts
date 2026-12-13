@@ -4,9 +4,9 @@ import { copyReferencePublication } from "./reference-publication.js"
 
 export async function writeSiteRendererProject(root: string, framework: "solid" | "react") {
   const files: Record<string, string> = {
-    "docs.config.ts": `export default { site: { title: "Framework guide", url: "https://example.test", agent: true, editUrl: "https://github.com/acme/docs/edit/main/{path}"${framework === "react" ? ', renderer: "react"' : ""} } }`,
+    "docs.config.ts": `export default { site: { title: "Framework guide", theme: { navigationPreset: "sidebar" }, url: "https://example.test", agent: true, editUrl: "https://github.com/acme/docs/edit/main/{path}"${framework === "react" ? ', renderer: "react"' : ""} } }`,
     "content/pages/guide/setup.md":
-      "---\ntitle: Setup\n---\n\n## Configure it\n\nInstall the toolkit.\n\n```text\nexample commands\n```",
+      "---\ntitle: Setup\n---\n\n## Configure it\n\nInstall the toolkit.\n\n```ts title=\"setup.ts\"\nconst tag = \"<toolkit>\"\n```",
     "content/pages/guide/setup.render.tsx":
       'export default function SetupBody(props) { return <section data-setup-body>{props.children}</section> }',
     "content/pages/guide/setup.meta.json":
@@ -86,8 +86,23 @@ Account answer.
   if (framework === "react") {
     files["docs.config.ts"] = `
           import { defineComponent, defineExample, schema, source } from "@docs-sdk-dev/core"
+          import { inlineSource } from "@docs-sdk-dev/core/sources"
           export default {
-            site: { title: "Framework guide", renderer: "react", url: "https://example.test", agent: true, editUrl: "https://github.com/acme/docs/edit/main/{path}" },
+            site: { title: "Framework guide", theme: { navigationPreset: "sidebar" }, renderer: "react", url: "https://example.test", agent: true, editUrl: "https://github.com/acme/docs/edit/main/{path}" },
+            collections: [{
+              id: "library", scope: "library",
+              from: inlineSource(() => [{ id: "badge", title: "Badge", data: {} }]),
+              template: { id: "library", source: "docs.config.ts", sections: [{
+                id: "preview",
+                build: () => ({
+                  markdown: "Portable badge.",
+                  example: {
+                    id: "badge", source: "site/badge.example.tsx", files: ["site/badge.example.tsx"],
+                    controls: { source: "site/badge.tsx", export: "Badge", props: [{ name: "label", kind: "string", value: "Ready" }] },
+                  },
+                }),
+              }] },
+            }],
             components: [
               defineComponent({ name: "VueCounter", framework: "vue", web: "site/vue-counter.vue", activation: "interaction", preload: "none", markdown: () => "Portable Vue counter." }),
               defineComponent({ name: "SvelteCounter", framework: "svelte", web: "site/svelte-counter.svelte", activation: "interaction", preload: "none", markdown: () => "Portable Svelte counter." }),
@@ -102,6 +117,8 @@ Account answer.
             })],
           }
         `
+    files["site/badge.tsx"] = 'export function Badge(props) { return <strong>{props.label}</strong> }'
+    files["site/badge.example.tsx"] = 'import { Badge } from "./badge"; export default function Example() { return <Badge label="Ready" /> }'
     files["site/preview.tsx"] = `
           import { useState } from "react"
           export function Preview({ label }) {

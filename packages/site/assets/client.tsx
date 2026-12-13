@@ -6,7 +6,7 @@ import {
 } from "virtual:docs-theme-client"
 import * as features from "virtual:docs-client-features"
 import loadNativeClient from "virtual:docs-native-client"
-import { syncHeadingPermalinks } from "./heading-permalinks.ts"
+import { mountChrome } from "./mount-chrome.ts"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
 import type { IslandScheduling } from "./island-plan.ts"
@@ -45,54 +45,7 @@ async function mountPage(initial = false, refresh = false) {
   void examples?.catch(() => {})
   if (query("[data-docs-header-menu]"))
     enhance(import("./header-menu.tsx"), ({ mountHeaderMenus }) => mountHeaderMenus(signal))
-  if (query("[data-docs-toc]")) enhance(import("./outline.ts"), ({ mount }) => mount(signal))
-  const root = document.documentElement
-  if (root.hasAttribute("data-docs-islands-site")) {
-    syncHeadingPermalinks()
-    let chrome: AbortController | undefined
-    let footerMounted = false
-    const syncChrome = () => {
-      if (!root.hasAttribute("data-docs-islands-theme")) {
-        chrome?.abort()
-        chrome = undefined
-        footerMounted = false
-        return
-      }
-      if (!chrome) {
-        const active = (chrome = new AbortController())
-        enhance(import("./scroll-edges.ts"), ({ mount }) => {
-          if (!active.signal.aborted) mount(active.signal)
-        })
-        if (features.outlineRange && query("[data-docs-outline-range]"))
-          enhance(features.outlineRange(), ({ mountOutlineRange }) => {
-            if (!active.signal.aborted) mountOutlineRange(active.signal)
-          })
-      }
-      if (
-        !footerMounted &&
-        (root.dataset.docsFooter === "scroll" || root.dataset.docsMobileFooter === "scroll")
-      ) {
-        footerMounted = true
-        const active = chrome
-        enhance(import("./scroll-footer.ts"), ({ mount }) => {
-          if (!active.signal.aborted) mount(active.signal)
-        })
-      }
-    }
-    const observer = new MutationObserver(syncChrome)
-    observer.observe(root, {
-      attributeFilter: ["data-docs-islands-theme", "data-docs-footer", "data-docs-mobile-footer"],
-    })
-    signal.addEventListener(
-      "abort",
-      () => {
-        observer.disconnect()
-        chrome?.abort()
-      },
-      { once: true },
-    )
-    syncChrome()
-  }
+  mountChrome(signal, enhance)
   const setupScheduling = async () => {
     if (!features.islandPlan || !features.islandPreloader) return
     const [plan, { createIslandPreloader }] = await Promise.all([

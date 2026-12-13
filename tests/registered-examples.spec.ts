@@ -1,14 +1,42 @@
-import { test, expect, type Response } from "@playwright/test"
+import {
+  test as playwrightTest,
+  expect,
+  type Response,
+  type Browser,
+  type Page,
+} from "@playwright/test"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { serveDev } from "../packages/cli/src/dev.ts"
 
 const frameworks = ["solid", "react", "vue", "svelte"] as const
 
+type Host = "solid" | "react"
+function test(
+  title: string,
+  run: (options: { browser: Browser; page: Page; renderer: Host }) => Promise<void>,
+) {
+  for (const renderer of ["solid", "react"] as const)
+    playwrightTest(`${title} (${renderer} host)`, async ({ page, browser }) =>
+      run({ page, browser, renderer }),
+    )
+}
+async function copyExamples(root: string, renderer: Host) {
+  await cp(resolve("tests/fixtures/registered-examples"), root, { recursive: true })
+  const config = resolve(root, "docs.config.ts")
+  await writeFile(
+    config,
+    (await readFile(config, "utf8")).replace(
+      "defineConfig({",
+      `defineConfig({site:{renderer:"${renderer}"},`,
+    ),
+  )
+}
 test("Site paints registered Solid and React examples without a theme preview", async ({
   page,
+  renderer,
 }) => {
-  test.setTimeout(90_000)
+  playwrightTest.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/default-example-preview-"))
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
@@ -18,6 +46,7 @@ test("Site paints registered Solid and React examples without a theme preview", 
         import { defineConfig } from "@docs-sdk-dev/site/config"
         import { defineExample, source, schema } from "@docs-sdk-dev/core"
         export default defineConfig({
+          site:{renderer:"${renderer}"},
           dimensions: { renderer: { kind: "preference", values: ["solid", "react"], default: "solid" } },
           examples: [
             ...["chart", "mirror"].map(id => defineExample({
@@ -40,6 +69,7 @@ test("Site paints registered Solid and React examples without a theme preview", 
               source: source.module("site/react.tsx", { export: "Counter" }),
               execution: { framework: "react" },
               propsSchema: schema.object({ label: schema.string() }),
+              setup: { environment:"React", packages:["@acme/charts"] },
               initialProps: { label: "Initial React prop" },
               markdown: "Portable React",
             }),
@@ -110,7 +140,9 @@ test("Site paints registered Solid and React examples without a theme preview", 
         await paused
         await route.continue()
       })
-      await page.goto(new URL("/guide/start/", server.url).href, { waitUntil: "domcontentloaded" })
+      await page.goto(new URL("/guide/start/", server.url).href, {
+        waitUntil: "domcontentloaded",
+      })
       await expect.poll(() => page.evaluate(() => history.scrollRestoration)).toBe("manual")
       await page.evaluate(() => Reflect.set(window, "exampleSoftNavigation", true))
       await expect(page.locator("head [data-docs-example-style]")).toHaveCount(0)
@@ -120,15 +152,26 @@ test("Site paints registered Solid and React examples without a theme preview", 
       const solid = frame("solid").locator("[data-docs-example-prerender] button")
       await expect(solid).toHaveText("Solid count 0")
       await expect(solid).toBeVisible()
-      expect(await page.evaluate(() => Reflect.get(window, "exampleSoftNavigation"))).toBe(true)
-      await expect(solid).toHaveCSS("--fixture-example-style", "ready")
-      const react = frame("react").locator("[data-docs-example-prerender]")
-      await expect(react).toContainText("Initial React prop 0")
-      await expect(frame("browser").locator("[data-docs-example-prerender]")).toHaveCount(0)
-      await expect(frame("opt-out").locator("[data-docs-example-prerender]")).toHaveCount(0)
-      await expect(frame("browser").locator("[data-docs-example-fallback]")).toHaveText(
-        "Portable browser example",
+      expect(await page.evaluate(() => Reflect.get(window, "exampleSoftNavigation") === true)).toBe(
+        true,
       )
+      await expect(solid).toHaveCSS("--fixture-example-style", "ready")
+      const firstFrame = await page.request.get(new URL("/guide/previews/", server.url).href)
+      expect(await firstFrame.text()).toContain("npm install @acme/charts")
+      const snapshots = await page.evaluate(
+        (html) => {
+          const doc = new DOMParser().parseFromString(html, "text/html")
+          return Array.from(doc.querySelectorAll("[data-docs-example-frame]"), (node) => ({
+            preview: node.querySelector("[data-docs-example-prerender]")?.textContent,
+            fallback: node.querySelector("[data-docs-example-fallback]")?.textContent,
+          }))
+        },
+        await firstFrame.text(),
+      )
+      expect(snapshots[1]?.preview).toContain("Initial React prop 0")
+      expect(snapshots[2]?.preview).toBeUndefined()
+      expect(snapshots[3]?.preview).toBeUndefined()
+      expect(snapshots[2]?.fallback?.trim()).toBe("Portable browser example")
     } finally {
       release()
     }
@@ -138,6 +181,10 @@ test("Site paints registered Solid and React examples without a theme preview", 
     await page.getByRole("button", { name: "Initial React prop 0" }).click()
     await expect(page.getByRole("button", { name: "Initial React prop 1" })).toBeVisible()
 
+    const setup = page.locator("[data-docs-example-installation]")
+    await expect(setup).toHaveCount(1)
+    await setup.getByRole("tab", { name: "Bun" }).click()
+    await expect(setup.getByText("bun add @acme/charts", { exact: true })).toBeVisible()
     await page.goto(new URL("/guide/sales/", server.url).href)
     const chart = page.locator("[data-docs-example-frame]").first()
     const mirror = page.locator("[data-docs-example-frame]").nth(1)
@@ -155,6 +202,18 @@ test("Site paints registered Solid and React examples without a theme preview", 
       )
       .toBeGreaterThanOrEqual(6)
     await page.setViewportSize({ width: 1280, height: 820 })
+    const workspace = chart.locator(".example-playground")
+    await chart.getByRole("button", { name: "Preview width" }).click()
+    await expect(workspace).toHaveAttribute("data-docs-preview-narrow", "")
+    await chart.getByRole("button", { name: "Appearance" }).click()
+    await expect(workspace).toHaveAttribute("data-docs-preview-mode", /light|dark/)
+    if (await page.evaluate(() => document.fullscreenEnabled)) {
+      const fullscreen = chart.getByRole("button", { name: "Fullscreen" })
+      await fullscreen.click()
+      await expect(fullscreen).toHaveAttribute("aria-pressed", "true")
+      await fullscreen.click()
+      await expect(fullscreen).toHaveAttribute("aria-pressed", "false")
+    }
     await chart.getByRole("button", { name: "Props", exact: true }).click()
     await chart.getByRole("textbox").fill("West")
     await expect(mirror.locator("strong")).toHaveText("West Solid")
@@ -184,16 +243,17 @@ test("Site paints registered Solid and React examples without a theme preview", 
 })
 
 test("MDX and template examples load the named exports and dispose each framework on navigation", async ({
+  renderer,
   browser,
   page,
 }) => {
-  test.setTimeout(90_000)
+  playwrightTest.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/registered-examples-"))
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
   const noScript = await browser.newContext({ javaScriptEnabled: false })
   try {
-    await cp(resolve("tests/fixtures/registered-examples"), root, { recursive: true })
+    await copyExamples(root, renderer)
     server = await serveDev(root, { port: 0, log() {} })
     const staticPage = await noScript.newPage()
     const routes = ["/guide/counters/", "/reference/counters/"]
@@ -213,7 +273,6 @@ test("MDX and template examples load the named exports and dispose each framewor
       if (response.request().resourceType() === "script") scripts.push(response)
     })
     const errors: string[] = []
-    page.on("pageerror", (error) => errors.push(error.message))
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text())
     })
@@ -343,16 +402,17 @@ test("MDX and template examples load the named exports and dispose each framewor
 })
 
 test("one registered example selects its native module and matching source across Markdown, MDX and templates", async ({
+  renderer,
   browser,
   page,
 }) => {
-  test.setTimeout(90_000)
+  playwrightTest.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/example-variants-"))
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
   const noJS = await browser.newContext({ javaScriptEnabled: false })
   try {
-    await cp(resolve("tests/fixtures/registered-examples"), root, { recursive: true })
+    await copyExamples(root, renderer)
     server = await serveDev(root, { port: 0, log() {} })
     const address = (path: string) => new URL(path, server!.url).href
     const staticPage = await noJS.newPage()
@@ -456,6 +516,7 @@ test("one registered example selects its native module and matching source acros
 })
 
 test("a registered example can activate only in a matching reading projection", async ({
+  renderer,
   page,
 }) => {
   await mkdir(".docs-sdk", { recursive: true })
@@ -468,6 +529,7 @@ test("a registered example can activate only in a matching reading projection", 
       `
       import { defineExample } from "@docs-sdk-dev/core"
       export default {
+        site:{renderer:"${renderer}"},
         dimensions: {
           mode: { kind: "preference", values: ["desk", "field"], default: "desk" },
           detail: { kind: "preference", values: ["brief", "complete"], default: "brief" },

@@ -1,3 +1,5 @@
+import { navigationChrome } from "./navigation-chrome.js"
+import type { SiteThemeChrome, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
@@ -12,7 +14,7 @@ import {
   firstDirectoryRoute,
   mountNavigationRoute,
   navigationWindow,
-  productNavigation,
+  planNavigationChrome,
 } from "@docs-sdk-dev/web/navigation"
 import {
   editionTextFor,
@@ -40,6 +42,7 @@ import {
 } from "@docs-sdk-dev/web/renderers"
 import { defaultRenderers, type IslandPreviews } from "./content.js"
 import {
+  ArticleNeighbors,
   AdjacentPages,
   EditionNavigation,
   NavigationTree,
@@ -124,18 +127,27 @@ function CompactOutline({
     : items.map((entry) => createElement(OutlineLink, { key: entry.anchor, entry }))
   return createElement(
     "details",
-    { className: "islands-compact-outline" },
+    { className: "islands-compact-outline", "data-docs-compact-outline": "" },
     createElement(
       "summary",
-      null,
+      { "data-docs-outline-label": label },
       icon("M2 4h12M2 8h8M2 12h4"),
-      createElement("span", { className: "islands-outline-title" }, label),
+      createElement(
+        "span",
+        { className: "islands-outline-title" },
+        createElement("span", { "data-docs-compact-outline-label": "" }, label),
+      ),
       icon("m4 6 4 4 4-4"),
     ),
     createElement(
       "nav",
-      { "aria-label": label },
-      items.length > 0 && createElement("div", { "data-docs-toc": "" }, links),
+      { id: "docs-compact-outline-panel", "aria-label": label },
+      items.length > 0 &&
+        createElement(
+          "div",
+          { "data-docs-toc": "", "data-docs-outline-range": items.length > 1 ? "" : undefined },
+          links,
+        ),
       actions && createElement("div", { className: "outline-actions" }, actions),
     ),
   )
@@ -163,10 +175,15 @@ interface PageOptions {
   search?: ReactNode
   /** Allow a Site layout to request search while keeping its header fallback. */
   searchInLayout?: boolean
+  chrome?: SiteThemeChrome
+  navigationPreset?: ThemeConfig["navigationPreset"]
+  reading?: Readonly<Record<string, string>>
+  quickstart?: ReactNode
   headerActions?: ReactNode
   outlineActions?: ReactNode
   islands?: ReactNode
   footer?: ReactNode
+  footerAppearance?: ReactNode
   access?: Omit<DocsAccessProps, "theme">
   surface?: "page" | "embedded"
   labels?: Parameters<typeof labelsFor>[1]
@@ -207,10 +224,15 @@ function documentShell({
   link,
   search,
   searchInLayout,
+  chrome,
+  navigationPreset,
+  reading,
+  quickstart,
   headerActions,
   outlineActions,
   islands,
   footer,
+  footerAppearance,
   access,
   surface,
   labels,
@@ -239,17 +261,54 @@ function documentShell({
     nativeLayout !== false &&
     isDefaultDocsLayout(Layout) &&
     articleAttributes?.["data-docs-site-shell"] === undefined
+  const islandsSite = hostIslandsShell && !!articleAttributes
+  const appearanceSlot = (position: "header" | "drawer" | "sidebar" | "outline" | "article-end") =>
+    islandsSite &&
+    createElement("div", {
+      "data-docs-appearance-location": position,
+      style: { display: "var(--docs-appearance-slot-display,contents)" },
+    })
   const headerSearch =
     searchInLayout && search
       ? createElement("div", { "data-docs-header-search-fallback": "" }, search)
       : search
   const layoutSearch = () =>
     search && createElement("div", { "data-docs-layout-search": "" }, search)
-  const view = navigation.views?.products
-  const products =
-    surface === "page" && view && isStaticRegion(Layout)
-      ? productNavigation(view, document.key)
-      : undefined
+  const plan = planNavigationChrome(
+    navigation,
+    document.key,
+    sidebarSetting,
+    chrome,
+    navigationPreset ?? theme.navigationPreset ?? (dimensionControls ? undefined : "products"),
+  )
+  const { placed, composition, brandLabel, productScope } = plan
+  const products = surface === "page" && isStaticRegion(Layout) ? plan.products : undefined
+  const showSidebar =
+    !dimensionControls ||
+    (sidebarSetting !== false &&
+      theme.Sidebar !== null &&
+      (navigationPreset === "sidebar" ||
+        theme.navigationPreset === "sidebar" ||
+        chrome?.selectors?.length ||
+        composition.primary ||
+        composition.brand ||
+        composition.actions ||
+        composition.before ||
+        composition.after ||
+        chrome?.header === "hidden" ||
+        products ||
+        plan.sidebarView?.nodes.length ||
+        theme.Sidebar ||
+        Object.keys(theme.slots ?? {}).some((name) => name.startsWith("navigation."))))
+  const docked =
+    hostIslandsShell &&
+    sidebarSetting !== false &&
+    nativeLayout !== "full" &&
+    nativeLayout !== "home" &&
+    theme.Sidebar !== null &&
+    (chrome?.header === "hidden" ||
+      (chrome?.header !== "top" &&
+        !!(composition.brand || composition.primary || composition.actions)))
   const Link: DocsLink =
     link ??
     ((props) => createElement("a", { ...props, href: mountNavigationRoute(base, props.href) }))
@@ -267,21 +326,39 @@ function documentShell({
         !mobile && products.prefix
           ? products.product.title.slice(products.prefix.length + 1)
           : products.product.title,
-      label: fill(labels.productNavigation, { name: products.product.title }),
-      mobileLabel: fill(labels.productNavigation, { name: "" }).trim(),
+      label:
+        brandLabel ??
+        (productScope
+          ? fill(labels.productNavigation, { name: products.product.title })
+          : products.product.title),
+      semantic: !!productScope,
+      mobileLabel:
+        brandLabel ??
+        (productScope
+          ? fill(labels.productNavigation, { name: "" }).trim()
+          : labels.primaryNavigation),
       mobile,
       brand: mobile
         ? undefined
         : { href: mountNavigationRoute(base, "/"), title: siteTitle, compact: products.prefix },
     })
-  const productSections = (mobile: boolean) =>
-    products?.sections.length
+  const productSections = (mobile: boolean, vertical = false) =>
+    products && (products.sections.length || mobile)
       ? createElement(
           "nav",
           {
+            hidden: !products.sections.length || undefined,
             "aria-label": labels.documentationSections,
-            className: mobile ? "docs-mobile-sections" : "docs-product-sections",
-            ...(mobile ? {} : docsChrome.primaryNavigation),
+            className: vertical
+              ? "docs-sidebar-sections"
+              : mobile
+                ? "docs-mobile-sections"
+                : "docs-product-sections",
+            ...(vertical
+              ? { "data-docs-nav": mobile ? undefined : "sidebar-sections" }
+              : mobile
+                ? {}
+                : docsChrome.primaryNavigation),
           },
           products.sections.map((section) =>
             createElement(Link, {
@@ -298,8 +375,7 @@ function documentShell({
           ),
         )
       : null
-  const sidebar =
-    sidebarSetting === false ? undefined : navigation.views?.[sidebarSetting ?? "sidebar"]
+  const sidebar = plan.sidebarView
   const header = navigation.views?.header
   // As in the Docs Site, the sidebar controls area holds each reading preference unless a theme replaces that area or
   // the host supplies its own dimension controls.
@@ -314,8 +390,19 @@ function documentShell({
       : []
   const Icon = theme.NavigationIcon
   const icon = Icon ? (name: string) => createElement(Icon, { name }) : undefined
-  const region = { document, navigation, locale, labels, siteTitle, dimensionControls }
+  const regionProps = { document, navigation, locale, labels, siteTitle, dimensionControls }
+  const { compose, navigationView } = navigationChrome(
+    plan,
+    regionProps,
+    theme,
+    Link,
+    icon,
+    reading ?? page.contextSnapshot?.values ?? document.identity.dimensions,
+    { search: headerSearch, repository: headerActions, quickstart },
+  )
+  const region = { ...regionProps, navigationView }
   const primaryNavigation = () => {
+    if (composition.primary) return compose("primary")
     if (products) return productSections(false)
     if (header)
       return createElement(NavigationTree, {
@@ -326,7 +413,7 @@ function documentShell({
         windowSize,
         icon,
       })
-    if (navigation.sections.length === 0) return null
+    if (dimensionControls || navigation.sections.length === 0) return null
     const sections =
       windowSize === undefined
         ? navigation.sections
@@ -376,13 +463,24 @@ function documentShell({
           children: document.nativeView?.semantic ? semantic() : undefined,
         })
     : semantic
+  const adjacent = {
+    navigation: products?.state ?? sidebar ?? navigation,
+    link: Link,
+    previousLabel: labels.previousPage,
+    nextLabel: labels.nextPage,
+  }
   const articleHeader = () =>
     slot(
       "ArticleHeader",
       createElement(
         "header",
         docsChrome.articleHeading,
-        createElement("div", docsChrome.articleTitle, createElement(Document.Title, { document })),
+        createElement(
+          "div",
+          docsChrome.articleTitle,
+          createElement(Document.Title, { document }),
+          islandsSite && createElement(ArticleNeighbors, adjacent),
+        ),
         createElement(Document.Description, {
           document,
           className: docsChrome.articleDescription.className,
@@ -394,11 +492,8 @@ function documentShell({
     slot(
       "Pagination",
       createElement(AdjacentPages, {
-        navigation: products?.state ?? navigation,
-        link: Link,
+        ...adjacent,
         label: labels.pagination,
-        previousLabel: labels.previousPage,
-        nextLabel: labels.nextPage,
       }),
     )
   const defaultOutline =
@@ -407,12 +502,34 @@ function documentShell({
     isStaticRegion(Layout) &&
     !theme.Outline &&
     document.presentation?.layout !== "home"
+  const actions = showOutlineActions
+    ? namedSlot("outline.actions", slot("OutlineActions", outlineActions))
+    : null
+  const hasRail = nativeLayout !== "full" && document.presentation?.layout !== "home"
+  const compact = () =>
+    namedSlot(
+      "outline.compact",
+      createElement(CompactOutline, {
+        items: hasRail ? outline : [],
+        label: labels.onThisPage,
+        actions,
+      }),
+    )
   const desktopOutline = () => {
-    const actions = showOutlineActions
-      ? namedSlot("outline.actions", slot("OutlineActions", outlineActions))
-      : null
+    if (islandsSite && !hasRail && actions)
+      return createElement(
+        "div",
+        { ...docsChrome.outlineRail, style: { display: "contents" } },
+        compact(),
+      )
+    const singleStatic =
+      islandsSite &&
+      outline.length === 1 &&
+      !document.sections.some((section) =>
+        section.artifacts.some((artifact) => artifact.html.includes("data-docs-when=")),
+      )
     const contents = createElement(TableOfContents, {
-      items: outline,
+      items: singleStatic ? [] : outline,
       rail: defaultOutline,
       label: labels.onThisPage,
       actions,
@@ -421,26 +538,24 @@ function documentShell({
       Fragment,
       null,
       namedSlot("outline.before"),
+      compose("outline"),
       contents,
       namedSlot("outline.after"),
     )
     return defaultOutline &&
       (outline.length ||
-        theme.OutlineActions ||
-        outlineActions ||
+        composition.outline ||
+        actions ||
+        theme.slots?.["outline.compact"] ||
         theme.slots?.["outline.before"] ||
         theme.slots?.["outline.after"] ||
         theme.slots?.["outline.actions"])
       ? createElement(
           "div",
           docsChrome.outlineRail,
-          hostIslandsShell &&
-            createElement(CompactOutline, {
-              items: outline,
-              label: labels.onThisPage,
-              actions,
-            }),
+          hostIslandsShell && compact(),
           regions,
+          appearanceSlot("outline"),
         )
       : slot("Outline", regions)
   }
@@ -454,28 +569,97 @@ function documentShell({
           Fragment,
           null,
           dimensionControls?.("navigation.filters"),
-          createElement(EditionNavigation, {
-            editions: navigation.editions,
-            switchers: dimensionControls ? undefined : navigation.switchers,
-            link: Link,
-            text: editionTextFor(labels),
-          }),
+          !dimensionControls &&
+            createElement(EditionNavigation, {
+              editions: navigation.editions,
+              switchers: navigation.switchers,
+              link: Link,
+              text: editionTextFor(labels),
+            }),
         ),
       ),
     )
-  // Custom filter slots own their placement and may include unique element IDs.
-  const drawerFilters =
-    hostIslandsShell && dimensionControls && theme.slots?.["navigation.filters"] === undefined
+  const integrated = islandsSite && dimensionControls && (chrome?.selectors?.length || products)
+  const automaticControls = () => dimensionControls?.("navigation.filters")
+  const headerDimensions =
+    (integrated || theme.slots?.["header.dimensions"]) &&
+    createElement(
+      "div",
+      {
+        className: "docs-header-dimensions",
+        style: { display: "var(--docs-dimension-stack-display,contents)" },
+      },
+      createElement(
+        "div",
+        { className: "docs-header-preferences", "data-docs-nav": "header-preferences" },
+        namedSlot("header.dimensions", integrated ? automaticControls() : null),
+      ),
+    )
+  const drawerFilters = integrated
+    ? createElement(
+        "div",
+        {
+          className: "docs-drawer-dimensions",
+          style: { display: "var(--docs-dimension-stack-display,contents)" },
+        },
+        automaticControls(),
+      )
+    : hostIslandsShell && dimensionControls && theme.slots?.["navigation.filters"] === undefined
       ? filters("drawer-filters")
       : null
   const sidebarRail = (children: ReactNode) =>
     hostIslandsShell && sidebarSetting !== false && nativeLayout !== "full"
-      ? createElement(
-          "div",
-          { className: "ui-sidebar-rail", "data-docs-page-region": "sidebar" },
-          children,
-        )
+      ? createElement("div", { className: "ui-sidebar-rail" }, children)
       : children
+  const renderHeader = () =>
+    slot(
+      "Header",
+      createElement(
+        "header",
+        {
+          ...docsChrome.header,
+          className: docsChrome.header.className + (docked ? " docs-docked" : ""),
+        },
+        namedSlot("header.start"),
+        namedSlot("brand.before"),
+        products
+          ? productMenu(false)
+          : createElement(Link, { ...docsChrome.brand, children: siteTitle }),
+        namedSlot("brand.after"),
+        compose("brand"),
+        namedSlot("header.navigation", primaryNavigation()),
+        (composition.actions ||
+          quickstart ||
+          preferences.length > 0 ||
+          headerSearch ||
+          headerActions ||
+          islandsSite ||
+          theme.slots?.["header.end"]) &&
+          createElement(
+            "div",
+            docsChrome.headerActions,
+            namedSlot(
+              "header.end",
+              createElement(
+                Fragment,
+                null,
+                preferences.length > 0 &&
+                  createElement(SidebarPreferences, {
+                    placement: "header",
+                    preferences,
+                  }),
+                !placed.has("quickstart") && quickstart,
+                headerDimensions,
+                !placed.has("search") && headerSearch,
+                !placed.has("repository") && headerActions,
+                compose("actions"),
+              ),
+            ),
+            appearanceSlot("header"),
+          ),
+        access && createElement(DocsAccess, { ...access, labels, theme }),
+      ),
+    )
   const body =
     nativeLayout === false
       ? content()
@@ -486,45 +670,22 @@ function documentShell({
               surface === "embedded"
                 ? empty
                 : () =>
-                    slot(
-                      "Header",
-                      createElement(
-                        "header",
-                        docsChrome.header,
-                        namedSlot("header.start"),
-                        namedSlot("brand.before"),
-                        products
-                          ? productMenu(false)
-                          : createElement(Link, { ...docsChrome.brand, children: siteTitle }),
-                        namedSlot("brand.after"),
-                        primaryNavigation(),
-                        (preferences.length > 0 ||
-                          headerSearch ||
-                          headerActions ||
-                          theme.slots?.["header.end"]) &&
-                          createElement(
-                            "div",
-                            docsChrome.headerActions,
-                            namedSlot(
-                              "header.end",
-                              createElement(
-                                Fragment,
-                                null,
-                                preferences.length > 0 &&
-                                  createElement(SidebarPreferences, {
-                                    placement: "header",
-                                    preferences,
-                                  }),
-                                headerSearch,
-                                headerActions,
-                              ),
-                            ),
-                          ),
-                        access && createElement(DocsAccess, { ...access, labels, theme }),
-                      ),
-                    ),
+                    docked
+                      ? createElement("div", { className: "docs-mobile-bar-space" })
+                      : renderHeader(),
             search: surface === "embedded" ? () => search : searchInLayout ? layoutSearch : empty,
-            footer: () => slot("Footer", footer),
+            footer: () =>
+              slot(
+                "Footer",
+                footerAppearance !== undefined || theme.slots?.["footer.appearance"] !== undefined
+                  ? createElement(
+                      "footer",
+                      docsChrome.footer,
+                      footer,
+                      namedSlot("footer.appearance", footerAppearance),
+                    )
+                  : footer,
+              ),
             pagination,
             content,
             articleHeader,
@@ -533,6 +694,10 @@ function documentShell({
                 "main",
                 {
                   ...articleAttributes,
+                  "data-docs-search-product": islandsSite ? productScope?.product.id : undefined,
+                  "data-docs-search-product-title": islandsSite
+                    ? productScope?.product.title
+                    : undefined,
                   ...docsChrome.article,
                   id: surface === "page" ? "main" : undefined,
                 },
@@ -546,55 +711,105 @@ function documentShell({
                       articleHeader:
                         !native || document.nativeView?.bodyOnly ? articleHeader : undefined,
                       content,
+                      reading: () => compose("article"),
                       pagination,
                     },
                   }),
                 ),
+                islandsSite &&
+                  !hasRail &&
+                  actions &&
+                  createElement(
+                    "div",
+                    { "data-docs-article-actions": "wide" },
+                    createElement("div", { className: "outline-actions" }, actions),
+                  ),
+                appearanceSlot("article-end"),
               ),
             navigation: () =>
-              slot(
-                "Sidebar",
-                sidebarRail(
-                  createElement(
-                    Fragment,
-                    null,
-                    namedSlot("navigation.before"),
-                    filters("reading-filters"),
-                    sidebarSetting !== false &&
-                      nativeLayout !== "full" &&
-                      createElement(NavigationTree, {
-                        key: "navigation",
-                        label: labels.documentationNavigation,
-                        menuLabel: labels.menu,
-                        ...(products
-                          ? {
-                              state: products.state,
-                              grouped: true,
-                            }
-                          : sidebar
-                            ? { view: sidebar, documentKey: document.key }
-                            : { sections: navigation.sections }),
-                        link: Link,
-                        windowSize,
-                        icon,
-                        mobile: surface === "page",
-                        mobileIntro: createElement(
-                          Fragment,
-                          null,
-                          productMenu(true),
-                          namedSlot("navigation.drawer"),
-                          preferences.length > 0 &&
-                            createElement(SidebarPreferences, { placement: "drawer", preferences }),
-                          productSections(true),
-                          drawerFilters,
-                        ),
-                      }),
-                    namedSlot("navigation.after"),
+              !showSidebar
+                ? null
+                : slot(
+                    "Sidebar",
+                    sidebarRail(
+                      createElement(
+                        Fragment,
+                        null,
+                        docked && renderHeader(),
+                        namedSlot("navigation.before"),
+                        (!integrated || theme.slots?.["navigation.filters"]) &&
+                          filters("reading-filters"),
+                        sidebarSetting !== false &&
+                          nativeLayout !== "full" &&
+                          createElement(NavigationTree, {
+                            key: "navigation",
+                            label: labels.documentationNavigation,
+                            menuLabel: labels.menu,
+                            ...(products
+                              ? {
+                                  state: products.state,
+                                  grouped: true,
+                                }
+                              : sidebar
+                                ? { state: sidebar }
+                                : {
+                                    grouped: islandsSite,
+                                    sections:
+                                      dimensionControls && navigationPreset !== "sidebar"
+                                        ? []
+                                        : navigation.sections,
+                                  }),
+                            link: Link,
+                            windowSize,
+                            icon,
+                            mobile: surface === "page",
+                            desktopContent: (children) =>
+                              namedSlot(
+                                "navigation.desktop",
+                                createElement(Fragment, null, children, compose("after")),
+                              ),
+                            mobileContent: (children) => namedSlot("navigation.mobile", children),
+                            desktopBefore: createElement(
+                              Fragment,
+                              null,
+                              compose("before"),
+                              chrome?.sections === "vertical" && productSections(false, true),
+                            ),
+                            desktopAfter: appearanceSlot("sidebar"),
+                            mobileAfter: createElement(
+                              Fragment,
+                              null,
+                              compose("after", true),
+                              appearanceSlot("drawer"),
+                            ),
+                            mobileIntro: createElement(
+                              Fragment,
+                              null,
+                              productSections(true),
+                              createElement(
+                                "div",
+                                { className: "docs-mobile-switchers" },
+                                !docked && productMenu(true),
+                                compose("brand", true),
+                                compose("primary", true),
+                                compose("actions", true),
+                                compose("before", true),
+                                namedSlot("navigation.drawer", drawerFilters),
+                                preferences.length > 0 &&
+                                  createElement(SidebarPreferences, {
+                                    placement: "drawer",
+                                    preferences,
+                                  }),
+                              ),
+                              chrome?.sections === "vertical" && productSections(true, true),
+                            ),
+                          }),
+                        namedSlot("navigation.after"),
+                      ),
+                    ),
                   ),
-                ),
-              ),
 
-            outline: nativeLayout === "full" ? empty : desktopOutline,
+            outline: nativeLayout === "full" && !(islandsSite && actions) ? empty : desktopOutline,
           },
         })
   const shell = createElement(
@@ -629,7 +844,7 @@ function documentShell({
   } = labels
   return createElement(ThemeControlsProvider, {
     locale,
-    product: products && { id: products.product.id, title: products.product.title },
+    product: productScope && { id: productScope.product.id, title: productScope.product.title },
     labels: {
       appearance,
       systemTheme,

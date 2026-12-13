@@ -18,6 +18,7 @@ import {
   query,
   type DocumentViewDefinition,
 } from "@docs-sdk-dev/core/authoring"
+import { content } from "@docs-sdk-dev/core/content"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import {
   defineSource,
@@ -47,7 +48,8 @@ export {
 } from "./component-presentation.js"
 export type { ComponentOptions, ComponentData, PublicComponent } from "./components.js"
 
-type Framework = "solid" | "react"
+const frameworks = ["react", "solid", "vue", "svelte"] as const
+type Framework = (typeof frameworks)[number]
 export interface ComponentPage extends ComponentData {
   framework?: Framework
   registryItem?: RegistryItem
@@ -67,11 +69,13 @@ type Implementation = ComponentOptions & {
   overrides?: Readonly<Record<string, Partial<Override>>>
 }
 type FrameworkEditions = {
-  /** An existing edition dimension with "react" and/or "solid" values. */
+  /** An existing edition dimension with one value per implementation. */
   dimension: string
-  /** Omit both entries to infer related workspace packages from their names and dependencies. */
+  /** Omit the entries to infer related workspace packages from their names and dependencies. */
   react?: Implementation
   solid?: Implementation
+  vue?: Implementation
+  svelte?: Implementation
 }
 export interface ComponentDocsOptions extends ComponentOptions {
   scope?: string
@@ -119,7 +123,7 @@ export function componentCatalog(
 export const componentDocsTemplate = defineTemplate<ComponentPage>({
   id: "component-docs",
   source: "@docs-sdk-dev/typescript/component-docs",
-  revision: "2",
+  revision: "3",
   contract: { entityType: "component" },
   sections: [
     { id: "preview", build: ({ data }) => data.preview ?? null },
@@ -157,7 +161,15 @@ export const componentDocsTemplate = defineTemplate<ComponentPage>({
       id: "examples",
       title: "Example source",
       build: ({ data }) =>
-        data.code ? markdown(codeFence(data.code), data.preview?.source) : null,
+        data.code
+          ? markdown(
+              codeFence(
+                data.code,
+                data.framework === "svelte" || data.framework === "vue" ? data.framework : "tsx",
+              ),
+              data.preview?.source,
+            )
+          : null,
     },
     {
       id: "props",
@@ -175,6 +187,29 @@ export const componentDocsTemplate = defineTemplate<ComponentPage>({
             }
           : null,
     },
+    ...(["events", "slots"] as const).map((id) => ({
+      id,
+      title: id === "events" ? "Events" : "Slots",
+      build: ({ data }: { data: ComponentPage }) => {
+        const props = data.component[id]
+        if (!props?.length) return null
+        return {
+          ...content.group([
+            content.table({
+              columns: [id === "events" ? "Event" : "Slot", data.text.type, data.text.description],
+              rows: props.map((member) => [
+                content.inlineCode(member.name),
+                content.inlineCode(member.type),
+                member.description,
+              ]),
+            }),
+          ]),
+          source: data.component.source,
+          evidence: "extracted" as const,
+          derivedFrom: [data.ids.component],
+        }
+      },
+    })),
     {
       id: "stories",
       title: "Storybook",
@@ -283,8 +318,8 @@ async function discover(ctx: SourceContext, options: ComponentOptions) {
 
 function inferredFramework(pkg: Manifest): Framework | undefined {
   const deps = { ...pkg.dependencies, ...pkg.peerDependencies }
-  if (!!deps.react === !!deps["solid-js"]) return
-  return deps.react ? "react" : "solid"
+  const matches = frameworks.filter((name) => deps[name === "solid" ? "solid-js" : name])
+  return matches.length === 1 ? matches[0] : undefined
 }
 
 /** Keep presentation callbacks and template overrides out of the TypeScript extraction cache key. */
@@ -313,35 +348,32 @@ async function implementations(
   options: ComponentDocsOptions,
   axis?: FrameworkEditions,
 ) {
-  if (axis?.react || axis?.solid) {
+  const declared = frameworks.filter((name) => axis?.[name])
+  if (axis && declared.length) {
     if (options.from || options.entry || options.packageJson)
       throw new DocsError(
         "DOCS_TYPESCRIPT_ENTRY",
         "Choose either a shared source or framework-specific entries.",
       )
-    return (["react", "solid"] as const).flatMap((framework) => {
-      const implementation = axis[framework]
-      if (!implementation) return []
+    return declared.map((framework) => {
+      const implementation = axis[framework]!
       if (!implementation.entry && !implementation.packageJson)
         throw new DocsError(
           "DOCS_TYPESCRIPT_ENTRY",
           "Set entry or packageJson for " + framework + ".",
         )
-      return [
-        {
-          framework,
-          implementation,
-          source: components(
-            extraction({
-              ...options,
-              ...implementation,
-              allowMissing:
-                implementation.allowMissing ??
-                (!implementation.select && !!(axis.react && axis.solid)),
-            }),
-          ),
-        },
-      ]
+      return {
+        framework,
+        implementation,
+        source: components(
+          extraction({
+            ...options,
+            ...implementation,
+            allowMissing:
+              implementation.allowMissing ?? (!implementation.select && declared.length > 1),
+          }),
+        ),
+      }
     })
   }
   const framework = typeof options.framework === "string" ? options.framework : undefined
@@ -413,14 +445,25 @@ function pages(options: ComponentDocsOptions) {
           )
           if (owner && !manifests.has(owner)) manifests.set(owner, await manifest(ctx, owner))
           const pkg = (owner && manifests.get(owner)) || {}
-          const framework = declared ?? inferredFramework(pkg)
+          const framework = declared ?? component.framework ?? inferredFramework(pkg)
+          if (declared && component.framework && declared !== component.framework)
+            throw new DocsError(
+              "DOCS_SOURCE_CONFLICT",
+              name +
+                " uses the " +
+                component.framework +
+                " component contract in a " +
+                declared +
+                " entry. Check framework entries.",
+              { source: path },
+            )
           if (axis) {
             if (!axis.dimension.trim() || !framework)
               throw new DocsError(
                 "DOCS_TYPESCRIPT_ENTRY",
                 "Cannot determine framework for " +
                   path +
-                  ". Set framework.dimension and explicit framework.react or framework.solid entries.",
+                  ". Set framework.dimension and declare each implementation entry explicitly.",
                 { source: path },
               )
             if (!implementation) {
@@ -544,22 +587,28 @@ function pages(options: ComponentDocsOptions) {
             } else if (example !== false) {
               if (typeof options.preview === "function") data.preview = options.preview(data)
               const folder = path.slice(0, path.lastIndexOf("/") + 1)
-              const stem = path.replace(/\.[^.]+$/, "")
+              const stem = path.replace(/(?:\.(?:svelte|vue))?(?:\.d)?\.[^.]+$/, "")
+              const extension =
+                framework === "vue" || framework === "svelte" ? "." + framework : ".tsx"
               const file =
                 example ??
                 [
-                  folder + name + ".example.tsx",
-                  ...(single ? [stem + ".example.tsx", stem + "-example.tsx"] : []),
-                  ...(framework ? ["examples/" + record.id + "." + framework + ".tsx"] : []),
-                  ...(!axis ? ["examples/" + record.id + ".tsx"] : []),
+                  folder + name + ".example" + extension,
+                  ...(single ? [stem + ".example" + extension, stem + "-example" + extension] : []),
+                  ...(framework ? ["examples/" + record.id + "." + framework + extension] : []),
+                  ...(!axis ? ["examples/" + record.id + extension] : []),
                 ].find((file) => files.has(file))
               if (!data.preview && file) {
                 const input = await ctx.read(file)
-                const controls = componentControls(
-                  component.props,
-                  exampleProps(input.text, file, name),
-                  { source: entry ?? path, export: name },
-                )
+                const controls =
+                  framework === "vue" ||
+                  framework === "svelte" ||
+                  (entry && /\.d\.[cm]?ts$/.test(entry))
+                    ? undefined
+                    : componentControls(component.props, exampleProps(input.text, file, name), {
+                        source: entry ?? path,
+                        export: name,
+                      })
                 data.code = input.text
                 data.preview = {
                   ...defineExample({
@@ -620,7 +669,7 @@ export function componentDocs(options: ComponentDocsOptions = {}) {
   const scope = options.scope ?? "components"
   return defineExtension({
     id: "presets/component-docs/" + scope,
-    version: "2",
+    version: "3",
     collections: [
       defineCollection({
         id: scope,

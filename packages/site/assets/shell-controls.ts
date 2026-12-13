@@ -1,4 +1,5 @@
-import { mountAppearanceEntry, mountCompactAppearanceEntry } from "./appearance-entry.ts"
+import { mountCompactAppearanceEntry } from "./appearance-trigger.ts"
+import { mountAppearanceEntry } from "./appearance-entry.ts"
 import { placeSiteAppearance } from "./appearance-placement.ts"
 import { mountSearchEntry } from "./search-entry.ts"
 import { mountNavigationHoverEntry } from "./navigation-hover-entry.ts"
@@ -17,7 +18,7 @@ export function mountShellControls(
       const compact = host.closest("[data-docs-appearance-select]")
       if (compact && host.matches(".footer-appearance")) {
         const control = host.querySelector<HTMLElement>("[data-docs-appearance-control]") ?? host
-        mountCompactAppearanceEntry(control, report)
+        mountCompactAppearanceEntry(control, report, () => import("./appearance-select.tsx"))
         host.hidden = false
         continue
       }

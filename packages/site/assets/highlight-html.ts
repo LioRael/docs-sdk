@@ -8,7 +8,7 @@ import {
   type CodeAnnotations,
   type CodeAnnotator,
 } from "@docs-sdk-dev/web/code-block"
-import type { CodePresentation } from "@docs-sdk-dev/node/internal/site-build"
+import type { CodePresentation, SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 import {
   projectedCodeBlocks,
   type ProjectedCodeBlock,
@@ -197,14 +197,38 @@ export function highlightHtml(
   }
 }
 
+/** Both Site renderers use the published annotations until a scoped theme changes the annotator. */
+export function createSiteHighlighter(
+  assets: SitePageRenderInput["assets"],
+  renderMath: Parameters<typeof highlightHtml>[1],
+  annotateCode?: CodeAnnotator,
+  baseAnnotator?: CodeAnnotator,
+) {
+  const uiSdk = assets.theme?.skin !== "fumadocs"
+  const sharedPalette = uiSdk && (assets.theme?.cssMode ?? "extend") === "extend"
+  return (html: string, source?: string, annotations?: Readonly<Record<number, CodeAnnotations>>) =>
+    highlightHtml(html, renderMath, assets.theme?.code, uiSdk, {
+      annotator: assets.compileCode === false ? undefined : annotateCode,
+      annotations: annotateCode === baseAnnotator ? annotations : undefined,
+      blocks: assets.codeBlocks?.get(html),
+      sharedPalette,
+      deferTokens: !!assets.script,
+      source,
+    })
+}
+
+export function focusableCodeHtml(block: string, language?: string) {
+  return block.replace(
+    "<pre",
+    `<pre tabindex="0"${isPlainCode(language) ? " data-docs-code-text" : ""}`,
+  )
+}
+
 export function frameCodeHtml(html: string) {
   return html.replace(
     /(<figure><figcaption>[^<]*<\/figcaption>)?(<pre\b[^>]*><code(?: class="language-([\w#+.-]+)")?>[^]*?<\/code><\/pre>)/g,
     (_, caption: string | undefined, block: string, language: string | undefined) => {
-      const pre = block.replace(
-        "<pre",
-        `<pre tabindex="0"${isPlainCode(language) ? " data-docs-code-text" : ""}`,
-      )
+      const pre = focusableCodeHtml(block, language)
       return caption
         ? caption.replace("<figure>", `<figure ${codeFrameAttribute}>`) + pre
         : `<div ${codeFrameAttribute}>${pre}</div>`

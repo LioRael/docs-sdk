@@ -32,6 +32,7 @@ export { DimensionSwitcher } from "./dimension-switcher.js"
 export type DocsLink = (props: {
   href: string
   children: ReactNode
+  "aria-label"?: string
   "aria-current"?: "page"
   hrefLang?: string
   rel?: string
@@ -49,39 +50,69 @@ export type NavigationTreeProps = NavigationOptions & {
   mobile?: boolean
   menuLabel?: string
   mobileIntro?: ReactNode
+  mobileAfter?: ReactNode
+  desktopContent?: (children: ReactNode) => ReactNode
+  mobileContent?: (children: ReactNode) => ReactNode
+  desktopBefore?: ReactNode
+  desktopAfter?: ReactNode
+  inline?: boolean
   /** Render the top-level placements as named groups. */
   grouped?: boolean
 } & ({ sections: readonly NavigationNode[] } | NavigationTreeInput)
 
 function sidebar(
   content: ReactNode,
-  { label = "Documentation", mobile, menuLabel = "Menu", mobileIntro }: NavigationTreeProps,
+  {
+    label = "Documentation",
+    mobile,
+    menuLabel = "Menu",
+    mobileIntro,
+    mobileAfter,
+    desktopContent = (children) => children,
+    mobileContent = (children) => children,
+    desktopBefore,
+    desktopAfter,
+    inline,
+  }: NavigationTreeProps,
 ) {
+  if (inline) return createElement("nav", { "aria-label": label }, content)
   return createElement(
     "nav",
     {
       className: "sidebar",
       "data-slot": "docs-sidebar",
-      "data-docs-nav": "sidebar",
+      "data-docs-nav": mobile ? undefined : "sidebar",
       "aria-label": label,
     },
     mobile
       ? createElement(
           Fragment,
           null,
-          createElement("div", { className: "nav-desktop" }, content),
+          createElement(
+            "div",
+            { className: "nav-desktop", "data-docs-nav": "sidebar" },
+            desktopBefore,
+            desktopContent(content),
+          ),
+          desktopAfter,
           createElement(
             "details",
             { className: "nav-mobile" },
             createElement(
               "summary",
-              null,
+              { role: "button" },
               createElement("span", { className: "visually-hidden" }, menuLabel),
             ),
             createElement(
               "div",
               { className: "drawer-content" },
-              createElement("div", { className: "nav-groups" }, mobileIntro, content),
+              createElement(
+                "div",
+                { className: "nav-groups", "data-docs-nav": "mobile-sidebar" },
+                mobileIntro,
+                mobileContent(content),
+              ),
+              mobileAfter,
             ),
           ),
         )
@@ -95,7 +126,7 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
     if (!state) return null
     const content = props.grouped
       ? createElement(
-          "div",
+          Fragment,
           null,
           state.nodes.map((node) =>
             createElement(
@@ -115,10 +146,10 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
     windowSize === undefined ? items : navigationWindow(items, active, windowSize)
   const gap = (index: number) =>
     createElement("li", { key: "gap-" + index, "aria-hidden": true }, "…")
-  const list = (nodes: readonly NavigationNode[]): ReactNode =>
+  const list = (nodes: readonly NavigationNode[], grouped = false): ReactNode =>
     createElement(
-      "ul",
-      null,
+      grouped ? "div" : "ul",
+      grouped ? { className: "nav-groups" } : null,
       view(nodes, (node) => node.active).map((node, index) => {
         if (!node) return gap(index)
         const href =
@@ -130,9 +161,12 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
             createElement(Link, { href, children: node.label }),
           )
         return createElement(
-          "li",
-          { key: node.scope },
-          createElement("span", null, node.label),
+          grouped ? "div" : "li",
+          {
+            key: node.scope,
+            ...(grouped ? { className: "nav-group", "data-docs-nav-key": node.scope } : {}),
+          },
+          createElement(grouped ? "p" : "span", null, node.label),
           !!node.items.length &&
             createElement(
               "ul",
@@ -155,7 +189,7 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
         )
       }),
     )
-  return sidebar(list(sections), props)
+  return sidebar(list(sections, props.grouped), props)
 }
 
 export function navigationIcon(name: string | undefined, icon?: (name: string) => ReactNode) {
@@ -223,9 +257,15 @@ function renderPublishedNavigation(
 
 const outlineLink = ({ anchor, text, level, hidden }: OutlineItem) =>
   createElement(OutlineLink, { key: anchor, entry: { anchor, text, level, hidden } })
-const outlineNav = (label: string, items: readonly OutlineItem[], ...children: ReactNode[]) => {
+const outlineNav = (
+  label: string,
+  items: readonly OutlineItem[],
+  rail: boolean,
+  ...children: ReactNode[]
+) => {
   const attributes = {
     "aria-label": label,
+    "data-docs-outline-range": rail && items.length > 1 ? "" : undefined,
     // Document State reveals the list with its first visible heading.
     "data-docs-conditional-outline": "",
     hidden: items.length > 0 && items.every((item) => item.hidden),
@@ -246,13 +286,30 @@ export function TableOfContents({
 }) {
   if (!items.length && !actions) return null
   const grouped = items.some((entry) => "group" in entry && entry.group)
+  const heading =
+    rail &&
+    createElement(
+      "p",
+      null,
+      createElement(
+        "svg",
+        { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+        createElement("path", {
+          d: "M2 4h12M2 8h8M2 12h4",
+          stroke: "currentColor",
+          strokeLinecap: "round",
+        }),
+      ),
+      label,
+    )
   const contents = grouped
-    ? outlineNav(label, items, rail && createElement("p", null, label), portableOutlineList(items))
+    ? outlineNav(label, items, rail, heading, portableOutlineList(items))
     : rail
-      ? outlineNav(label, items, createElement("p", null, label), items.map(outlineLink))
+      ? outlineNav(label, items, rail, heading, items.map(outlineLink))
       : outlineNav(
           label,
           items,
+          rail,
           createElement(
             "ul",
             null,
@@ -288,9 +345,56 @@ export function MobileTableOfContents({
     outlineNav(
       label,
       items,
+      false,
       items.some((entry) => "group" in entry && entry.group)
         ? portableOutlineList(items)
         : items.map(outlineLink),
+    ),
+  )
+}
+
+export function ArticleNeighbors({
+  navigation,
+  link: Link = anchor,
+  previousLabel,
+  nextLabel,
+}: Parameters<typeof AdjacentPages>[0]) {
+  const { previous, next } = navigation
+  if (!previous?.route && !next?.route) return null
+  return createElement(
+    "div",
+    { className: "article-neighbors", "data-docs-article-title-navigation": "" },
+    (
+      [
+        ["prev", previous, previousLabel],
+        ["next", next, nextLabel],
+      ] as const
+    ).map(
+      ([rel, item, label]) =>
+        item?.route &&
+        createElement(Link, {
+          key: rel,
+          rel,
+          href: item.route,
+          "aria-label": label + " · " + item.title,
+          children: createElement(
+            "svg",
+            {
+              "aria-hidden": true,
+              width: 16,
+              height: 16,
+              viewBox: "0 0 24 24",
+              fill: "none",
+              stroke: "currentColor",
+              strokeWidth: 2,
+              strokeLinecap: "round",
+              strokeLinejoin: "round",
+            },
+            createElement("path", {
+              d: rel === "prev" ? "M19 12H5m7 7-7-7 7-7" : "M5 12h14m-7-7 7 7-7 7",
+            }),
+          ),
+        }),
     ),
   )
 }

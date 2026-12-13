@@ -33,6 +33,7 @@ export function ActiveSearchDialog(props: SearchDialogProps): ReactNode {
     label: suppliedLabel,
     closeLabel: suppliedCloseLabel,
     locale: suppliedLocale,
+    product: suppliedProduct,
     ...section
   } = props
   const theme = useThemeControls()
@@ -41,7 +42,7 @@ export function ActiveSearchDialog(props: SearchDialogProps): ReactNode {
   const locale = suppliedLocale ?? theme?.locale
   const inputId = useId()
   const [open, setOpen] = useState(true)
-  const product = theme?.product
+  const product = suppliedProduct ?? theme?.product
   const [productOnly, setProductOnly] = useState(true)
   const limitToProduct = useRef(true)
   return createElement(

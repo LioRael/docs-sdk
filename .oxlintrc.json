@@ -56,6 +56,7 @@
         "apps/web/**/*.solid.tsx",
         "apps/playground/**/*.solid.tsx"
       ],
+      "excludeFiles": ["packages/site/assets/react-*"],
       "rules": {
         "solid/reactivity": "error",
         "solid/no-destructure": "error",
@@ -68,6 +69,7 @@
     {
       "files": [
         "packages/react/**/*",
+        "packages/site/assets/react-*",
         "packages/next/**/*",
         "examples/react/**/*",
         "examples/next/**/*",

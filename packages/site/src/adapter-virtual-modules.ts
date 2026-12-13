@@ -247,10 +247,14 @@ export function examplePreviewsPlugin(entries: ExamplePreviews): Plugin {
     load(source) {
       if (source !== id) return
       const files = Object.entries(entries).sort(([a], [b]) => a.localeCompare(b))
-      if (!files.length) return "export const renderReact = undefined; export default {}"
+      if (!files.length)
+        return "export const renderReact = undefined, renderSolid = undefined; export default {}"
       const react = files.some(([, framework]) => framework === "react")
+      const solid = files.some(([, framework]) => framework === "solid")
       return `
         ${react ? 'import { createElement } from "react"; import { renderToString } from "react-dom/server";' : ""}
+        ${solid ? 'import { createComponent, renderToString as renderSolidString } from "@solidjs/web";' : ""}
+        export const renderSolid = ${solid ? "(Component, props) => renderSolidString(() => createComponent(Component, props), {noScripts:true})" : "undefined"};
         export const renderReact = ${react ? "(Component, props) => renderToString(createElement(Component, props))" : "undefined"};
         export default Object.fromEntries((await Promise.allSettled([
           ${files.map(([file]) => `import(${JSON.stringify("/" + file)}).then(module => [${JSON.stringify(file)}, module])`).join(",\n")}
@@ -307,10 +311,7 @@ export function clientFeaturesPlugin(
             ? module
             : fileURLToPath(new URL("../assets/" + module, import.meta.url))
           const available =
-            framework === "solid" ||
-            feature === "outlineRange" ||
-            feature === "documentMotion" ||
-            (feature === "examples" && enabled?.includes("examples"))
+            framework === "solid" || feature === "outlineRange" || feature === "documentMotion"
           const loader =
             available && (!enabled || enabled.includes(feature as ClientFeature))
               ? `() => import(${JSON.stringify(target)})`

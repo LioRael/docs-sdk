@@ -1202,12 +1202,17 @@ export async function writeOutputs(
               !example.variants &&
               example.preview?.layout !== "code" &&
               !example.framework &&
-              !web.examples.has(example.source)
+              // Controlled previews execute the component export. The companion can be a raw source asset.
+              !web.examples.has(example.controls?.source ?? example.source)
             )
               throw new DocsError(
                 "DOCS_PROJECTION_MISSING",
                 "No build target for the interactive Solid example.",
-                { source: example.source, section: section.id, document: document.key },
+                {
+                  source: example.controls?.source ?? example.source,
+                  section: section.id,
+                  document: document.key,
+                },
               )
           }
         }

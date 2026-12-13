@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 import { CopyButton, CopyCode } from "@docs-sdk-dev/react/client"
-import { codeCopyText, displayedCode } from "@docs-sdk-dev/web/code-block"
+import { mountCodeCopy } from "./code-copy.ts"
 import { copyFeedback } from "@docs-sdk-dev/web/copy"
 import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { copyPageMarkdown } from "@docs-sdk-dev/web/page-actions"
@@ -25,27 +25,37 @@ export function mountCopy(signal: AbortSignal) {
     )
   }
 
-  for (const frame of document.querySelectorAll("[data-docs-code-frame]")) {
-    if (frame.closest("[data-docs-react-native]")) continue
-    const block = frame.querySelector("pre")
-    const button = frame.querySelector<HTMLElement>("button[data-copy-status]")
-    if (!block || !button) continue
-    const code = block.querySelector("code")
-    const text = codeCopyText(
-      code ? displayedCode(code) : block.textContent,
-      block.hasAttribute("data-docs-bound-code"),
+  mountCodeCopy(signal, undefined, (host, text, icon, feedbackMs) => {
+    const root = createRoot(host)
+    root.render(
+      icon
+        ? createElement(CopyCode, {
+            text,
+            label: labels.copyCode,
+            copied: labels.copied,
+            failed: labels.copyFailed,
+            icon,
+          })
+        : createElement(CopyButton, {
+            text,
+            className: "copy-button",
+            feedbackMs,
+            copied: labels.copied,
+            failed: labels.copyFailed,
+            render: (props, { status }) =>
+              createElement(
+                "button",
+                {
+                  ...props,
+                  "aria-label": labels.copyCode,
+                  "data-copy-idle": status === "idle" ? "" : undefined,
+                },
+                copyFeedback(status, labels.copyCode, labels.copied, labels.copyFailed),
+              ),
+          }),
     )
-    enhance(
-      button,
-      createElement(CopyCode, {
-        text,
-        label: labels.copyCode,
-        copied: labels.copied,
-        failed: labels.copyFailed,
-        icon: button.classList.contains("copy-icon"),
-      }),
-    )
-  }
+    return () => root.unmount()
+  })
   for (const button of document.querySelectorAll<HTMLElement>("[data-docs-copy-page]")) {
     const url = button.closest<HTMLElement>("[data-docs-page-actions]")?.dataset.docsMarkdown
     if (!url) continue

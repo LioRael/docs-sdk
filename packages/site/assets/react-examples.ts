@@ -1,175 +1,184 @@
-import { createElement, useLayoutEffect, useRef, type ComponentType } from "react"
+import { exampleData } from "./example-data.ts"
+import { createElement } from "react"
 import { createRoot } from "react-dom/client"
-import { Playground } from "@docs-sdk-dev/react/client"
-import type { ContentScope, ExampleVariant } from "@docs-sdk-dev/core"
+import { exampleModuleKey, type ContentScope } from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/reader"
 import { variantContextKeys, type IslandContext } from "@docs-sdk-dev/web/context-bridge"
-import type { IslandInstance, IslandMount } from "@docs-sdk-dev/web/island-adapter"
-import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
+import { createPlaygroundGroup, createPlaygroundStore } from "@docs-sdk-dev/web/playground"
+import { resourceIsland, resourcePreviewUrl } from "@docs-sdk-dev/web/resource-preview"
+import { fill, readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { observeExampleContext } from "./example-context.ts"
-import { componentRegistry, mountIslandSurface } from "./react-islands.ts"
-import modules from "virtual:docs-examples"
+import {
+  exampleChoices,
+  moduleSources,
+  retireExamplePreview,
+  type WebVariant,
+} from "./example-runtime.ts"
+import { componentRegistry } from "./react-islands.ts"
+import { Picker, Workspace, type Slots } from "./react-preview.tsx"
+import "@docs-sdk-dev/web/preview.css"
 
-type Variant = Omit<ExampleVariant, "markdown"> & { island?: string }
-
-export function mountExamples(signal: AbortSignal, bridge?: IslandContext) {
+export function mountExamples(signal: AbortSignal, bridge?: IslandContext, slots?: Slots) {
   if (signal.aborted) return
+  const group = createPlaygroundGroup()
+  const labels = readClientLabels()
+  const url = resourcePreviewUrl(document.documentElement.dataset.docsRoot ?? "/")
   for (const host of document.querySelectorAll<HTMLElement>("[data-docs-example]")) {
     if (host.closest("[data-docs-react-native]")) continue
     const { docsExampleName: name, docsExample: source } = host.dataset
     if (!name || !source) continue
-    const initial = JSON.parse(host.dataset.docsExampleContext ?? "{}") as Record<string, string>
-    const scope = JSON.parse(host.dataset.docsExampleScope ?? "null") as ContentScope | null
+    retireExamplePreview(host, signal)
+    const initial = exampleData<Record<string, string>>(host.dataset.docsExampleContext) ?? {}
+    const scope = exampleData<ContentScope>(host.dataset.docsExampleScope)
     const identity = {
       section: host.closest<HTMLElement>("[data-docs-context-section]")?.dataset.docsContextSection,
       example: name,
     }
-    const variants: Variant[] = host.dataset.docsExampleVariants
-      ? (JSON.parse(host.dataset.docsExampleVariants) as Variant[])
-      : [
-          {
-            id: name,
-            source,
-            context: initial,
-            island: host.dataset.docsExampleIsland,
-            export: host.dataset.docsExampleExport,
-            controls: host.dataset.docsControls
-              ? (JSON.parse(host.dataset.docsControls) as Variant["controls"])
-              : undefined,
-          },
-        ]
+    const variants: WebVariant[] = exampleData<WebVariant[]>(host.dataset.docsExampleVariants) ?? [
+      {
+        id: name,
+        source,
+        context: initial,
+        island: host.dataset.docsExampleIsland,
+        export: host.dataset.docsExampleExport,
+        controls: exampleData<WebVariant["controls"]>(host.dataset.docsControls),
+        preview: exampleData<WebVariant["preview"]>(host.dataset.docsExamplePreview),
+        files: exampleData<WebVariant["files"]>(host.dataset.docsExampleFiles),
+        setup: exampleData<WebVariant["setup"]>(host.dataset.docsExampleSetup),
+      },
+    ]
     const fallback = host.parentElement?.querySelector<HTMLElement>(
       ":scope > [data-docs-example-fallback]",
     )
     const original = resolveContext(variants, initial)
     const originalHtml = fallback?.innerHTML
-    const mount = document.createElement("div")
-    host.append(mount)
+    const axis = variants.find((v) => v.preview?.localDimension)?.preview?.localDimension
+    const dimension = axis && !scope?.locked?.includes(axis) ? axis : undefined
+    const root = createRoot(host)
+    const picker = dimension ? document.createElement("div") : undefined
+    if (picker) {
+      picker.className = "playground-dimension"
+      host.before(picker)
+    }
+    const menu = picker && createRoot(picker)
+    let local: string | undefined
+    let current: WebVariant | undefined
     let lifetime: AbortController | undefined
-    let current: Variant | undefined
+    let revision = 0
     signal.addEventListener(
       "abort",
       () => {
         lifetime?.abort()
-        mount.remove()
+        root.unmount()
+        menu?.unmount()
+        picker?.remove()
+        if (fallback) {
+          fallback.hidden = false
+          fallback.innerHTML = originalHtml ?? ""
+        }
       },
       { once: true },
     )
-    observeExampleContext(
-      variantContextKeys(variants),
-      bridge,
-      signal,
-      (context) => {
-        const selected = resolveContext(variants, { ...initial, ...context })
-        const next = selected.status === "exact" ? selected.value : undefined
-        if (lifetime && current === next) return
-        current = next
-        lifetime?.abort()
-        lifetime = new AbortController()
-        const { signal: active } = lifetime
-        mount.replaceChildren()
-        if (fallback) {
-          const html =
-            original.status === "exact" && next === original.value
-              ? originalHtml
-              : (next?.fallbackHtml ?? host.dataset.docsExampleGroupFallback)
-          if (html !== undefined) fallback.innerHTML = html
-          fallback.hidden = html === undefined
-        }
-        if (!next) return
-        const local =
-          bridge &&
-          ((name: string, _: unknown, lifespan?: AbortSignal) =>
-            bridge(name, scope ?? undefined, lifespan ?? active, identity))
-        const assets = document.documentElement.dataset.docsRoot?.replace(/\/$/, "") ?? ""
-        const resource =
-          next.resource && resourceIsland(next.resource, (path) => assets + "/" + path)
-        const registered =
-          next.island && Object.hasOwn(componentRegistry, next.island)
-            ? componentRegistry[next.island]
-            : undefined
-        if (resource || (registered && !next.controls)) {
-          const component = resource ? next.resource!.id : next.island!
-          const island = document.createElement("div")
-          island.dataset.docsIsland = ""
-          island.dataset.docsComponent = component
-          if (next.preload) island.dataset.docsPreload = next.preload
-          mount.append(island)
-          mountIslandSurface(mount, { [component]: resource ?? registered! }, active, local)
-          return
-        }
-        const path = next.controls?.source ?? next.source
-        const load = Object.hasOwn(modules, path) ? modules[path] : undefined
-        if (!load && !registered) return
-        const component = async () => {
-          if (registered) {
-            const activate = await registered()
-            return function Preview(input: Record<string, unknown>) {
-              const props = input as IslandMount["props"]
-              const host = useRef<HTMLDivElement>(null)
-              const mounted = useRef<IslandInstance | undefined>(undefined)
-              const current = useRef(props)
-              useLayoutEffect(() => {
-                current.current = props
-                mounted.current?.update?.(props)
-              }, [props])
-              useLayoutEffect(() => {
-                if (!host.current) return
-                const lifetime = new AbortController()
-                const signal = AbortSignal.any([active, lifetime.signal])
-                void Promise.resolve(
-                  activate({
-                    context: local?.(next.id, undefined, signal),
-                    signal,
-                    host: host.current,
-                    inline: false,
-                    props: current.current,
-                    children: [],
-                  }),
-                )
-                  .then((instance) => {
-                    const handle = typeof instance === "function" ? { dispose: instance } : instance
-                    if (signal.aborted) handle.dispose()
-                    else {
-                      mounted.current = handle
-                      mounted.current.update?.(current.current)
-                    }
-                  })
-                  .catch((error: unknown) => {
-                    if (!signal.aborted) console.error("Could not mount the example.", error)
-                  })
-                return () => {
-                  lifetime.abort()
-                  const handle = mounted.current
-                  mounted.current = undefined
-                  if (handle) queueMicrotask(() => handle.dispose())
-                }
-              }, [])
-              return createElement("div", { ref: host })
-            }
-          }
-          const module: unknown = await load?.()
-          const exported = next.controls?.export ?? next.export ?? "default"
-          if (!module || typeof module !== "object" || !Object.hasOwn(module, exported))
-            throw new Error("Missing example export: " + exported)
-          return (module as Record<string, ComponentType<Record<string, unknown>>>)[exported]!
-        }
-        const root = createRoot(mount)
-        root.render(
-          createElement(Playground, {
-            name: next.id,
-            inline: true,
-            controls: next.controls ?? {
-              source: path,
-              export: next.export ?? "default",
-              props: [],
-            },
-            load: component,
-          }),
+    function refresh(inherited: Record<string, string>) {
+      const context = host.dataset.docsExampleVariants ? { ...initial, ...inherited } : inherited
+      if (dimension && menu) {
+        const choices = exampleChoices(variants, dimension, context)
+        if (local && !choices.items.some((i) => i.value === local)) local = undefined
+        menu.render(
+          choices.items.length > 1
+            ? createElement(Picker, {
+                ...choices,
+                value: local ?? context[dimension],
+                select(value) {
+                  if (signal.aborted) return
+                  local = value
+                  refresh(inherited)
+                },
+              })
+            : null,
         )
-        active.addEventListener("abort", () => root.unmount(), { once: true })
-      },
-      { identity, placement: scope ?? undefined },
-    )
+      }
+      const selected = resolveContext(
+        variants,
+        dimension && local ? { ...context, [dimension]: local } : context,
+      )
+      const next = selected.status === "exact" ? selected.value : undefined
+      if (lifetime && next === current) return
+      current = next
+      lifetime?.abort()
+      lifetime = new AbortController()
+      revision++
+      const active = lifetime.signal
+      const same = original.status === "exact" && next === original.value
+      if (!same)
+        host.parentElement?.querySelector(":scope > [data-docs-example-prerender]")?.remove()
+      if (fallback) {
+        const html = same
+          ? originalHtml
+          : (next?.fallbackHtml ?? host.dataset.docsExampleGroupFallback)
+        if (html !== undefined && html !== fallback.innerHTML) fallback.innerHTML = html
+        fallback.hidden = html === undefined
+      }
+      if (!next) {
+        const required = Object.entries(initial)
+          .map(([key, value]) => key + "=" + value)
+          .join(", ")
+        root.render(
+          createElement(
+            "p",
+            { role: "status", "data-docs-example-settled": "" },
+            host.dataset.docsExampleVariants
+              ? selected.status === "ambiguous"
+                ? "Ambiguous example for this context."
+                : "Example unavailable for this context."
+              : required
+                ? fill(labels.exampleRequires, { context: required })
+                : labels.exampleSourceFailed,
+          ),
+        )
+        return
+      }
+      const placement =
+        dimension && local ? { ...scope, values: { ...scope?.values, [dimension]: local } } : scope
+      const key = next.island ?? exampleModuleKey(next)
+      const resource = next.resource
+      const load = resource
+        ? resourceIsland(resource, url)
+        : Object.hasOwn(componentRegistry, key)
+          ? componentRegistry[key]
+          : undefined
+      const files = resource
+        ? [
+            {
+              file: next.source,
+              async load(signal: AbortSignal) {
+                const response = await fetch(url(resource.source), { signal })
+                if (!response.ok) throw new Error("Source unavailable")
+                return response.text()
+              },
+            },
+          ]
+        : moduleSources(next.files ?? (host.dataset.docsExampleVariants ? [next.source] : []))
+      const store =
+        next.controls && next.preview?.group
+          ? group(next.preview.group, next.controls)
+          : createPlaygroundStore(() => next.controls)
+      root.render(
+        createElement(Workspace, {
+          key: revision,
+          host,
+          variant: next,
+          files,
+          slots,
+          store,
+          load,
+          context: bridge?.(next.id, placement, active, identity),
+        }),
+      )
+    }
+    observeExampleContext(variantContextKeys(variants), bridge, signal, refresh, {
+      identity,
+      placement: scope,
+    })
   }
 }

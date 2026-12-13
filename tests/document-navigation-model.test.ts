@@ -169,10 +169,10 @@ test("React composes a named navigation view with route links, breadcrumbs and p
     createElement(NavigationTree, { ...input, mobile: true, menuLabel: "Chapters" }),
   )
   assert.equal(mobile.match(/data-slot="docs-sidebar"/g)?.length, 1)
-  assert.match(mobile, /<div class="nav-desktop">/)
+  assert.match(mobile, /<div class="nav-desktop" data-docs-nav="sidebar">/)
   assert.match(
     mobile,
-    /<details class="nav-mobile"><summary><span class="visually-hidden">Chapters/,
+    /<details class="nav-mobile"><summary role="button"><span class="visually-hidden">Chapters/,
   )
   const pager = renderToStaticMarkup(
     createElement(AdjacentPages, {

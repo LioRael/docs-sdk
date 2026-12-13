@@ -15,6 +15,7 @@ import { useContextSurface } from "./context.js"
 export type ProductLink = { id: string; title: string; description?: string; route: string }
 
 export interface ProductMenuProps {
+  semantic?: boolean
   active: string
   options: readonly ProductLink[]
   label: string
@@ -24,9 +25,12 @@ export interface ProductMenuProps {
   brand?: { href: string; title: string; compact?: string }
 }
 
-function useProductPreference() {
+function useProductPreference(semantic: boolean) {
   const surface = useContextSurface()
-  const root = surface?.contract.dimensionBindings?.product !== undefined ? surface.root : undefined
+  const root =
+    semantic && surface?.contract.dimensionBindings?.product !== undefined
+      ? surface.root
+      : undefined
   const preferred = useSyncExternalStore(
     (change) => root?.subscribeResolution(["product"], change) ?? (() => {}),
     () => root?.resolution("product").persisted,
@@ -46,6 +50,7 @@ function useProductPreference() {
 }
 
 export function ProductMenu({
+  semantic = true,
   active,
   options,
   label,
@@ -54,7 +59,7 @@ export function ProductMenu({
   mobileLabel,
   brand,
 }: ProductMenuProps) {
-  const { preferred, select } = useProductPreference()
+  const { preferred, select } = useProductPreference(semantic)
   const fallback = useRef<HTMLDetailsElement>(null)
   const [enhanced, setEnhanced] = useState<{
     Menu: typeof import("./product-menu-enhanced.js").EnhancedProductMenu
@@ -107,7 +112,7 @@ export function ProductMenu({
         {
           ref: fallback,
           "data-docs-header-menu": mobile ? "drawer" : "",
-          "data-docs-reading-choice": "product",
+          "data-docs-reading-choice": semantic ? "product" : undefined,
           "data-docs-products-fallback": "",
         },
         createElement(
@@ -126,7 +131,7 @@ export function ProductMenu({
                 className: "docs-header-menu-link",
                 href: option.route,
                 "aria-current": option.id === active ? "page" : undefined,
-                "data-docs-product": option.id,
+                "data-docs-product": semantic ? option.id : undefined,
                 "data-docs-choice": option.id,
                 onClick: (event) => select(option.id, event),
               },

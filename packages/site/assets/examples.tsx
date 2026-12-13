@@ -1,3 +1,12 @@
+import { exampleData } from "./example-data.ts"
+import {
+  moduleSources,
+  formatSource,
+  retireExamplePreview,
+  exampleChoices,
+  type ExampleSource,
+  type WebVariant,
+} from "./example-runtime.ts"
 import { createPlaygroundGroup } from "@docs-sdk-dev/web/playground"
 import { createPlaygroundBehavior, type PreviewSlots } from "@docs-sdk-dev/solid/content/playground"
 import { createSignal, Show, onCleanup, onSettled, untrack } from "solid-js"
@@ -7,12 +16,11 @@ import { observe } from "@ui-sdk/core/observe"
 import { resolveContext } from "@docs-sdk-dev/reader"
 import {
   pageContext,
-  scoped,
   supportedChoice,
   selectChoice,
   watchPackageManager,
 } from "./package-manager.ts"
-import examples, { sources } from "virtual:docs-examples"
+import examples from "virtual:docs-examples"
 import { Select, SelectContent, SelectList, SelectTrigger, SelectValue } from "@ui-sdk/solid/select"
 import type {
   ExamplePreview,
@@ -25,8 +33,6 @@ import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
 import { ExampleInstallation } from "./example-installation.tsx"
-import { encode, numberCodeLines } from "./code-lines.ts"
-import { prepareSourceHighlight } from "./example-source-highlight.ts"
 import { fill, readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { PreviewWorkspace } from "@docs-sdk-dev/solid/internal/preview-workspace"
 import "@docs-sdk-dev/web/preview.css"
@@ -38,17 +44,6 @@ type Example = (props?: {
 type Loader = () => Promise<{ default: Example }>
 
 type Value = string | number | boolean | undefined
-
-type ExampleSource = { file: string; load(signal: AbortSignal): Promise<string> }
-
-function moduleSources(files: readonly string[]): readonly ExampleSource[] {
-  return files
-    .filter((file) => Object.hasOwn(sources, file))
-    .map((file) => ({
-      file,
-      load: async () => (await sources[file]!()).default,
-    }))
-}
 
 type TraceEntry = { label: string; detail: string; values?: [string, string] }
 
@@ -127,15 +122,6 @@ type PreviewOptions = {
   preview?: ExamplePreview
   slots?: PreviewSlots
 }
-async function formatSource(code: string, file: string, signal: AbortSignal) {
-  const { docsSyntaxLight: light, docsSyntaxDark: dark } = document.documentElement.dataset
-  const highlighted = await prepareSourceHighlight(code, file, { light, dark }, signal)
-  return {
-    ...(highlighted ?? numberCodeLines(encode(code.replaceAll("\r\n", "\n")))),
-    highlighted: !!highlighted,
-  }
-}
-
 function ExampleWorkspace(
   props: PreviewOptions & {
     host: HTMLElement
@@ -288,7 +274,11 @@ function Playground(
         const Component = example()
         if (Component) return Component(props.context ? { docsContext: props.context } : undefined)
         if (!error()) return labels.exampleLoading
-        return <Button onClick={() => location.reload()}>{labels.retryExample}</Button>
+        return (
+          <Button data-docs-example-error="" onClick={() => location.reload()}>
+            {labels.retryExample}
+          </Button>
+        )
       })()}
     </div>
   )
@@ -357,14 +347,15 @@ function FrameworkExample(props: {
         data-docs-props={JSON.stringify(props.inputs ?? {})}
       />
       <Show when={failed()}>
-        <Button onClick={() => location.reload()}>{labels.retryExample}</Button>
+        <Button data-docs-example-error="" onClick={() => location.reload()}>
+          {labels.retryExample}
+        </Button>
       </Show>
     </div>
   )
 }
 
 type ContextBridge = import("./context-bridge.ts").IslandContext
-type WebVariant = import("@docs-sdk-dev/core").ExampleVariant & { island?: string }
 
 function assetUrl(path: string) {
   return (document.documentElement.dataset.docsRoot ?? "/").replace(/\/$/, "") + "/" + path
@@ -410,8 +401,9 @@ function mountVariants(
   bridge?: ContextBridge,
   scheduling?: IslandScheduling,
 ) {
-  const placement: import("@docs-sdk-dev/core").ContentScope | undefined =
-    element.dataset.docsExampleScope && JSON.parse(element.dataset.docsExampleScope)
+  const placement = exampleData<import("@docs-sdk-dev/core").ContentScope>(
+    element.dataset.docsExampleScope,
+  )
   const identity = {
     section: element.closest<HTMLElement>("[data-docs-context-section]")?.dataset
       .docsContextSection,
@@ -436,20 +428,9 @@ function mountVariants(
   function refresh(context: Record<string, string>) {
     inherited = context
     if (!dimension) return select(context)
-    const choices = scoped?.choices(dimension) ?? []
-    const candidates = [...new Set(variants.flatMap((item) => item.context[dimension] ?? []))]
-    const available = candidates.filter(
-      (value) =>
-        supportedChoice(dimension, value) &&
-        resolveContext(variants, { ...context, [dimension]: value }).status === "exact",
-    )
-    if (local && !available.includes(local)) local = undefined
-    setItems(
-      available.map((value) => ({
-        value,
-        label: choices.find((item) => item.value === value)?.label ?? value,
-      })),
-    )
+    const available = exampleChoices(variants, dimension, context)
+    if (local && !available.items.some((item) => item.value === local)) local = undefined
+    setItems(available.items)
     setChoice(local ?? context[dimension])
     select(local ? { ...context, [dimension]: local } : context)
   }
@@ -457,9 +438,7 @@ function mountVariants(
     const picker = document.createElement("div")
     picker.className = "playground-dimension"
     element.before(picker)
-    const label =
-      scoped?.current()?.state.definitions.find((item) => item.name === dimension)?.label ??
-      dimension
+    const label = exampleChoices(variants, dimension, inherited).label
     const dispose = render(
       () => (
         <Show when={items().length > 1}>
@@ -621,27 +600,6 @@ function mountVariants(
     placement,
   })
 }
-/** Retire the inert server snapshot once the corresponding live surface has settled. */
-function retireExamplePreview(element: HTMLElement, signal: AbortSignal) {
-  const preview = element.parentElement?.querySelector(":scope > [data-docs-example-prerender]")
-  if (!preview) return
-  const live =
-    "[data-docs-example-ready], [data-docs-mounted] [data-docs-component-root]:not(:empty), [data-docs-example-settled]"
-  const observer = new MutationObserver(() => {
-    if (!element.matches(live) && !element.querySelector(live)) return
-    preview.remove()
-    observer.disconnect()
-    signal.removeEventListener("abort", stop)
-  })
-  const stop = () => observer.disconnect()
-  observer.observe(element, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["data-docs-example-ready", "data-docs-mounted", "data-docs-example-settled"],
-  })
-  signal.addEventListener("abort", stop, { once: true })
-}
 export function mount(
   signal: AbortSignal,
   register?: RegisterPlayground,
@@ -717,9 +675,7 @@ export function mount(
           ) as import("@docs-sdk-dev/core").ContentScope)
         : undefined
       const context = bridge?.(name, placement, signal, identity)
-      const required: Record<string, string> | undefined = element.dataset.docsExampleContext
-        ? JSON.parse(element.dataset.docsExampleContext)
-        : undefined
+      const required = exampleData<Record<string, string>>(element.dataset.docsExampleContext)
       const [available, setAvailable] = createSignal(!required)
       if (required)
         observeExampleContext(

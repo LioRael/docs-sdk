@@ -58,7 +58,9 @@ test.beforeEach(async ({ page }) => {
   await serveSite(page)
 })
 
-test("the published official docs preserve the green palette", async ({ page }) => {
+test("the published official docs preserve the green palette in both token references", async ({
+  page,
+}) => {
   await page.goto(base + "/site/appearance/")
   for (const [colorScheme, expected] of [
     ["light", "#345344"],
@@ -70,6 +72,24 @@ test("the published official docs preserve the green palette", async ({ page }) 
       .evaluate((html) => getComputedStyle(html).getPropertyValue("--docs-color-accent").trim())
     expect(accent).toBe(expected)
   }
+  const download = "/design-tokens/site/tokens/"
+  const css = await readFile(join(output, download, "tokens.css"), "utf8")
+  for (const [locale, title] of [
+    ["", "Site design tokens"],
+    ["/zh-CN", "本站设计令牌"],
+  ]) {
+    await page.goto(base + locale + "/site/tokens/reference/")
+    await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible()
+    const accent = page
+      .locator("main tr")
+      .filter({ has: page.getByText("accent", { exact: true }) })
+    await expect(accent).toContainText("#345344")
+    await expect(accent).toContainText("#c5d9c8")
+    await expect(page.locator('main a[href="' + download + 'tokens.json"]')).toBeVisible()
+    await expect(page.locator('main a[href="' + download + 'tokens.css"]')).toBeVisible()
+  }
+  expect(css).toContain("--light-colors-accent: #345344;")
+  expect(css).toContain("--dark-colors-accent: #c5d9c8;")
 })
 
 test("generated and inline examples share Islands preview and installation controls", async ({

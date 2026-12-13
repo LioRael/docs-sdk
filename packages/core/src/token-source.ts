@@ -48,7 +48,33 @@ function readTokens(text: string, source: string) {
   return readTokenFiles([{ text, source }])
 }
 
-function addTokens(text: string, source: string, tokens: Map<string, Token>) {
+interface Group {
+  source: string
+  type?: string
+  base?: string
+  members: Set<string>
+}
+
+function pointer(ref: unknown, path: string, source: string) {
+  const invalid = () =>
+    new DocsError("DOCS_TOKEN_SOURCE", path + ": Expected a local JSON Pointer.", { source })
+  if (typeof ref !== "string" || !ref.startsWith("#/")) throw invalid()
+  let fragment
+  try {
+    fragment = decodeURIComponent(ref.slice(2))
+  } catch {
+    throw invalid()
+  }
+  if (/~(?![01])/.test(fragment)) throw invalid()
+  return fragment.split("/").map((name) => name.replaceAll("~1", "/").replaceAll("~0", "~"))
+}
+
+function addTokens(
+  text: string,
+  source: string,
+  tokens: Map<string, Token>,
+  groups: Map<string, Group>,
+) {
   function fail(path: string, message: string): never {
     throw new DocsError("DOCS_TOKEN_SOURCE", path ? `${path}: ${message}` : message, { source })
   }
@@ -70,10 +96,13 @@ function addTokens(text: string, source: string, tokens: Map<string, Token>) {
   function walk(value: unknown, segments: readonly string[], inheritedType?: string) {
     const path = segments.join(".")
     if (!object(value)) fail(path, "Expected a token or group object.")
-    if (Object.hasOwn(value, "$extends") || Object.hasOwn(value, "$ref"))
-      fail(path, "Group extensions and JSON Pointer references are unsupported.")
     const type = optionalText(value.$type, path, "$type")
-    if (Object.hasOwn(value, "$value")) {
+    const ref = Object.hasOwn(value, "$ref") ? pointer(value.$ref, path, source) : undefined
+    const direct = Object.hasOwn(value, "$value")
+    if ((direct && ref) || ((direct || ref) && Object.hasOwn(value, "$extends")))
+      fail(path, "Use only one of $value, $ref and $extends.")
+    if (direct || ref?.includes("$value")) {
+      if (groups.has(path)) fail(path, "A token cannot replace a group.")
       if (!path || Object.keys(value).some((key) => !key.startsWith("$")))
         fail(path, "A token needs a name and cannot contain children.")
       const previous = tokens.get(path)
@@ -85,26 +114,103 @@ function addTokens(text: string, source: string, tokens: Map<string, Token>) {
         type,
         inheritedType,
         description: optionalText(value.$description, path, "$description"),
-        authored: value.$value,
+        authored: direct ? value.$value : { $ref: value.$ref },
       })
       return
     }
     if (segments.at(-1) === "$root") fail(path, "$root must contain a token value.")
+    if (tokens.has(path)) fail(path, "A group cannot replace a token.")
+    const base = ref?.join(".") ?? alias(value.$extends)
+    if (value.$extends !== undefined && !base) fail(path, "Expected a group reference in $extends.")
+    if (ref?.some((part) => !part || part.includes("."))) fail(path, "Invalid group pointer.")
+    const previous = groups.get(path)
+    if (previous && ((base && previous.base) || (type && previous.type && previous.type !== type)))
+      fail(path, "Conflicting group declarations in " + previous.source + " and " + source + ".")
+    const members = previous?.members ?? new Set<string>()
+    groups.set(path, {
+      source: previous?.base ? previous.source : source,
+      base: base ?? previous?.base,
+      // A file-level default must not affect independent files in the same set.
+      type: path ? (type ?? previous?.type) : undefined,
+      members,
+    })
     for (const [key, child] of Object.entries(value)) {
       if (key.startsWith("$") && key !== "$root") continue
       if (!key.trim() || /[{}.\r\n]/.test(key))
         fail(path, `Invalid token or group name ${JSON.stringify(key)}.`)
+      members.add(key)
       walk(child, [...segments, key], type ?? inheritedType)
     }
   }
-  const before = tokens.size
+  const before = tokens.size + groups.size
   walk(input, [])
-  if (tokens.size === before) fail("", "No tokens with $value were found.")
+  if (tokens.size + groups.size === before) fail("", "No token definitions were found.")
+}
+
+// Resolve inherited members as ordinary aliases so provenance and impact can follow them.
+function extendGroups(groups: Map<string, Group>, tokens: Map<string, Token>) {
+  const pending = new Set<string>()
+  const complete = new Set<string>()
+  function expand(path: string, group: Group) {
+    if (complete.has(path)) return
+    const fail = (message: string): never => {
+      throw new DocsError("DOCS_TOKEN_SOURCE", path + ": " + message, { source: group.source })
+    }
+    if (pending.has(path)) fail("Circular group extension.")
+    pending.add(path)
+    if (group.base) {
+      const base = groups.get(group.base)
+      if (!base) return fail("Unknown group {" + group.base + "}.")
+      expand(group.base, base)
+      group.type ??= base.type
+      for (const name of base.members) {
+        const origin = group.base + "." + name
+        const next = path + "." + name
+        if (tokens.has(next)) continue
+        const member = tokens.get(origin)
+        if (member) {
+          if (!groups.has(next))
+            tokens.set(next, {
+              source: group.source,
+              group: path,
+              path: next,
+              authored: "{" + origin + "}",
+              description: member.description,
+            })
+        } else {
+          const child = groups.get(next) ?? { source: group.source, members: new Set<string>() }
+          child.base ??= origin
+          groups.set(next, child)
+        }
+        group.members.add(name)
+      }
+    }
+    for (const name of group.members) {
+      const key = path ? path + "." + name : name
+      const child = groups.get(key)
+      if (child) expand(key, child)
+    }
+    pending.delete(path)
+    complete.add(path)
+  }
+  for (const [path, group] of groups) expand(path, group)
 }
 
 export function readTokenFiles(files: readonly { text: string; source: string }[]) {
   const tokens = new Map<string, Token>()
-  for (const file of files) addTokens(file.text, file.source, tokens)
+  const groups = new Map<string, Group>()
+  for (const file of files) addTokens(file.text, file.source, tokens, groups)
+  extendGroups(groups, tokens)
+  if (!tokens.size)
+    throw new DocsError("DOCS_TOKEN_SOURCE", "No tokens with $value were found.", {
+      source: files[0]?.source,
+    })
+  function inheritedType(group: string): string | undefined {
+    const type = groups.get(group)?.type
+    return type || !group
+      ? type
+      : inheritedType(group.slice(0, Math.max(0, group.lastIndexOf("."))))
+  }
   function fail(path: string, message: string): never {
     throw new DocsError("DOCS_TOKEN_SOURCE", path + ": " + message, {
       source: tokens.get(path)?.source,
@@ -121,23 +227,42 @@ export function readTokenFiles(files: readonly { text: string; source: string }[
     if (pending.has(path)) fail(owner, `Circular token alias: ${[...pending, path].join(" → ")}.`)
     pending.add(path)
 
-    const target = alias(token.authored)
+    const references = new Set<string>()
+    const reference = (value: unknown) => {
+      const name = alias(value)
+      if (name !== undefined) return { name, keys: [] }
+      if (!object(value) || !Object.hasOwn(value, "$ref")) return
+      if (Object.keys(value).length !== 1) fail(path, "A reference value must contain only $ref.")
+      const parts = pointer(value.$ref, path, token.source)
+      const marker = parts.indexOf("$value")
+      if (marker < 1 || parts.slice(0, marker).some((p) => !p || p.includes(".")))
+        fail(path, "Token pointer must target $value.")
+      return { name: parts.slice(0, marker).join("."), keys: parts.slice(marker + 1) }
+    }
+    const whole = reference(token.authored)
+    const target = whole && !whole.keys.length ? whole.name : undefined
     const referenced = target === undefined ? undefined : resolveToken(target, path).data
-    const type = token.type ?? referenced?.type ?? token.inheritedType
+    if (target) references.add(target)
+    const type = token.type ?? referenced?.type ?? inheritedType(token.group) ?? token.inheritedType
     if (!type) fail(path, "Set $type on the token or its group.")
     if (referenced && referenced.type !== type)
       fail(path, `Alias {${target}} has type ${referenced.type}, expected ${type}.`)
 
-    const references = new Set<string>(target === undefined ? [] : [target])
     function resolveValue(value: unknown): unknown {
-      const reference = alias(value)
-      if (reference !== undefined) {
-        references.add(reference)
-        return resolveToken(reference, path).data.resolved
+      const ref = reference(value)
+      if (ref) {
+        references.add(ref.name)
+        let result = resolveToken(ref.name, path).data.resolved
+        for (const key of ref.keys) {
+          if (Array.isArray(result) && /^(0|[1-9][0-9]*)$/.test(key) && Object.hasOwn(result, key))
+            result = result[Number(key)]
+          else if (object(result) && Object.hasOwn(result, key)) result = result[key]
+          else fail(path, "Unknown JSON Pointer member " + key + ".")
+        }
+        return result
       }
       if (Array.isArray(value)) return value.map(resolveValue)
       if (!object(value)) return value
-      if (Object.hasOwn(value, "$ref")) fail(path, "JSON Pointer references are unsupported.")
       return Object.fromEntries(
         Object.entries(value).map(([key, item]) => [key, resolveValue(item)]),
       )
@@ -177,7 +302,7 @@ export function designTokenCatalog({
   const id = (path: string) => prefix + encodeURIComponent(path)
   const publisher = defineSource<never>({
     sourceId: scope,
-    implementationRevision: JSON.stringify([1, scope, source]),
+    implementationRevision: JSON.stringify([2, scope, source]),
     async load({ read }) {
       const file = await read(source)
       return {

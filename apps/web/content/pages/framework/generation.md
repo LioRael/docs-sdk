@@ -96,6 +96,10 @@ export default defineConfig({
 
 For workspace packages named `@kit/solid` and `@kit/react`, each with its own unambiguous runtime dependency or peer dependency, use `componentDocs({ framework: { dimension: "renderer" } })`. Matching package families, public subpaths and export names share an ID. Give each package its own `badge.example.tsx`. Switch editions in the catalog and check the installation command, props, example and source. A component available in only one framework gets only that edition.
 
+To add Vue or Svelte, include `"vue"` or `"svelte"` in the dimension values. Expose a typed public entry for each package. For example, export a Vue `Badge` typed as `FunctionalComponent<Props, Events, Slots>` from `badge.ts`. For Svelte 5, re-export `Badge` from `badge.svelte` with a companion `badge.svelte.d.ts` that declares `Component<Props>`. Provide the actual `badge.example.vue` or `badge.example.svelte` next to the declaration. Install the matching runtime and Vite plugin (`vue` with `@vitejs/plugin-vue`, or `svelte` with `@sveltejs/vite-plugin-svelte`). Site runs these examples as written. JSX controls require an editable JSX example and an executable entry.
+
+Check **Events** and **Slots** for the Vue component's typed maps. Callback props and Svelte snippets remain in **Props**. In a custom template, read `data.component.props` for each prop’s `role` and the `variants` of string literal unions. Use `@event`, `@slot` or `@variant` on a prop declaration to make its purpose explicit. A raw single-file component needs a TypeScript entry or a custom source for extraction.
+
 For unrelated package names or ambiguous dependencies, specify the public entries. This extension pairs React’s `StatusBadge` with Solid’s `Badge` under `badge` and adds the package name after the preview. Explicit entries pair matching IDs. Return distinct IDs in `map` for namesakes with different meanings.
 
 ```ts title="content/extensions/components.extension.ts"

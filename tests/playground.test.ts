@@ -3,6 +3,8 @@ import { readCollection } from "./fixtures/read-collection.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { exampleProps } from "@docs-sdk-dev/typescript"
+import type { SourceRecord } from "@docs-sdk-dev/core/sources"
+import type { ComponentPage } from "@docs-sdk-dev/typescript/component-docs"
 import { componentReference } from "@docs-sdk-dev/solid/component-reference"
 import { readFile } from "node:fs/promises"
 
@@ -204,9 +206,9 @@ test("workspace implementations share identity while keeping their own props, pr
     })
     files[dir + "index.ts"] = 'export { Badge } from "./badge"'
     files[dir + "badge.tsx"] =
-      "export function Badge(props:{label:string; " +
+      'type Tone="info"|"warning";export function Badge(props:{label:string; ' +
       (framework === "react" ? "onPress?:()=>void" : "pill?:boolean") +
-      "}){return <b>{props.label}</b>}"
+      ";tone?:Tone}){return <b>{props.label}</b>}"
     files[dir + "badge.example.tsx"] =
       'import { Badge } from "./badge"\nexport default ()=><Badge label="' + framework + '" />'
   }
@@ -233,6 +235,10 @@ test("workspace implementations share identity while keeping their own props, pr
     const example = record.data?.preview?.example as ExampleModule
     assert.equal(example.framework ?? "solid", framework)
     assert.equal(example.controls?.props[0]?.value, framework)
+    assert.deepEqual(example.controls?.props.find((control) => control.name === "tone")?.options, [
+      "info",
+      "warning",
+    ])
     assert.equal(example.source, "packages/" + framework + "/badge.example.tsx")
   }
   files["packages/solid/package.json"] = files["packages/solid/package.json"]!.replace(
@@ -269,5 +275,82 @@ test("workspace implementations share identity while keeping their own props, pr
   assert.deepEqual(
     remaining.map((record) => record.dimensions),
     [{ renderer: "solid" }],
+  )
+})
+
+test("typed framework contracts keep native slots, events, variant types and executable example files", async () => {
+  const { componentDocs } = await import("@docs-sdk-dev/typescript/component-docs")
+  const files: Record<string, string> = {
+    "packages/vue/index.d.ts": `import type { FunctionalComponent as View } from 'vue'
+      interface Props { size: "small" | "large"; only?: string }
+      interface Events { action: [value: number] }
+      interface Slots { leading?: (row: Props) => string }
+      export declare const Badge: View<Props, Events, Slots>`,
+    "packages/svelte/index.d.ts": `import type { Snippet } from "svelte"
+      interface Props { label: string; leading?: Snippet; onAction?: (value: number) => void }
+      export declare const Badge: import("svelte").Component<Props>`,
+    "packages/vue/Badge.example.vue": `<script setup>import {Badge} from "@kit/vue"</script><template><Badge size="small"/></template>`,
+    "packages/svelte/Badge.example.svelte": `<script>import {Badge} from "@kit/svelte"</script><Badge label="Beta"/>`,
+    "packages/react/index.d.ts": `import type * as React from "react"
+      export declare const Badge: React.FC<{children?: string;onChange?:string}>`,
+    "packages/solid/index.tsx": `export function Badge(props:{
+      /** @slot */
+      leading?:string; label:string
+    }) {return <b>{props.label}</b>}`,
+  }
+  for (const runtime of ["vue", "svelte", "solid", "react"]) {
+    files["packages/" + runtime + "/package.json"] = JSON.stringify({
+      name: "@kit/" + runtime,
+      peerDependencies: { [runtime === "solid" ? "solid-js" : runtime]: "*" },
+      exports:
+        runtime === "solid" ? "./index.tsx" : { types: "./index.d.ts", default: "./index.js" },
+    })
+  }
+  const read = async (path: string) => ({ text: files[path]!, revision: "r" })
+  const {
+    collections: [collection],
+  } = componentDocs({ framework: { dimension: "renderer" } })
+  const records: readonly SourceRecord<ComponentPage>[] = await readCollection(
+    collection,
+    read,
+    Object.keys(files),
+  )
+  assert.equal(records.length, 4)
+  const byRuntime = (name: string) => records.find((r) => r.dimensions?.renderer === name)!
+  for (const runtime of ["vue", "svelte"]) {
+    const data = byRuntime(runtime).data!
+    assert.equal(data.ids.component, "component:components/badge")
+    const sample = data.preview?.example as ExampleModule
+    assert.equal(sample.framework, runtime)
+    assert.equal(sample.source, "packages/" + runtime + "/Badge.example." + runtime)
+    assert.equal(sample.controls, undefined)
+  }
+  const vue = byRuntime("vue")
+  assert.equal(vue.data?.component.props[0]?.role, "variant")
+  assert.deepEqual(vue.data?.component.props[0]?.variants, ["small", "large"])
+  assert.equal(vue.data?.component.events?.[0]?.type, "[value: number]")
+  assert.equal(vue.data?.component.slots?.[0]?.name, "leading")
+  assert.equal(
+    vue.entities?.find((e) => e.id === "symbol:components/badge#slot.leading")?.provenance?.[0]
+      ?.source,
+    "packages/vue/index.d.ts",
+  )
+  assert.deepEqual(
+    byRuntime("svelte").data?.component.props.map((p) => p.role),
+    [undefined, "slot", "event"],
+  )
+  assert.deepEqual(
+    byRuntime("react").data?.component.props.map((p) => p.role),
+    ["slot", undefined],
+  )
+  assert.equal(byRuntime("solid").data?.component.props[0]?.role, "slot")
+  const {
+    collections: [mismatch],
+  } = componentDocs({
+    framework: { dimension: "renderer", svelte: { packageJson: "packages/vue/package.json" } },
+  })
+  await assert.rejects(
+    readCollection(mismatch, read, Object.keys(files)),
+    /vue component contract in a svelte entry/,
   )
 })

@@ -2,7 +2,9 @@ import { siteReadingPane } from "./site-reading.ts"
 
 export function mount(signal: AbortSignal) {
   const pane = siteReadingPane()
-  const footer = document.querySelector<HTMLElement>("body > .site-footer")
+  const footer = document.querySelector<HTMLElement>(
+    ":is(body, [data-docs-islands-shell]) > .site-footer",
+  )
   if (!pane || !footer) return
   const root = document.documentElement
   const breakpoint = getComputedStyle(root).getPropertyValue("--islands-mobile-breakpoint").trim()

@@ -38,6 +38,8 @@ function Preference({
         undefined,
       "data-docs-hide-single": hideSingle ? "" : undefined,
       "data-docs-react-dimension": name,
+      "data-docs-switcher": name,
+      className: "docs-header-select",
       "data-slot": "edition-dimension",
     },
     createElement("span", null, value && (valueLabel?.(value) ?? value)),

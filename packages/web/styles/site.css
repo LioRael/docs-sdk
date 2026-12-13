@@ -610,7 +610,7 @@
   --docs-token-dark: #9ecbff;
 }
 [data-docs-token="3"] {
-  --docs-token-light: #d73a49;
+  --docs-token-light: #b92e40;
   --docs-token-dark: #f97583;
 }
 [data-docs-token="4"] {
@@ -618,7 +618,7 @@
   --docs-token-dark: #79b8ff;
 }
 [data-docs-token="5"] {
-  --docs-token-light: #22863a;
+  --docs-token-light: #1c7332;
   --docs-token-dark: #85e89d;
 }
 [data-docs-token="6"] {
@@ -745,7 +745,7 @@
 
 /* Portable Markdown is a fallback, never a caption for the active example. */
 :where([data-docs-theme-scope], html[data-docs-preset])
-  [data-docs-example-frame]:has(
+  [data-docs-example-frame]:not(:has([data-docs-example-error])):has(
     > [data-docs-example]
       :is(
         .example-playground,
@@ -756,7 +756,7 @@
   )
   > [data-docs-example-fallback],
 :where([data-docs-theme-scope], html[data-docs-preset])
-  [data-docs-example-fallback]:has(
+  [data-docs-example-fallback]:not(:has(+ [data-docs-example-frame] [data-docs-example-error])):has(
     + [data-docs-example-frame]
       :is(
         .example-playground,

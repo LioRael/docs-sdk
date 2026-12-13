@@ -28,12 +28,12 @@
     "packages/openapi": 19,
     "packages/react": 3,
     "packages/reader": 8,
-    "packages/site": 41,
+    "packages/site": 30,
     "packages/solid": 1,
     "packages/typescript": 4,
     "packages/web": 5,
-    "scripts": 606,
-    "tests": 412
+    "scripts": 583,
+    "tests": 409
   },
   "typescript(no-unsafe-return)": {
     "examples/content": 1,
@@ -46,7 +46,7 @@
     "packages/reader": 3,
     "packages/site": 6,
     "packages/web": 2,
-    "scripts": 127,
-    "tests": 83
+    "scripts": 120,
+    "tests": 82
   }
 }

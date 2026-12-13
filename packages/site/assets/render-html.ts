@@ -212,11 +212,12 @@ export function prepareExampleFrames(
   preview: (attributes: Record<string, string>) => { frame: string; after?: string } | undefined,
 ) {
   if (!html.includes("data-docs-example-frame")) return html
-  const fragment = parseFragment(html)
+  const fragment = html.startsWith("<html") ? parse(html) : parseFragment(html)
   const visit = (parent: DefaultTreeAdapterTypes.ParentNode) => {
     for (let index = 0; index < parent.childNodes.length; index++) {
       const node = parent.childNodes[index]!
       if (!("tagName" in node)) continue
+      if (node.attrs.some(({ name }) => name === "data-docs-react-native")) continue
       const host = node.childNodes.find(
         (child) =>
           "tagName" in child && child.attrs.some(({ name }) => name === "data-docs-example"),

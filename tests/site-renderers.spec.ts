@@ -42,6 +42,8 @@ for (const framework of ["solid", "react"] as const) {
       const scope = framework === "react" ? "react-folder" : "folder"
       expect(staticPage).toContain(`data-scope="${scope}"`)
       expect(staticPage).toContain("Setup shortcut")
+      expect(staticPage).toContain("data-highlighted")
+      expect(staticPage).toContain("data-docs-token=")
       expect(staticPage).toContain("Install the toolkit with the setup checklist.")
       expect(staticPage).toMatch(/data-setup-body[^]*id="configure-it"/)
       expect(staticPage).toContain('data-scope="named"')
@@ -150,6 +152,19 @@ for (const framework of ["solid", "react"] as const) {
           ).toBe("#0c2238")
           await expect(page.locator("html")).toHaveCSS("--guide-scope-test", "applied")
           await expect(page.locator("[data-header-controls] [data-docs-search]")).toHaveCount(1)
+          const frame = page.locator("figure[data-docs-code-frame]")
+          await expect(frame.locator("pre[data-highlighted] code.language-ts")).toHaveText(
+            'const tag = "<toolkit>"',
+          )
+          await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+          await frame.hover()
+          await frame
+            .locator("figcaption")
+            .getByRole("button", { name: "Copy", exact: true })
+            .click()
+          await expect
+            .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+            .toBe('const tag = "<toolkit>"\n')
           await page.goto(url("/another/info/"))
           await expect(page.locator("head link[data-docs-scoped-style]")).toHaveCount(0)
           await expect(page.locator("html")).toHaveCSS("--guide-scope-test", "")
@@ -194,10 +209,22 @@ for (const framework of ["solid", "react"] as const) {
           await page.getByRole("button", { name: "Account details" }).click()
           await expect(page.getByText("Account answer.")).toBeVisible()
           if (framework === "react") {
+            await page.goto(url("/library/badge/"))
+            const preview = page.locator(".prose [data-docs-example-frame]")
+            await expect(preview.locator(".example-body strong")).toHaveText("Ready")
+            await expect(preview.getByRole("tab", { name: "Preview" })).toHaveCSS(
+              "text-transform",
+              "none",
+            )
+            await preview.getByRole("button", { name: "Props", exact: true }).click()
+            await preview.getByRole("textbox", { name: "label" }).fill("Updated")
+            await expect(preview.locator(".example-body strong")).toHaveText("Updated")
             await page.goto(url("/examples/"))
-            await expect(page.getByText("Portable React preview.")).toBeVisible()
+
             await page.getByRole("button", { name: "Preview 0" }).click()
             await expect(page.getByRole("button", { name: "Preview 1" })).toBeVisible()
+            await expect(page.getByText("Portable React preview.")).toBeHidden()
+            await page.getByRole("button", { name: "Props", exact: true }).click()
             await page.getByRole("textbox", { name: "label" }).fill("Live")
             await expect(page.getByRole("button", { name: "Live 1" })).toBeVisible()
             await page.goto(url("/overview/"))

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { defaults, tokenize } from "../packages/site/assets/highlight.ts"
 import { siteSettings } from "../packages/cli/src/web.ts"
 import { defineConfig, defineTokens } from "@docs-sdk-dev/site/config"
 import { defineTheme, defineRenderers, defineThemeProfile } from "@docs-sdk-dev/solid/theme"
@@ -204,10 +205,33 @@ test("brand seeds keep readable surfaces and honor individual semantic overrides
     resolveTheme({ palette: "indigo", contrast: "increased" }).light.colors.border,
     "#707070",
   )
+  const syntax = [
+    ...tokenize('const brand = { label: "demo" } // comment', "ts", defaults)!.flat(),
+    ...tokenize('<section class="panel">Read</section>', "html", defaults)!.flat(),
+    ...tokenize("card { color: red; }", "css", defaults)!.flat(),
+  ]
   for (const palette of Object.keys(palettes) as (keyof typeof palettes)[]) {
     const theme = resolveTheme({ palette })
     for (const mode of ["light", "dark"] as const) {
       const { colors, code } = theme[mode]
+      for (const piece of syntax) {
+        const foreground = piece[mode]
+        if (!foreground) continue
+        const a = luminance(foreground),
+          b = luminance(code.background)
+        assert.ok(
+          (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5,
+          palette +
+            " " +
+            mode +
+            " syntax " +
+            piece.text +
+            " " +
+            foreground +
+            " on " +
+            code.background,
+        )
+      }
       assert.equal(colors.focus, colors.accent)
       for (const state of ["warning", "success", "danger", "info"] as const)
         assert.equal(colors[state], resolveTheme()[mode].colors[state])
