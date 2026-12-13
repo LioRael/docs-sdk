@@ -43,6 +43,10 @@
       "types": "./dist/content-schema.d.ts",
       "default": "./dist/content-schema.js"
     },
+    "./presentation": {
+      "types": "./dist/presentation.d.ts",
+      "default": "./dist/presentation.js"
+    },
     "./annotation-projection": {
       "types": "./dist/annotation-projection.d.ts",
       "default": "./dist/annotation-projection.js"

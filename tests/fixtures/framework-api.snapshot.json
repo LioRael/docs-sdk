@@ -92,6 +92,7 @@
   "@docs-sdk-dev/reader/content-schema": "SHA-256 86d1bb3f 3721ff22 961b68a3 b6bde5d0 53b714e1 bd4fe61d a31eb1fa fada786f",
   "@docs-sdk-dev/reader/evidence": "SHA-256 21db061e c90ae6b3 1439f40b 1fe3f561 870046e3 282efcd8 1748a149 8347c0c7",
   "@docs-sdk-dev/reader/node": "SHA-256 f57f8bb3 6f3f7d2f 4e6d111d 6e882281 fc683583 d174b309 0d9da31e 669397a9",
+  "@docs-sdk-dev/reader/presentation": "SHA-256 571a9fe8 c4fe3c50 47b3ca91 bdda1155 62925b6b 4aafbf8e 28056472 2e5f58e3",
   "@docs-sdk-dev/reader/retrieval": "SHA-256 ae47c398 f55df051 180cac3d f135755a 1d0697e6 d017b908 7e3f17b9 9f271b46",
   "@docs-sdk-dev/reader/search": "SHA-256 7e7e43a3 c4a7e626 56ba83ff 02ad5946 5f453329 cf6797bf 3767d8b3 b3f8a3a9",
   "@docs-sdk-dev/reader/skills": "SHA-256 80cc74af ea8f862f acca46bf 52559bfe 0a164c06 07c679a3 4573b986 06bd81a7",

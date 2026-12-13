@@ -21368,6 +21368,95 @@
       "path": ["descriptions", "symbol:reference/web-theme/ThemePresentation::property:renderers"],
       "from": "Renderers by variant name or item ID. A variant name wins over an item ID.",
       "value": "按展示方式名称或项 ID 注册的渲染器。展示方式名称优先于项 ID。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader-presentation/PresentationItemSetting"],
+      "from": "How and where one document presentation item is shown. Every field is optional and inherits from earlier layers.",
+      "value": "一个文档展示项的展示方式和位置。所有字段都是可选的，并继承前面层级的设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader-presentation/PresentationItemSetting::property:region"
+      ],
+      "from": "Where the item appears. `content` places it before or after a named section.",
+      "value": "该项的展示位置。`content` 会把它放在指定章节之前或之后。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader-presentation/PresentationItemSetting::property:variant"
+      ],
+      "from": "A built-in display (`buttons`, `list`, `inline`, `properties`, `tags`, `text`) or a theme renderer name.",
+      "value": "内置展示方式（`buttons`、`list`、`inline`、`properties`、`tags`、`text`）或主题渲染器名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader-presentation/PresentationItemSetting::property:order"
+      ],
+      "from": "Position within the region. Items without an order follow ordered items in declaration order.",
+      "value": "在区域内的位置。没有顺序的项按声明顺序排在有顺序的项之后。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader-presentation/PresentationItemSetting::property:field"
+      ],
+      "from": "The custom metadata field holding the item's data. Defaults to the item ID.",
+      "value": "保存该项数据的自定义元数据字段。默认为项 ID。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader-presentation/PresentationItemSetting::property:label"
+      ],
+      "from": "A short heading shown above the item in outline regions.",
+      "value": "在大纲区域中显示在该项上方的简短标题。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader-presentation/PresentationItemSetting::property:replaces"
+      ],
+      "from": "A document section this item stands for on the Web. The section stays in Markdown, Reader and agent output.",
+      "value": "该项在 Web 上代替显示的文档章节。该章节仍保留在 Markdown、Reader 和 Agent 输出中。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader-presentation/PresentationItemSetting::property:before"
+      ],
+      "from": "With region `content`, the section the item precedes.",
+      "value": "区域为 `content` 时，该项所位于其前的章节。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader-presentation/PresentationItemSetting::property:after"
+      ],
+      "from": "With region `content`, the section the item follows.",
+      "value": "区域为 `content` 时，该项所跟随的章节。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader-presentation/PresentationItems"],
+      "from": "Presentation items by stable ID. `false` hides an inherited item.",
+      "value": "按稳定 ID 组织的展示项。`false` 会隐藏继承的项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader-presentation/PresentationRegion"],
+      "from": "Where a presentation item appears in a Web page. Published Markdown, Reader and agent output keep document content\nin reading order, so moving an item never removes content from them.",
+      "value": "展示项在 Web 页面中的位置。发布的 Markdown、Reader 和 Agent 输出按阅读顺序保留文档内容，因此移动展示项不会从中删除内容。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader-presentation/mergePresentationItems"],
+      "from": "Merge presentation layers from broadest to most specific. Fields of the same item merge, `false` hides the item,\nand a later object after `false` starts again from the item's defaults.",
+      "value": "从最宽的层级到最具体的层级合并展示设置。同一项的字段会合并，`false` 会隐藏该项，`false` 之后出现的对象会从该项的默认值重新开始。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader-presentation/presentationItemProblem"],
+      "from": "Return why a presentation item setting is invalid, or undefined when it is valid.",
+      "value": "返回展示项设置无效的原因；设置有效时返回 undefined。"
     }
   ]
 }

@@ -1,7 +1,8 @@
 import { paletteTokens, type Palette } from "./palette.js"
 export { palettes, paletteTokens, type Palette } from "./palette.js"
 import { DocsError } from "./model.js"
-import { presentationItemProblem, type PresentationItems } from "@docs-sdk-dev/reader"
+// The presentation subpath has no runtime dependencies, so theme types check without DOM or Node libraries.
+import { presentationItemProblem, type PresentationItems } from "@docs-sdk-dev/reader/presentation"
 
 type Kind =
   | "color"

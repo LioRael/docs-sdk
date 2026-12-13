@@ -2248,6 +2248,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     color: var(--fg);
   }
 
+  /* docs:end-article */
+
+  /* docs:presentation */
   /* Presentation items follow the Islands surfaces: borderless chips and a quiet supplement group. */
   .article-head > .docs-presentation {
     margin-block: 4px 32px;
@@ -2390,7 +2393,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     border-block-start: var(--docs-shape-divider-width) solid var(--line);
   }
 
-  /* docs:end-article */
+  /* docs:end-presentation */
 
   /* docs:examples */
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {

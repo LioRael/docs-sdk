@@ -54,6 +54,7 @@ export type SiteStyleFeature =
   | "docked-outline"
   | "chrome-controls"
   | "repository"
+  | "presentation"
   | "sidebar-theme"
   | "sidebar-document-components"
 

@@ -744,6 +744,7 @@ function defaultHtmlPage(
     inlineExamples: fumadocs,
     outlineRange,
     repository: islandsSite && !!repository,
+    presentation: presentation.items.length > 0,
     sidebarDisclosure,
     wideArticleActions: hasCompactActions && !hasOutlineRail ? true : undefined,
     chrome: needsRegionStyles ? chrome : { ...chrome, regions: undefined },

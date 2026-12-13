@@ -1500,6 +1500,7 @@
   }
 }
 
+/* docs:presentation */
 /* Document presentation items: related links, properties, tags and supplemental sections. */
 :where([data-docs-theme-scope], html[data-docs-preset]) .docs-presentation {
   display: grid;
@@ -1690,3 +1691,4 @@
   padding-block-start: 1rem;
   border-block-start: var(--docs-shape-divider-width) solid var(--line);
 }
+/* docs:end-presentation */

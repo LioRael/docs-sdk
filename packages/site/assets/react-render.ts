@@ -1,4 +1,5 @@
 import { themeChromeAttributes } from "@docs-sdk-dev/core/theme"
+import { resolvePresentationLayout } from "@docs-sdk-dev/web/document"
 import type { ThemeDimensionOptions } from "@docs-sdk-dev/web/theme"
 import { controlMotionOffStyles } from "./motion-policy.ts"
 import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
@@ -149,6 +150,10 @@ function renderPage(
     )
   const resources = planPageResources(document, assets, {
     outlineRange: islands && outlineTop,
+    presentation:
+      resolvePresentationLayout(document, {
+        layers: [theme.presentation?.items, assets.theme?.presentation?.items],
+      }).items.length > 0,
     sidebarDisclosure:
       islands &&
       !!(
