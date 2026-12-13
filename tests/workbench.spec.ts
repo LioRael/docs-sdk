@@ -4444,6 +4444,9 @@ test(
       info,
       "## Plan\r\n\r\nWrite here\r\n\r\n- [ ] Check this",
       async (prose, save) => {
+        await expect(
+          page.locator("#main").getByRole("button", { name: "Add to Article header", exact: true }),
+        ).toBeVisible()
         const first = prose.locator("p").first()
         await first.click()
         await first.evaluate((node) =>

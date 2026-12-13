@@ -270,6 +270,7 @@ function extractBlocks(
     for (const child of parent.childNodes) {
       if (child.nodeType === 8 || (child.nodeType === 3 && !child.textContent?.trim())) continue
       if (!(child instanceof Element)) throw new Error(markupMessage)
+      if (child.matches('[data-docs-editor-layout-control][contenteditable="false"]')) continue
       if (child.matches("section, .prose, .article-title")) {
         visit(child)
         continue

@@ -252,6 +252,7 @@ export function LayoutEditor(props: {
     ) {
       const node = document.createElement("span")
       node.className = "docs-dev-layout-mount"
+      node.dataset.docsEditorLayoutControl = ""
       node.dataset.layoutRegion = region
       if (headerTools) node.dataset.headerTools = ""
       const row = rowRegions.includes(region)
