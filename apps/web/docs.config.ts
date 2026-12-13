@@ -1,6 +1,7 @@
 import { defineDimensions, fromNavigation } from "@docs-sdk-dev/core"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 import { frameworkDimension, integrationDimension } from "./content/contexts/framework.context.js"
+import { brand } from "./site/brand.js"
 import { defaultSelectorStyle } from "./site/reader-appearance/preferences.js"
 
 export default defineConfig({
@@ -52,8 +53,7 @@ export default defineConfig({
   ),
   site: {
     theme: {
-      palette: "green",
-      tokens: { colors: { focus: { light: "#204fd6", dark: "#a8bbff" } } },
+      ...brand,
       chrome: {
         tree: { view: "products", depth: 2 },
         regions: {

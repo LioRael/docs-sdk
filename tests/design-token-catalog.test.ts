@@ -80,6 +80,7 @@ test("a token publication preserves aliases, traces their source, and detects a 
   assert.match(await first.site.readText(html), /<code>border\.note<\/code>/)
   assert.match(await first.site.readText(markdown), /#4e44a8.*\{color\.accent\.\$root\}/)
 
+  assert.match(await first.site.readText("stylex/reference/index.html"), /#314d94/)
   const download = "design-tokens/tokens/"
   assert.match(await first.site.readText(download + "tokens.css"), /--color-link: #4e44a8;/)
   assert.match(await first.site.readText(download + "sample-1.svg"), /background:#4e44a8/)
@@ -121,13 +122,17 @@ test("the token recipe rejects missing, circular, mismatched and unsupported ref
       { a: { $type: "number", $value: "{b}" }, b: { $type: "color", $value: "red" } },
       /a: Alias \{b\} has type color, expected number/,
     ],
-    [
-      { group: { $extends: "{other}", a: { $type: "number", $value: 1 } } },
-      /group: Group extensions and JSON Pointer references are unsupported/,
-    ],
+    [{ group: { $extends: "{other}", a: { $type: "number", $value: 1 } } }, /group: Unknown group/],
     [
       { a: { $type: "number", $value: { nested: { $ref: "#/other" } } } },
-      /a: JSON Pointer references are unsupported/,
+      /a: Token pointer must target/,
+    ],
+    [{ a: { $extends: "{b}" }, b: { $extends: "{a}" } }, /Circular group extension/],
+    [{ a: { $ref: "https://example.org/tokens" } }, /Expected a local JSON Pointer/],
+    [{ a: { $ref: "#/b/$value" }, b: { $value: "{a}" } }, /Circular token alias/],
+    [
+      { a: { $ref: "#/b/$value/constructor", $type: "string" }, b: { $type: "other", $value: {} } },
+      /Unknown JSON Pointer member/,
     ],
   ] as const) {
     await assert.rejects(
@@ -267,6 +272,66 @@ test("explicit token inputs share aliases, samples and provenance without evalua
   assert.equal(tokens.find((t) => t.path === "link")?.source, "other.theme")
   assert.ok(tokens.find((t) => t.path === "radius")?.sample)
   assert.equal(tokens.find((t) => t.path === "unsafe")?.css, undefined)
+  const compiled = await load(
+    ':root, .theme {--font-family: Georgia} :root { --data: "x; --fake: red"; --space: 4px; }',
+  )
+  const fields = compiled.records[0]!.data!.tokens
+  assert.equal(fields.find((t) => t.path === "font-family")?.type, "fontFamily")
+  assert.equal(
+    fields.find((t) => t.path === "fake"),
+    undefined,
+  )
+  assert.equal(fields.find((t) => t.path === "space")?.css, "4px")
+  await assert.rejects(load(":root{--a:1} @media screen {:root{--b:2}}"), /one :root block/)
   await assert.rejects(load(":root{--a:1;--a:2}"), /Duplicate CSS property/)
   await assert.rejects(load(".dark{--a:1}"), /one :root block/)
+})
+
+test("group extensions and local pointers follow inherited paths across captured files", async () => {
+  const inputs = {
+    "lengths.tokens.json": { $type: "dimension", gap: { $value: "14px" } },
+    "numbers.tokens.json": { $type: "number", scale: { $value: 2 } },
+    "overrides.tokens.json": {
+      primary: { $extends: "{button}", label: { text: { $value: "#456789" } } },
+      selected: { $ref: "#/primary" },
+      foreground: { $ref: "#/selected/label/text/$value" },
+      first: { $type: "number", $ref: "#/color~1base/$value/components/0" },
+      radius: {
+        $type: "dimension",
+        $value: { value: { $ref: "#/size/$value/value" }, unit: "rem" },
+      },
+    },
+    "defaults.tokens.json": {
+      button: {
+        $type: "color",
+        label: { text: { $value: "#334455" }, hover: { $value: "#556677" } },
+      },
+      "color/base": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.25, 0.1, 0.6] },
+      },
+      size: { $type: "dimension", $value: { value: 2, unit: "px" } },
+    },
+  }
+  const files = Object.keys(inputs)
+  const { records } = await designSystemDocs().from.load({
+    scope: "tokens",
+    files,
+    glob: () => files,
+    stat: async () => undefined,
+    read: async (path) => ({
+      text: JSON.stringify(inputs[path as keyof typeof inputs]),
+      revision: "fixture",
+    }),
+  })
+  const tokens = new Map(records[0]!.data!.tokens.map((t) => [t.path, t]))
+  assert.equal(tokens.get("selected.label.hover")?.css, "#556677")
+  assert.equal(tokens.get("foreground")?.css, "#456789")
+  assert.deepEqual(tokens.get("foreground")?.references, ["selected.label.text"])
+  assert.deepEqual(tokens.get("primary.label.hover")?.references, ["button.label.hover"])
+  assert.equal(tokens.get("first")?.resolved, 0.25)
+  assert.equal(tokens.get("scale")?.type, "number")
+  assert.equal(tokens.get("gap")?.type, "dimension")
+  assert.equal(tokens.get("radius")?.css, "2rem")
+  assert.deepEqual(tokens.get("radius")?.references, ["size"])
 })

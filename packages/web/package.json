@@ -127,6 +127,14 @@
       "types": "./dist/api-request.d.ts",
       "default": "./dist/api-request.js"
     },
+    "./internal/preview-host": {
+      "types": "./dist/preview-host.d.ts",
+      "default": "./dist/preview-host.js"
+    },
+    "./internal/preview": {
+      "types": "./dist/preview.d.ts",
+      "default": "./dist/preview.js"
+    },
     "./playground": {
       "types": "./dist/playground.d.ts",
       "default": "./dist/playground.js"

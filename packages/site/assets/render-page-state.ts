@@ -161,7 +161,36 @@ export function resolvePageState(
       )),
     )
   const { navigation, outline } = navigator(document, reading)
+  function entryEdition(
+    name: string,
+    entry: NonNullable<import("@docs-sdk-dev/web/theme").ThemeDimensionOptions["entry"]>,
+  ) {
+    const axis = dimensionState.definitions.find((axis) => axis.name === name)
+    if (axis?.kind !== "edition" || !editionModel.of({ identity: entry.document }).length)
+      return undefined
+
+    const values =
+      axis.when || axis.valueConditions ? (dimensionState.available[name] ?? []) : axis.values
+    return {
+      dimension: name,
+      label: axis.label,
+      choices: values.map((value) => {
+        const resolved = editionModel.resolve(entry.document, {
+          ...reading,
+          ...document.identity.dimensions,
+          [localeKey]: pageLocale ?? site.editions?.axes?.[localeKey]?.default ?? lang,
+          [name]: value,
+        })
+        const route =
+          resolved.status === "exact" && resolved.document.identity.dimensions[name] === value
+            ? resolved.document.route
+            : undefined
+        return { value, route, current: false, ...(route && { via: "entry" as const }) }
+      }),
+    }
+  }
   return {
+    entryEdition,
     canonicalDocument,
     document,
     editionModel,

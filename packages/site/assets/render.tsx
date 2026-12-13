@@ -21,15 +21,10 @@ export { scrollableTables } from "./render-html.ts"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { planIslands } from "./island-plan.ts"
-import { githubMark, siteDocumentLinks } from "./document-links.ts"
+import { githubMark, siteDocumentLinks, siteQuickstart } from "./document-links.ts"
 import { planPageResources } from "./page-resources.ts"
 import { sidebarScrollScript } from "./sidebar-scroll.ts"
-import {
-  navigationLevel,
-  navigationBands,
-  productNavigation,
-  productSectionNodes,
-} from "@docs-sdk-dev/web/navigation"
+import { planNavigationChrome, productSectionNodes } from "@docs-sdk-dev/web/navigation"
 import {
   docsChrome,
   resolveDocumentPresentation,
@@ -105,8 +100,6 @@ const themeFor = createScopedThemes(baseTheme, scopedThemes, composeThemes)
 
 export { placeReadingScript } from "./reading-restore.ts"
 
-const homePages = new WeakMap<readonly Document[], Document | null>()
-
 /**
  * Render one page under the site's title. With `site.root` (the validated site URL without a trailing slash), the head
  * names the page's canonical URL and its locale editions as hreflang alternates; both must be absolute, so they are
@@ -166,6 +159,7 @@ function defaultHtmlPage(
   const {
     canonicalDocument,
     document,
+    entryEdition,
     editionModel,
     dimensionState,
     dimensionRequest,
@@ -198,12 +192,26 @@ function defaultHtmlPage(
   const scopedStyles = scopedTokenStyles(scopedTheme, assets.themeConfig)
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
-  const viewState = (name: string, depth = 0) => {
-    const model = navigation.views?.[name]
-    return model && navigationLevel(model, document.key, depth)
-  }
-  const placementRoute = (node: NavigationPlacement): string | undefined =>
-    node.route ?? node.children?.map(placementRoute).find(Boolean)
+  const navigationPreset = assets.theme?.navigationPreset ?? theme.navigationPreset
+  const automaticSidebar = navigationPreset === "sidebar" || assets.theme?.skin === "fumadocs"
+  const {
+    viewState,
+    sidebarView,
+    headerView,
+    products,
+    productScope,
+    brandLabel,
+    composition,
+    placed,
+    links: viewLinks,
+    attributes: chromeAttributes,
+  } = planNavigationChrome(
+    navigation,
+    document.key,
+    sidebarSetting,
+    assets.theme?.chrome,
+    navigationPreset,
+  )
   const navigationView = (name: string, options: ThemeNavigationOptions = {}) => {
     const state = viewState(name, options.depth)
     if (!state?.nodes.length) return null
@@ -214,10 +222,7 @@ function defaultHtmlPage(
           <NavigationTree state={state} icon={navigationIcon} />
         </nav>
       )
-    const links = state.nodes.flatMap((node) => {
-      const route = placementRoute(node)
-      return route ? [{ node, route, active: state.isActive(node) }] : []
-    })
+    const links = viewLinks(state)
     if (!links.length) return null
     const linksMarkup = () =>
       links.map(({ node, route, active }) => (
@@ -242,58 +247,6 @@ function defaultHtmlPage(
         </nav>
       </details>
     )
-  }
-  const sidebarView =
-    sidebarSetting === false
-      ? undefined
-      : viewState(
-          assets.theme?.chrome?.tree?.view ?? sidebarSetting ?? "sidebar",
-          assets.theme?.chrome?.tree?.depth,
-        )
-  const headerView = viewState("header")
-  const navigationPreset = assets.theme?.navigationPreset ?? theme.navigationPreset
-  const automaticSidebar = navigationPreset === "sidebar" || assets.theme?.skin === "fumadocs"
-  const productsView = navigation.views?.products
-  const regions = assets.theme?.chrome?.regions
-  const brand = regions?.brand?.[0]
-  const primary = regions?.primary?.[0]
-  const brandView =
-    brand && "view" in brand && brand.presentation === "brand"
-      ? viewState(brand.view, brand.depth)
-      : undefined
-  const activeBrand = brandView?.nodes.find(brandView.isActive) ?? brandView?.nodes[0]
-  const tabs =
-    primary &&
-    "view" in primary &&
-    primary.presentation === "tabs" &&
-    regions?.primary?.length === 1 &&
-    !primary.when &&
-    !primary.label
-      ? viewState(primary.view, primary.depth)
-      : undefined
-  const composed =
-    brandView && activeBrand && sidebarView
-      ? navigationBands(
-          brandView.nodes,
-          activeBrand,
-          tabs?.nodes ?? [],
-          tabs?.nodes.find(tabs.isActive),
-          sidebarView,
-        )
-      : undefined
-  const products =
-    composed ??
-    (navigationPreset === "products" && productsView
-      ? productNavigation(productsView, document.key)
-      : undefined)
-  const productScope = products?.product.kind === "product" ? products : undefined
-  const brandLabel = brand && "view" in brand ? brand.label : undefined
-  const composition = { ...regions }
-  if (composed) {
-    if (composition.brand && composition.brand.length > 1)
-      composition.brand = composition.brand.slice(1)
-    else delete composition.brand
-    if (tabs) delete composition.primary
   }
   const needsRegionStyles = Object.values(composition ?? {}).some((items) => items?.length)
   const showSidebar =
@@ -537,10 +490,7 @@ function defaultHtmlPage(
               hideSingle={options?.showSingle === false}
               leading={
                 (placement === "header" || placement === "drawer") && (
-                  <DimensionLabel
-                    label={options?.label ?? control.props.label}
-                    integration={key === "integration"}
-                  />
+                  <DimensionLabel label={options?.label ?? control.props.label} />
                 )
               }
             />,
@@ -553,34 +503,8 @@ function defaultHtmlPage(
     if (!name || !entry || options?.presentation !== "picker" || controls.some(Boolean))
       return controls
 
-    const axis = dimensionState.definitions.find((axis) => axis.name === name)
-    if (axis?.kind !== "edition" || !editionModel.of({ identity: entry.document }).length)
-      return controls
-
-    const values =
-      axis.when || axis.valueConditions ? (dimensionState.available[name] ?? []) : axis.values
-    return editionPicker(
-      placement,
-      {
-        dimension: name,
-        label: axis.label,
-        choices: values.map((value) => {
-          const resolved = editionModel.resolve(entry.document, {
-            ...reading,
-            ...identity.dimensions,
-            [localeKey]: currentLanguage,
-            [name]: value,
-          })
-          const route =
-            resolved.status === "exact" && resolved.document.identity.dimensions[name] === value
-              ? resolved.document.route
-              : undefined
-          return { value, route, current: false, ...(route && { via: "entry" as const }) }
-        }),
-      },
-      options,
-      entry.currentLabel,
-    )
+    const fallback = entryEdition(name, entry)
+    return fallback ? editionPicker(placement, fallback, options, entry.currentLabel) : controls
   }
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
@@ -773,15 +697,7 @@ function defaultHtmlPage(
   const hasCompactOutline = hasOutlineRail && toc && outline.length > 0
   const hasCompactActions =
     islandsSite && applicable && document.key !== "404" && !hasCompactOutline && hasOutlineActions
-  if (!homePages.has(documents))
-    homePages.set(documents, documents.find((page) => page.presentation?.layout === "home") ?? null)
-  const homePage = homePages.get(documents)
-  const quickstartActions: unknown =
-    uiSdk && homePage?.presentation?.layout === "home" ? homePage.presentation.actions : undefined
-  const quickstartHref: string | undefined =
-    Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
-      ? String(quickstartActions[0].href)
-      : undefined
+  const quickstartHref = uiSdk ? siteQuickstart(documents) : undefined
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
     customRenderers: !!(
@@ -1137,18 +1053,15 @@ function defaultHtmlPage(
         </svg>
       </a>
     )
-  const placed = new Set(
-    Object.values(composition ?? {}).flatMap((items) =>
-      items.flatMap((item) => ("action" in item ? [item.action] : [])),
-    ),
-  )
-  const renderItem = (item: ChromeItem, mobile: boolean) => {
+  const renderItem = (item: ChromeItem, mobile: boolean): JSX.Element => {
     if ("action" in item)
       return item.action === "search"
         ? searchControl(true)
         : item.action === "repository"
           ? repoLink()
-          : quickstart()
+          : item.action === "quickstart"
+            ? quickstart()
+            : renderItem({ component: item.action }, mobile)
     if ("href" in item)
       return (
         <a href={item.href} aria-current={item.href === document.route ? "page" : undefined}>
@@ -1189,17 +1102,7 @@ function defaultHtmlPage(
         data-docs-nav={mobile || name === "article" ? undefined : "chrome-" + name}
       >
         {items.map((item) => (
-          <div
-            data-presentation={"presentation" in item ? item.presentation : undefined}
-            data-docs-visible-when={item.when ? JSON.stringify(item.when) : undefined}
-            hidden={
-              item.when &&
-              Object.entries(item.when).some(([name, value]) => reading[name] !== value)
-            }
-            data-docs-chrome-action={"action" in item ? item.action : undefined}
-          >
-            {renderItem(item, mobile)}
-          </div>
+          <div {...chromeAttributes(item, reading)}>{renderItem(item, mobile)}</div>
         ))}
       </div>
     )

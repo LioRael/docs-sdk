@@ -72,8 +72,8 @@ export default defineConfig({
 
 运行 `docs build`，打开 `/tokens/reference/`。页面按类型展示样例，列出来源文件并提供 JSON 下载。CSS 文件只包含支持转换的自定义属性，例如这里会生成 `--link: #4e44a8`。在 JSON 中查看原始表达式和来源，或运行 `docs entity token:tokens/link` 检查依赖。字体样例使用读者设备上已安装的字体。
 
-* **选择文件。** 默认匹配项目快照中的 `**/*.tokens.json` 和 `**/tokens.json`。通过 `include` 和 `exclude` 传入匹配模式数组，缩小范围。用不同的 `scope` 区分独立的令牌集。别名可以引用同一集合内其他文件的令牌。遇到 `DOCS_TOKEN_SOURCE`，检查报错文件中是否有重复路径、缺失的目标或循环引用。暂不支持组扩展和 JSON Pointer 引用。
-* **接入其他来源。** 设置 `include: ["**/*.tokens.css", "**/*.tokens.ts", "**/*.tokens.js"]` 可显式读入这些文件。CSS 文件只放一个静态的 `:root { --radius: 8px; --small: var(--radius); }`。本地可信模块默认导出令牌树，例如 `export default { brand: { $type: "color", $value: "#334455" } }`。构建会执行模块，请勿匹配不受信任的文件。其他格式可用 `adapter({ source, text })` 返回同样的令牌树。返回 `undefined` 会继续使用内置读取器。
+* **选择文件。** 默认匹配项目快照中的 `**/*.tokens.json` 和 `**/tokens.json`。通过 `include` 和 `exclude` 传入匹配模式数组，缩小范围。用不同的 `scope` 区分独立的令牌集。别名可以引用同一集合内其他文件的令牌。遇到 `DOCS_TOKEN_SOURCE`，检查报错文件中是否有重复路径、缺失的目标或循环引用。用 `"$extends": "{base}"` 继承分组。通过本地 JSON Pointer 可读取局部值，例如 `{"$ref":"#/gap/$value/value","$type":"number"}` 会读取上例中间距的数值。外部引用会报错。
+* **接入其他来源。** 设置 `include: ["**/*.tokens.css", "**/*.tokens.ts", "**/*.tokens.js"]` 可显式读入这些文件。CSS 文件可以有多个静态规则块，变量名必须唯一，例如 `:root { --radius: 8px; --small: var(--radius); }`。本地可信模块默认导出令牌树，例如 `export default { brand: { $type: "color", $value: "#334455" } }`。构建会执行模块，请勿匹配不受信任的文件。其他格式可用 `adapter({ source, text })` 返回同样的令牌树。返回 `undefined` 会继续使用内置读取器。[StyleX 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens) 直接读取传给 `stylex.defineVars` 的 JSON 颜色表。请分文件导出条件样式。CSS 读取器处理根变量，媒体查询和层叠规则由样式工具链处理。
 * **发布变体。** 把两份 `site.tokens.json` 分别放在 `content/sources/@scheme=light/` 和 `content/sources/@scheme=dark/`。在 `dimensions` 中将 `scheme` 声明为版本维度，取值为 `light` 和 `dark`。共享间距可以放在 `content/sources/layout.tokens.json`。每个版本都有独立的事实、样例和下载文件。
 * **调整页面。** 把已注册的示例 ID 传给 `preview`，展示令牌在实际界面中的效果。用 `templateConfig` 调整 `preview`、`values`、`sources` 和 `exports` 的顺序。要改变布局，可以用 `extendTemplate` 扩展 `designSystemTemplate`，或传入读取 `DesignSystemData` 的自定义 `template`。
 

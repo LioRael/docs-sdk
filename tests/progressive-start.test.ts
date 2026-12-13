@@ -57,9 +57,17 @@ test("a plain Markdown directory builds without initialization and keeps relativ
   const initialized = join(root, "new-project")
   const cli = resolve("packages/cli/dist/cli.js")
   const receipt = JSON.parse(
-    execFileSync(process.execPath, [cli, "init", initialized], { encoding: "utf8" }),
+    execFileSync(
+      process.execPath,
+      [cli, "init", initialized, "--renderer", "react", "--components"],
+      { encoding: "utf8" },
+    ),
   )
   assert.ok(receipt.files.includes("package.json"))
+  assert.match(
+    await readFile(join(initialized, "docs.config.ts"), "utf8"),
+    /componentDocs\(\{ framework: "react"/,
+  )
   assert.equal(
     JSON.parse(await readFile(join(initialized, "package.json"), "utf8")).scripts.dev,
     "docs dev",

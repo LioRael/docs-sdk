@@ -1,6 +1,10 @@
+import { syncHeadingPermalinks } from "./heading-permalinks.ts"
+import { outlineRange } from "virtual:docs-client-features"
+
+import type { EnhanceChrome } from "./mount-chrome.ts"
 import { siteReadingPane } from "./site-reading.ts"
 
-export function mount(signal: AbortSignal) {
+function mount(signal: AbortSignal) {
   const layout = document.querySelector<HTMLElement>("[data-docs-layout]")
   const article = siteReadingPane()
   if (!layout || !article) return
@@ -88,4 +92,50 @@ function updateEdges(overlay: HTMLElement, scroller: HTMLElement) {
   const limit = scroller.scrollHeight - scroller.clientHeight
   overlay.toggleAttribute("data-before", limit > 1 && offset > 1)
   overlay.toggleAttribute("data-after", limit > 1 && limit - offset > 1)
+}
+
+export function mountSiteChrome(signal: AbortSignal, enhance: EnhanceChrome) {
+  syncHeadingPermalinks()
+  const root = document.documentElement
+  let chrome: AbortController | undefined
+  let footerMounted = false
+  const syncChrome = () => {
+    if (!root.hasAttribute("data-docs-islands-theme")) {
+      chrome?.abort()
+      chrome = undefined
+      footerMounted = false
+      return
+    }
+    if (!chrome) {
+      const active = (chrome = new AbortController())
+      mount(active.signal)
+      if (outlineRange && document.querySelector("[data-docs-outline-range]"))
+        enhance(outlineRange(), ({ mountOutlineRange }) => {
+          if (!active.signal.aborted) mountOutlineRange(active.signal)
+        })
+    }
+    if (
+      !footerMounted &&
+      (root.dataset.docsFooter === "scroll" || root.dataset.docsMobileFooter === "scroll")
+    ) {
+      footerMounted = true
+      const active = chrome
+      enhance(import("./scroll-footer.ts"), ({ mount }) => {
+        if (!active.signal.aborted) mount(active.signal)
+      })
+    }
+  }
+  const observer = new MutationObserver(syncChrome)
+  observer.observe(root, {
+    attributeFilter: ["data-docs-islands-theme", "data-docs-footer", "data-docs-mobile-footer"],
+  })
+  signal.addEventListener(
+    "abort",
+    () => {
+      observer.disconnect()
+      chrome?.abort()
+    },
+    { once: true },
+  )
+  syncChrome()
 }

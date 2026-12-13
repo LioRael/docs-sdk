@@ -158,5 +158,6 @@ export function tokenSample(token: TokenFact, css: string) {
     default:
       return
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="52"><foreignObject width="104" height="52"><div xmlns="http://www.w3.org/1999/xhtml" style="padding:8px"><div style="box-sizing:border-box;max-width:88px;height:36px;display:grid;place-items:center;overflow:hidden;border-radius:5px;outline:1px solid #80808055;${style}">${text}</div></div></foreignObject></svg>`
+  const width = token.type === "color" ? 56 : 104
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="52"><foreignObject width="${width}" height="52"><div xmlns="http://www.w3.org/1999/xhtml" style="padding:8px"><div style="box-sizing:border-box;max-width:88px;height:36px;display:grid;place-items:center;overflow:hidden;border-radius:5px;outline:1px solid #80808055;${style}">${text}</div></div></foreignObject></svg>`
 }

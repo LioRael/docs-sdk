@@ -1,9 +1,11 @@
+import { themeChromeAttributes } from "@docs-sdk-dev/core/theme"
+import type { ThemeDimensionOptions } from "@docs-sdk-dev/web/theme"
 import { controlMotionOffStyles } from "./motion-policy.ts"
 import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
 import { DimensionSwitcher } from "@docs-sdk-dev/react/dimension-picker"
 import { createElement as element, Fragment } from "react"
 import { renderToStaticMarkup, renderToString } from "react-dom/server"
-import { DocsError, type Document } from "@docs-sdk-dev/core"
+import { DocsError, editionChoiceText, type Document } from "@docs-sdk-dev/core"
 import { contextDimensionBindings } from "@docs-sdk-dev/web/context-bridge"
 import { editionTextFor } from "@docs-sdk-dev/web/labels"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
@@ -23,7 +25,8 @@ import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build
 import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import base, { localLayout, localPage, scopedThemes } from "virtual:docs-react-theme"
 import nativePages from "virtual:docs-react-native-pages"
-import { githubMark, siteDocumentLinks } from "./document-links.ts"
+import { githubMark, siteDocumentLinks, siteQuickstart } from "./document-links.ts"
+import { footerLinks, outlineLinks } from "./react-outline.ts"
 import { planPageResources } from "./page-resources.ts"
 import {
   privatePageHistoryScript,
@@ -38,7 +41,9 @@ import {
 } from "@docs-sdk-dev/web/theme"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 
-import { reconcileLayoutSearch } from "./render-html.ts"
+import { prepareReactCode } from "./react-code.ts"
+import { prepareReactExamples } from "./react-example-preview.ts"
+import { linkArticleHeadings, reconcileLayoutSearch } from "./render-html.ts"
 import { themeChangesMarkup } from "./theme-markup.ts"
 
 export const nativeThemeMarkup =
@@ -81,6 +86,7 @@ function renderPage(
     contextPage,
     dimensionState,
     dimensionRequest,
+    entryEdition,
     editionModel,
     reading,
     localeKey,
@@ -92,6 +98,10 @@ function renderPage(
   const theme = scoped?.theme ?? baseTheme
   const scopeStyle = scopedTokenStyles(scoped, assets.themeConfig)
   const { auth } = site
+  const chrome = assets.theme?.chrome
+  const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
+  const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
+  const quickstart = siteQuickstart(documents)
   const { edit, repository } = siteDocumentLinks(document, site)
   const repositoryLink =
     repository &&
@@ -127,17 +137,53 @@ function renderPage(
     assets.theme.cssMode === "extend" &&
     view?.layout !== "custom" &&
     !resolveCustomDocsLayout(theme, (view?.layout ?? document.presentation?.layout) === "full")
+  const outlineTop = presentation.toc && outline.length > 1
+  const outlineActions =
+    presentation.outlineActions &&
+    outlineLinks(
+      labels,
+      islands && document.key === "404" ? undefined : markdownHref,
+      edit,
+      outlineTop,
+      chrome?.scrollToTop,
+    )
   const resources = planPageResources(document, assets, {
+    outlineRange: islands && outlineTop,
+    sidebarDisclosure:
+      islands &&
+      !!(
+        theme.Sidebar ||
+        Object.keys(navigation.views ?? {}).length ||
+        navigation.sections.some((section) => section.children.length)
+      ),
+    wideArticleActions: !!(
+      islands &&
+      outlineActions &&
+      (view?.layout === "full" ||
+        document.presentation?.layout === "home" ||
+        document.presentation?.layout === "full")
+    ),
     native: view,
     customRenderers: themeChangesMarkup(theme),
     restricted: !!auth?.dynamic,
     inlineExamples: false,
     repository: !!repositoryLink,
+    integratedDimensions: !!(
+      chrome?.selectors?.length ||
+      theme.slots?.["header.dimensions"] ||
+      theme.slots?.["navigation.drawer"]
+    ),
     sidebarHeaderControls:
       islands &&
-      !!(navigation.views?.header || navigation.views?.products || navigation.sections.length > 1),
+      !!(
+        chrome?.regions ||
+        navigation.views?.header ||
+        navigation.views?.products ||
+        navigation.sections.length > 1
+      ),
     chrome: assets.theme?.chrome,
     dimensions: !!(
+      chrome?.regions ||
       site.dimensionManifest ||
       navigation.views?.products ||
       navigation.switchers?.length
@@ -152,30 +198,100 @@ function renderPage(
   const editionLabels = editionTextFor(labels)
   const readingControls = createReadingDimensionControls({
     ...dimensionState,
-    editions: navigation.switchers ?? [],
+    editions: editionModel.state(document, reading).dimensions,
     text: editionLabels,
     choices: (name) => editionModel.runtime.choices(document.identity, name, dimensionRequest),
   })
   const selectors = assets.theme?.chrome?.selectors ?? []
-  const dimensionControls = (placement: string, name?: string) => {
+  const dimensionControls = (placement: string, name?: string, options?: ThemeDimensionOptions) => {
     const automatic = !name && placement === "navigation.filters"
     const controls = automatic
       ? selectors.flatMap((key) => readingControls(placement, key))
       : readingControls(placement, name)
-    return controls.map((control) =>
-      control.kind === "preference"
-        ? element(DimensionSwitcher.Preference, {
-            key: control.key,
-            ...control.props,
-            hideSingle: automatic,
-          })
-        : element(EditionNavigation, {
+    const hideSingle = automatic || options?.showSingle === false
+    const renderControl = (control: (typeof controls)[number], currentLabel?: string) => {
+      if (control.kind === "preference")
+        return element(DimensionSwitcher.Preference, {
+          key: control.key,
+          ...control.props,
+          label: options?.label ?? control.props.label,
+          hideSingle,
+        })
+      const { switcher } = control
+      const picker = automatic || options?.presentation === "picker"
+      const semantic = control.name === localeKey ? "locale" : control.name
+      const label = options?.label ?? switcher.label ?? editionLabels.dimension(semantic)
+      const choices = switcher.choices.filter(
+        (choice) =>
+          choice.route ||
+          (picker ? options?.unavailable === "disable" : options?.unavailable !== "hide"),
+      )
+      if (picker) {
+        if (choices.length + Number(currentLabel !== undefined) < (options?.showSingle ? 1 : 2))
+          return null
+        const active = choices.find((c) => c.current)
+        return element(
+          "div",
+          {
+            className: "docs-header-menu",
+            "data-docs-switcher": control.name,
+            "data-docs-kind": "edition",
             key: control.name,
-            editions: [],
-            switchers: [control.switcher],
-            text: editionLabels,
-          }),
-    )
+          },
+          element(
+            "details",
+            {
+              "data-docs-header-menu": placement === "drawer" ? "drawer" : "",
+              "data-docs-edition-picker": "",
+              "data-docs-reading-choice": control.name,
+            },
+            element(
+              "summary",
+              { className: "docs-header-menu-trigger", "aria-label": label },
+              active ? editionLabels.value(semantic, active.value) : (currentLabel ?? label),
+            ),
+            element(
+              "nav",
+              {
+                className: "docs-header-menu-panel docs-control-menu docs-control-menu--dimension",
+                "aria-label": label,
+              },
+              choices.map((choice) =>
+                element(
+                  choice.route ? "a" : "span",
+                  {
+                    key: choice.value,
+                    className: "docs-header-menu-link",
+                    href: choice.route,
+                    "aria-current": choice.current ? "true" : undefined,
+                    "data-docs-choice": choice.route ? choice.value : undefined,
+                    "data-via": choice.via,
+                    "data-docs-disabled-choice": choice.route ? undefined : choice.value,
+                    "aria-disabled": !choice.route || undefined,
+                    hrefLang: semantic === "locale" ? (choice.fallback ?? choice.value) : undefined,
+                  },
+                  editionChoiceText(semantic, choice, editionLabels),
+                ),
+              ),
+            ),
+          ),
+        )
+      }
+      if (hideSingle && choices.filter((c) => c.route).length < 2) return null
+      return element(EditionNavigation, {
+        key: control.name,
+        editions: [],
+        switchers: [{ ...switcher, label, choices }],
+        text: editionLabels,
+      })
+    }
+    const rendered = controls.map((control) => renderControl(control))
+    if (!name || !options?.entry || options.presentation !== "picker" || rendered.some(Boolean))
+      return rendered
+    const switcher = entryEdition(name, options.entry)
+    return switcher
+      ? renderControl({ kind: "edition", name, switcher }, options.entry.currentLabel)
+      : rendered
   }
   const softNavigation =
     applicable &&
@@ -209,6 +325,7 @@ function renderPage(
           site: { name: site.title, root: site.root, image: site.image },
           documents: documents.some(({ key }) => key === document.key) ? documents : [document],
         }).byDocument.get(document.key)!.metadata)
+  const content = prepareReactCode(document, assets, theme, baseTheme)
   const markup = renderToStaticMarkup(
     element(
       "html",
@@ -216,6 +333,7 @@ function renderPage(
         lang,
         dir: direction,
         "data-docs-root": "/",
+        ...themeChromeAttributes(chrome),
         "data-docs-theme-scope": "",
         "data-docs-renderer": "react",
         "data-docs-islands-site": islands ? "" : undefined,
@@ -309,12 +427,12 @@ function renderPage(
         element("link", {
           rel: "help",
           type: "text/plain",
-          href: auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt",
+          href: agentIndexHref,
         }),
         element("link", {
           rel: "describedby",
           type: "application/json",
-          href: auth?.dynamic ? "/api/docs/manifest" : "/manifest.json",
+          href: manifestHref,
         }),
         markdownHref &&
           element("link", {
@@ -340,7 +458,7 @@ function renderPage(
         applicable
           ? element(PreparedDocsPage, {
               page: {
-                document,
+                document: content.document,
                 navigation,
                 outline,
                 locale: lang,
@@ -353,7 +471,7 @@ function renderPage(
                 persistence: site.persistenceId ? { projectId: site.persistenceId } : undefined,
                 ...(auth?.dynamic && { private: true as const }),
               },
-              theme,
+              theme: content.theme,
               siteTitle: site.title,
               access: auth,
               search,
@@ -364,37 +482,72 @@ function renderPage(
                   (view?.layout ?? document.presentation?.layout) === "full",
                 )
               ),
+              chrome,
+              reading,
+              navigationPreset:
+                assets.theme?.navigationPreset ??
+                theme.navigationPreset ??
+                (assets.theme?.skin === "fumadocs" ? "sidebar" : undefined),
+              quickstart:
+                quickstart &&
+                element("a", { href: quickstart, className: "ui-quickstart" }, labels.quickstart),
               headerActions: repositoryLink,
-              outlineActions:
-                edit && element("a", { className: "edit", href: edit }, labels.editPage),
+              outlineActions,
               dimensionControls,
               articleAttributes: islands ? region : { ...region, "data-docs-site-shell": "" },
-              footer: element(
+              footer: footerLinks(labels, agentIndexHref, manifestHref, markdownHref, edit),
+              footerAppearance: element(
                 Fragment,
                 null,
                 assets.script &&
-                  element(
-                    "span",
-                    { "data-docs-react-appearance": "" },
-                    element(ThemeSwitcher, {
-                      defaultAppearance: assets.theme?.appearance,
-                      label: labels.appearance,
-                      labels: {
-                        system: labels.systemTheme,
-                        light: labels.lightTheme,
-                        dark: labels.darkTheme,
-                      },
-                    }),
-                  ),
+                  (islands
+                    ? element(
+                        "div",
+                        {
+                          "data-docs-appearance-location": "footer",
+                          style: { display: "var(--docs-appearance-slot-display,contents)" },
+                        },
+                        element(
+                          "div",
+                          {
+                            className: "appearance footer-appearance",
+                            "data-docs-appearance": "",
+                            "data-docs-appearance-select": "",
+                            "data-docs-appearance-preset": "default",
+                            "data-docs-appearance-eager": "",
+                            hidden: true,
+                          },
+                          element("div", { "data-docs-appearance-control": "" }),
+                        ),
+                      )
+                    : element(
+                        "span",
+                        { "data-docs-react-appearance": "" },
+                        element(ThemeSwitcher, {
+                          defaultAppearance: assets.theme?.appearance,
+                          label: labels.appearance,
+                          labels: {
+                            system: labels.systemTheme,
+                            light: labels.lightTheme,
+                            dark: labels.darkTheme,
+                          },
+                        }),
+                      )),
               ),
             })
           : element("main", { id: "main" }, labels.documentUnavailable),
       ),
     ),
   )
+  const article =
+    islands && !native
+      ? linkArticleHeadings(markup, chrome?.headingAnchors !== "off", "sections")
+      : markup
   const html =
     "<!doctype html>\n" +
-    reconcileLayoutSearch(markup).replace("</head>", metadataHtml(metadata) + "</head>")
+    reconcileLayoutSearch(
+      prepareReactExamples(article, assets, site, reading, labels, snapshot),
+    ).replace("</head>", metadataHtml(metadata) + "</head>")
   if (native) checkRenderedDocumentAnchors(html)
   return html
 }

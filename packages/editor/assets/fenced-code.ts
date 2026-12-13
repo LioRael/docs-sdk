@@ -76,8 +76,10 @@ function codeText(pre: HTMLElement) {
         // The last BR holds the caret on an otherwise empty line.
         if (child !== parent.lastChild || (parent !== pre && parent !== pre.firstElementChild))
           value += "\n"
-      } else if (child instanceof Element && child.matches("code, span")) read(child)
-      else if (child.nodeType !== Node.COMMENT_NODE)
+      } else if (child instanceof Element && child.matches("code, span, font[color]")) {
+        // Chromium wraps replacement text in a font element to preserve the syntax color.
+        read(child)
+      } else if (child.nodeType !== Node.COMMENT_NODE)
         throw new Error("Unexpected code markup. Undo the change before saving.")
     }
   }

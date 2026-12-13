@@ -17,6 +17,7 @@ export type SearchDialogProps = Omit<SectionSearchProps, "search" | "navigate" |
   SearchDialogSource & {
     basePath?: string
     closeLabel?: string
+    product?: { id: string; title: string }
     initialOpen?: boolean
     locale?: string
     navigate?: SectionSearchOptions["navigate"]

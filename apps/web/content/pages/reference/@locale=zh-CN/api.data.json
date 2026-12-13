@@ -19919,6 +19919,80 @@
       "path": ["descriptions", "symbol:reference/web-playground/mountPlayground"],
       "from": "Bind one trusted island to editable props. The host owns its fallback, controls and layout.",
       "value": "将一个受信任的交互组件绑定到可编辑属性。宿主负责回退内容、控件和布局。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-navigation/planNavigationChrome"],
+      "from": "Resolve navigation once for the current document, independent of the rendering framework.",
+      "value": "为当前文档解析导航布局，供各渲染框架共用。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-navigation/planNavigationChrome::property:().navigation.automaticSidebar"
+      ],
+      "from": "The directory sidebar selected in the same reading context as the page.",
+      "value": "在与页面相同的阅读上下文中选定的目录侧栏。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-navigation/planNavigationChrome::property:().navigation.views"
+      ],
+      "from": "Exact published views available to theme regions and embedded layouts in this edition.",
+      "value": "当前版本中可供主题区域和嵌入式布局使用的已发布视图。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-navigation/planNavigationChrome::property:().navigation.sections"
+      ],
+      "from": "The same pages as `groups`, nested by scope path. Top-level nodes are the site's sections.",
+      "value": "按作用域路径嵌套的 `groups` 页面，顶层节点表示站点栏目。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-navigation/planNavigationChrome::property:().navigation.switchers"
+      ],
+      "from": "One switcher per dimension the current document's editions differ in, in the project's dimension order.",
+      "value": "各版本间取值不同的维度各有一个切换器，按项目的维度顺序排列。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-navigation/planNavigationChrome::property:().navigation.previous"
+      ],
+      "from": "The pages before and after this one in navigation order, across groups. Absent at either end or off the navigation.",
+      "value": "按导航顺序跨组查找当前页的上一页和下一页。在首尾或未纳入导航时，相应值为空。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-navigation/planNavigationChrome::property:().chrome.tree"
+      ],
+      "from": "Start the tree at the active branch of a named view.",
+      "value": "从指定视图中的当前分支开始显示导航树。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-navigation/planNavigationChrome::property:().chrome.searchFilterPlacement"
+      ],
+      "from": "Place search filters at the inline start or end by dimension ID.",
+      "value": "按维度 ID 将搜索筛选器放在行内起始或结束位置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-content-client/PreviewSlotProps::property:parts"
+      ],
+      "from": "Workspace only. Render each part once instead of rendering children.",
+      "value": "仅用于工作区。使用 parts 时，每个部分渲染一次，并跳过 children。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-playground/PreviewSlotProps::property:parts"],
+      "from": "Workspace only. Render each part once instead of rendering children.",
+      "value": "仅用于工作区。使用 parts 时，每个部分渲染一次，并跳过 children。"
     }
   ]
 }

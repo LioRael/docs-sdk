@@ -56,11 +56,7 @@ export async function mountPreference(
             label={label}
             items={model().items}
             value={model().value}
-            leading={
-              labeled ? (
-                <DimensionLabel label={label} integration={name === "integration"} />
-              ) : undefined
-            }
+            leading={labeled ? <DimensionLabel label={label} /> : undefined}
             popup={{
               class: labeled
                 ? "docs-control-menu docs-control-menu--dimension"

@@ -200,8 +200,14 @@ export function examplesPlugin(
   examples: readonly string[],
   sources: readonly string[],
   compiled: Set<string>,
+  components: WebComponentModules,
 ): Plugin {
-  const tracked = new Set([...examples, ...sources].map((file) => resolve(root, file)))
+  // Framework examples use the island loader. Count their executable modules once,
+  // without adding another import or treating raw source requests as compilations.
+  const islands = Object.entries(components).flatMap(([key, entry]) =>
+    key.startsWith("example:") ? [entry.module] : [],
+  )
+  const tracked = new Set([...examples, ...sources, ...islands].map((file) => resolve(root, file)))
   for (const file of examples) {
     if (file.startsWith("/") || file.split("/").includes("..") || !/\.[jt]sx?$/.test(file))
       throw new DocsError(
@@ -247,10 +253,14 @@ export function examplePreviewsPlugin(entries: ExamplePreviews): Plugin {
     load(source) {
       if (source !== id) return
       const files = Object.entries(entries).sort(([a], [b]) => a.localeCompare(b))
-      if (!files.length) return "export const renderReact = undefined; export default {}"
+      if (!files.length)
+        return "export const renderReact = undefined, renderSolid = undefined; export default {}"
       const react = files.some(([, framework]) => framework === "react")
+      const solid = files.some(([, framework]) => framework === "solid")
       return `
         ${react ? 'import { createElement } from "react"; import { renderToString } from "react-dom/server";' : ""}
+        ${solid ? 'import { createComponent, renderToString as renderSolidString } from "@solidjs/web";' : ""}
+        export const renderSolid = ${solid ? "(Component, props) => renderSolidString(() => createComponent(Component, props), {noScripts:true})" : "undefined"};
         export const renderReact = ${react ? "(Component, props) => renderToString(createElement(Component, props))" : "undefined"};
         export default Object.fromEntries((await Promise.allSettled([
           ${files.map(([file]) => `import(${JSON.stringify("/" + file)}).then(module => [${JSON.stringify(file)}, module])`).join(",\n")}
@@ -307,10 +317,7 @@ export function clientFeaturesPlugin(
             ? module
             : fileURLToPath(new URL("../assets/" + module, import.meta.url))
           const available =
-            framework === "solid" ||
-            feature === "outlineRange" ||
-            feature === "documentMotion" ||
-            (feature === "examples" && enabled?.includes("examples"))
+            framework === "solid" || feature === "outlineRange" || feature === "documentMotion"
           const loader =
             available && (!enabled || enabled.includes(feature as ClientFeature))
               ? `() => import(${JSON.stringify(target)})`
@@ -480,7 +487,7 @@ export async function frameworkPlugins(root: string, components: WebComponentMod
  * Compile React component modules, and the local modules they import, with React's JSX runtime instead of Solid's.
  * It runs before the Solid compiler, which then finds no JSX left in them. React and react-dom come from the project.
  */
-export function reactIslandsPlugin(components: WebComponentModules): Plugin {
+export function reactIslandsPlugin(components: WebComponentModules, reactHost = false): Plugin {
   const entries = new Set(
     Object.values(components)
       .filter((item) => item.framework === "react")
@@ -501,7 +508,15 @@ export function reactIslandsPlugin(components: WebComponentModules): Plugin {
               .split(sep)
               .join("/")
           : undefined
-      const entry = fromRegistry || (file !== undefined && entries.has(file))
+      // A Solid example enables its compiler for the whole Vite build. Keep the React
+      // host's local theme, native views and their dependencies in the React JSX graph.
+      const fromHost =
+        reactHost &&
+        source.startsWith("/") &&
+        (importer === "\0virtual:docs-react-theme" ||
+          importer === "\0virtual:docs-react-native-pages" ||
+          importer === "\0virtual:docs-theme-client")
+      const entry = fromHost || fromRegistry || (file !== undefined && entries.has(file))
       if (!entry && !(importer && react.has(importer))) return
       if (!entry && !source.startsWith(".") && !source.startsWith("/")) return
       const found = await this.resolve(source, importer, { ...options, skipSelf: true })

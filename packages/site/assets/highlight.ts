@@ -16,22 +16,33 @@ import light from "@pierre/highlights/themes/github-light"
  * site renders a page.
  */
 
-// GitHub's comment colors are too faint on these backgrounds; these keep 4.5:1 contrast, as in Lenso Docs.
-function withCommentColor(theme: Theme, color: string): Theme {
+// The built-in code panels are tinted. Keep the default syntax readable on every
+// panel without changing an author's choice of another light or dark palette.
+function withSyntaxColors(theme: Theme, colors: Readonly<Record<string, string>>): Theme {
   const syntax = Object.fromEntries(
-    Object.entries(theme.style.syntax ?? {}).map(([scope, style]) => [
-      scope,
-      scope === "comment" || scope.startsWith("comment.")
-        ? typeof style === "string"
-          ? color
-          : { ...style, color }
-        : style,
-    ]),
+    Object.entries(theme.style.syntax ?? {}).map(([scope, style]) => {
+      const original = typeof style === "string" ? style : style.color
+      const color = original && colors[original.toLowerCase()]
+      if (!color) return [scope, style]
+      return [scope, typeof style === "string" ? color : { ...style, color }]
+    }),
   )
   return { ...theme, style: { ...theme.style, syntax } }
 }
 const palettes: Record<SyntaxPalette, { light: Theme; dark: Theme }> = {
-  github: { light: withCommentColor(light, "#616973"), dark: withCommentColor(dark, "#a1aab7") },
+  github: {
+    light: withSyntaxColors(light, {
+      "#6a737d": "#616973",
+      "#848d97": "#616973",
+      "#d73a49": "#b92e40",
+      "#22863a": "#1c7332",
+      "#e36209": "#a84708",
+    }),
+    dark: withSyntaxColors(dark, {
+      "#6a737d": "#a1aab7",
+      "#848d97": "#a1aab7",
+    }),
+  },
   "github-high-contrast": { light: contrastLight, dark: contrastDark },
   ayu: { light: ayuLight, dark: ayuDark },
 }
@@ -106,9 +117,9 @@ const sharedPairs = new Map([
   ["#6f42c1:#b392f0", 0],
   ["#24292e:#e1e4e8", 1],
   ["#032f62:#9ecbff", 2],
-  ["#d73a49:#f97583", 3],
+  ["#b92e40:#f97583", 3],
   ["#005cc5:#79b8ff", 4],
-  ["#22863a:#85e89d", 5],
+  ["#1c7332:#85e89d", 5],
   ["#616973:#a1aab7", 6],
 ])
 

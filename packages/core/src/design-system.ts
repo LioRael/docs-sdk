@@ -196,7 +196,7 @@ export function designSystemDocs(
       options.adapter || options.include
         ? undefined
         : {
-            version: "2",
+            version: "3",
             inputs: "context",
             options: { scope, title, include, exclude: exclude ?? [], preview: preview ?? null },
           },

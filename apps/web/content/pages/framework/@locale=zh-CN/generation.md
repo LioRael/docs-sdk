@@ -95,6 +95,10 @@ export default defineConfig({
 
 如果工作区中的包名是 `@kit/solid` 和 `@kit/react`，且各自在依赖或对等依赖中声明了唯一的对应运行时，可用 `componentDocs({ framework: { dimension: "renderer" } })`。相同包族、相同公开子路径、相同导出名的组件共享一个 ID。每个包分别提供自己的 `badge.example.tsx`。在目录中切换版本，检查安装命令、属性表、示例和源文件。只在一个框架中存在的组件仅发布对应版本。
 
+要加入 Vue 或 Svelte，请在维度值中加入 `"vue"` 或 `"svelte"`，并为每个包提供有类型的公开入口。例如，在 `badge.ts` 中导出类型为 `FunctionalComponent<Props, Events, Slots>` 的 Vue 组件 `Badge`。对于 Svelte 5，从 `badge.svelte` 重新导出 `Badge`，在配套的 `badge.svelte.d.ts` 中声明 `Component<Props>`。把可运行的 `badge.example.vue` 或 `badge.example.svelte` 放在声明旁。安装相应运行时及 Vite 插件（`vue` 与 `@vitejs/plugin-vue`，或 `svelte` 与 `@sveltejs/vite-plugin-svelte`）。Site 会按原样运行这些示例。生成 JSX 控件需要可编辑的 JSX 示例和可执行的组件入口。
+
+在 **Events** 和 **Slots** 中检查 Vue 声明的事件和插槽。回调属性与 Svelte 片段仍显示在 **Props** 中。自定义模板可通过 `data.component.props` 读取每个属性的 `role` 和字符串字面量联合类型的 `variants`。也可以在属性声明上使用 `@event`、`@slot` 或 `@variant` 明确用途。要从单文件组件提取信息，请提供 TypeScript 入口或自定义数据源。
+
 若包名无关或依赖不明确，请指定入口。下面把 React 的 `StatusBadge` 与 Solid 的 `Badge` 对应到 `badge`，并在预览后插入包名。显式配对时，相同 ID 会合并为不同版本。对于同名但含义不同的组件，在 `map` 中返回不同 ID。
 
 ```ts title="content/extensions/components.extension.ts"

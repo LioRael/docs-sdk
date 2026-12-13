@@ -1,3 +1,4 @@
+import type { ChromeItem } from "@docs-sdk-dev/core/theme"
 import type { TreeItemData } from "@ui-sdk/core/tree"
 import {
   navigationPath,
@@ -249,4 +250,100 @@ export function mountNavigationRoute(basePath: string | undefined, route: string
   const base = basePath?.replace(/\/$/, "") ?? ""
   if (!base || !route.startsWith("/") || route.startsWith("//")) return route
   return base + route
+}
+
+/** Resolve navigation once for the current document, independent of the rendering framework. */
+export function planNavigationChrome(
+  navigation: Navigation,
+  documentKey: string,
+  sidebarSetting: string | false | undefined,
+  chrome?: import("@docs-sdk-dev/core/theme").SiteThemeChrome,
+  navigationPreset?: import("@docs-sdk-dev/core/theme").ThemeConfig["navigationPreset"],
+) {
+  const viewState = (name: string, depth = 0) => {
+    const model = navigation.views?.[name]
+    return model && navigationLevel(model, documentKey, depth)
+  }
+  const sidebarView =
+    sidebarSetting === false
+      ? undefined
+      : viewState(chrome?.tree?.view ?? sidebarSetting ?? "sidebar", chrome?.tree?.depth)
+  const headerView = viewState("header")
+  const productsView = navigation.views?.products
+  const regions = chrome?.regions
+  const brand = regions?.brand?.[0]
+  const primary = regions?.primary?.[0]
+  const brandView =
+    brand && "view" in brand && brand.presentation === "brand" && !brand.when
+      ? viewState(brand.view, brand.depth)
+      : undefined
+  const activeBrand = brandView?.nodes.find(brandView.isActive) ?? brandView?.nodes[0]
+  const tabs =
+    primary &&
+    "view" in primary &&
+    primary.presentation === "tabs" &&
+    regions?.primary?.length === 1 &&
+    !primary.when &&
+    !primary.label
+      ? viewState(primary.view, primary.depth)
+      : undefined
+  const composed =
+    brandView && activeBrand && sidebarView
+      ? navigationBands(
+          brandView.nodes,
+          activeBrand,
+          tabs?.nodes ?? [],
+          tabs?.nodes.find(tabs.isActive),
+          sidebarView,
+        )
+      : undefined
+  const products =
+    composed ??
+    (navigationPreset === "products" && productsView
+      ? productNavigation(productsView, documentKey)
+      : undefined)
+  const productScope = products?.product.kind === "product" ? products : undefined
+  const brandLabel = brand && "view" in brand ? brand.label : undefined
+  const composition = { ...regions }
+  if (composed) {
+    if (composition.brand && composition.brand.length > 1)
+      composition.brand = composition.brand.slice(1)
+    else delete composition.brand
+    if (tabs) delete composition.primary
+  }
+  const placed = new Set(
+    Object.values(composition ?? {}).flatMap((items) =>
+      items.flatMap((item) => ("action" in item ? [item.action] : [])),
+    ),
+  )
+
+  const placementRoute = (node: NavigationPlacement): string | undefined =>
+    node.route ?? node.children?.map(placementRoute).find(Boolean)
+  function links(state: ReturnType<typeof navigationLevel>) {
+    return state.nodes.flatMap((node) => {
+      const route = placementRoute(node)
+      return route ? [{ node, route, active: state.isActive(node) }] : []
+    })
+  }
+  function attributes(item: ChromeItem, reading: Readonly<Record<string, unknown>>) {
+    return {
+      "data-presentation": "presentation" in item ? item.presentation : undefined,
+      "data-docs-visible-when": item.when ? JSON.stringify(item.when) : undefined,
+      hidden:
+        item.when && Object.entries(item.when).some(([name, value]) => reading[name] !== value),
+      "data-docs-chrome-action": "action" in item ? item.action : undefined,
+    }
+  }
+  return {
+    viewState,
+    sidebarView,
+    headerView,
+    products,
+    productScope,
+    brandLabel,
+    composition,
+    placed,
+    links,
+    attributes,
+  }
 }

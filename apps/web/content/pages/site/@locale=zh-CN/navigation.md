@@ -122,7 +122,7 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 使用 Solid Site 或 React Site 时，要让读者切换已有偏好，可以设置 `site.theme.chrome.selectors: ["platform"]`。名称取自站点或当前页面的维度。维度的 `when` 决定它何时可用，`persistence` 决定如何记住选择。只声明偏好不会生成全局选择器。
 
-Solid Site 的品牌切换器也能使用任意命名的视图。把下例中 `brand` 的第一项改为 `{ view: "library", presentation: "brand" }`，即可用当前分支名称替换站点标题。保留 `primary` 中的单组标签和 `tree`。调整各自的 `depth`，无需给分组指定产品或章节角色。用 `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` 可让链接跟随读者的选择显示。隐藏链接不能限制文档访问。
+Solid Site 与 React Site 使用相同的区域配置。切换 `site.renderer` 时，导航配置可以原样保留。要保留站点标题并单独显示分支选择器，可以把品牌项放到数组首位之后，或为它设置 `when` 条件。把下例中 `brand` 的第一项改为 `{ view: "library", presentation: "brand" }`，即可用当前分支名称替换站点标题。保留 `primary` 中的单组标签和 `tree`。调整各自的 `depth`，无需给分组指定产品或章节角色。用 `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` 可让链接跟随读者的选择显示。隐藏链接不能限制文档访问。
 
 需要同时展示多个层级时，先在 `content/library.navigation.ts` 定义导航视图。假设它按环境、任务和文档分组，并且站点已有 `/community/` 页面。下面的配置把环境放在品牌旁，任务放在下方，侧栏树从当前任务的子项开始。
 
@@ -155,7 +155,7 @@ export default defineConfig({
 })
 ```
 
-`depth` 从 0 开始，按当前页面的导航路径向下选取分支。把 `header` 改为 `"top"` 可将品牌和任务移到顶部。每个区域按数组顺序排列。还可以在 `actions`、`article` 和 `outline` 区域放置控件。用 `{ action: "repository" }` 移动仓库链接，或用 `{ component: "status" }` 渲染主题的 `chromeComponents.status`。
+`depth` 从 0 开始，按当前页面的导航路径向下选取分支。把 `header` 改为 `"top"` 可将品牌和任务移到顶部。每个区域按数组顺序排列。还可以在 `actions`、`article` 和 `outline` 区域放置控件。用 `{ action: "repository" }` 移动仓库链接，或用 `{ component: "status" }` 渲染主题的 `chromeComponents.status`。要添加自定义操作，先在主题中注册 `chromeComponents.feedback`，再把 `{ action: "feedback" }` 放到一个区域内。使用未注册的名称会导致构建失败。
 
 偏好控件默认隐藏只有一个可用值的维度。需要保留时设置 `showSingle: true`。用 `presentation: "list"` 垂直排列选项，或用 `"picker"` 节省空间。若某个页面没有显示菜单，请先检查视图是否包含该页，以及当前路径是否有足够的层级。
 
