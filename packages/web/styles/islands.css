@@ -2250,6 +2250,151 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
   /* docs:end-article */
 
+  /* docs:presentation */
+  /* Presentation items follow the Islands surfaces: borderless chips and a quiet supplement group. */
+  .article-head > .docs-presentation {
+    margin-block: 4px 32px;
+  }
+
+  [data-docs-presentation-links="buttons"] [data-docs-presentation-link] {
+    min-block-size: 30px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: var(--islands-control-radius);
+    background: var(--docs-color-surface);
+    color: var(--fg);
+    font-weight: 500;
+
+    &:is(:hover, :focus-visible) {
+      background: var(--islands-hover);
+    }
+
+    [data-docs-presentation-icon],
+    [data-docs-presentation-external] {
+      color: var(--docs-color-control);
+    }
+  }
+
+  /* Supplemental items share the outline's rhythm: its label, 32px rows, radius, colors and hover. */
+  :is(.outline, .islands-compact-outline) .outline-supplement {
+    gap: 24px;
+    padding-inline-start: 0;
+
+    .docs-presentation {
+      gap: 24px;
+    }
+
+    .docs-presentation-item > [data-docs-presentation-label] {
+      margin: 0 0 12px;
+      padding-inline-start: 5px;
+      color: var(--fg);
+      font: 600 14px/1.25 var(--docs-typography-body);
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    [data-docs-presentation-links="list"] {
+      gap: 4px;
+
+      [data-docs-presentation-link] {
+        display: flex;
+        gap: 8px;
+        min-block-size: 32px;
+        padding: 6px 9px 6px 7px;
+        border-radius: var(--islands-control-radius);
+        color: var(--docs-color-control);
+        font-size: 13px;
+        line-height: 17px;
+
+        /* Long titles wrap like outline entries, up to two lines. */
+        > span:not([data-docs-presentation-icon], [data-docs-presentation-host]) {
+          display: -webkit-box;
+          flex: 1;
+          min-inline-size: 0;
+          overflow: hidden;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }
+
+        &:is(:hover, :focus-visible) {
+          background: var(--islands-hover);
+          color: var(--fg);
+        }
+      }
+    }
+
+    [data-docs-presentation-properties] {
+      gap: 0;
+
+      > div {
+        grid-template-columns: 76px minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        min-block-size: 32px;
+        padding: 0 9px 0 7px;
+      }
+
+      :is(dt, dd) {
+        font-size: 13px;
+        line-height: 17px;
+      }
+
+      dt {
+        color: var(--docs-color-control);
+      }
+
+      dd {
+        overflow: hidden;
+        color: var(--fg);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      dd [data-docs-presentation-link] {
+        display: inline;
+        color: inherit;
+        font-size: inherit;
+        text-decoration: none;
+
+        &:is(:hover, :focus-visible) {
+          text-decoration: underline;
+          text-decoration-color: var(--docs-color-control);
+          text-underline-offset: 3px;
+        }
+      }
+
+      [data-docs-presentation-external] {
+        display: none;
+      }
+
+      [data-docs-presentation-values] {
+        display: inline;
+
+        > span + span::before {
+          content: " · ";
+          color: var(--docs-color-control);
+        }
+      }
+    }
+
+    [data-docs-presentation-tags] {
+      padding-inline-start: 7px;
+    }
+  }
+
+  :is(.outline, .islands-compact-outline) [data-docs-toc] + .outline-supplement {
+    margin-block-start: 16px;
+    padding-block-start: 20px;
+  }
+
+  :is(.outline, .islands-compact-outline) .outline-supplement + .outline-actions {
+    margin-block-start: 16px;
+    padding-block-start: 12px;
+    border-block-start: var(--docs-shape-divider-width) solid var(--line);
+  }
+
+  /* docs:end-presentation */
+
   /* docs:examples */
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .outline-actions a > svg {

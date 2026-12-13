@@ -222,6 +222,8 @@ export interface Template<Data> {
   ancestors?: readonly { id: string; source: string; revision?: string }[]
   contract?: TemplateContract
   motion?: NonNullable<Document["presentation"]>["motion"]
+  /** Default presentation items for the template's pages. Directories and documents override them by item ID. */
+  presentation?: { items?: import("@docs-sdk-dev/reader").PresentationItems }
   sections: readonly {
     id: string
     title?: string | ((input: { data: Data; source: string }) => string)

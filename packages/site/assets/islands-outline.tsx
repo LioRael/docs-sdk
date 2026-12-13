@@ -11,6 +11,7 @@ export function ContentsIcon() {
 export function IslandsOutline(props: {
   label: string
   children?: JSX.Element
+  supplement?: JSX.Element
   actions?: JSX.Element
   viewportRange?: boolean
 }) {
@@ -31,6 +32,7 @@ export function IslandsOutline(props: {
             {props.children}
           </div>
         )}
+        {props.supplement}
         {props.actions}
       </nav>
     </details>

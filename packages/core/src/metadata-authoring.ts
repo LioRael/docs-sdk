@@ -1,4 +1,4 @@
-import { validPresentation } from "./folder-defaults.js"
+import { presentationItemsProblem, validPresentation } from "./folder-defaults.js"
 import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import { DocsError, type Document } from "./model.js"
 import type { MetadataInput, MetadataLayer, OgImageInput } from "./metadata.js"
@@ -80,7 +80,8 @@ export function splitDocumentMetadata(authored: Readonly<Record<string, unknown>
   if (settings !== undefined && settings !== null && !validPresentation(settings))
     throw new DocsError(
       "DOCS_PAGE_INVALID",
-      "Use a boolean toc or outlineActions setting, a named sidebar, or a document motion policy.",
+      (object(settings) && presentationItemsProblem(settings.items)) ||
+        "Use a boolean toc or outlineActions setting, a named sidebar, presentation items, or a document motion policy.",
       {
         source,
         field: "presentation",

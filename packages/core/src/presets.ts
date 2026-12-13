@@ -37,6 +37,7 @@ export function changelog(options: MarkdownPresetOptions) {
 export {
   skillDocs,
   skillTemplate,
+  skillPresentationMeta,
   skillCatalogTemplate,
   type SkillDocsOptions,
   type SkillDocsSource,
@@ -46,3 +47,14 @@ export {
   type SkillReferenceLink,
   type SkillSourceData,
 } from "./skill-docs.js"
+
+export {
+  configurationDocs,
+  environmentDocs,
+  referenceTemplate,
+  schemaFields,
+  exampleFields,
+  type ReferenceDocsOptions,
+  type ReferenceField,
+  type ReferencePageData,
+} from "./reference-docs.js"

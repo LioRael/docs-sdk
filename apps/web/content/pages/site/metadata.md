@@ -34,7 +34,7 @@ showMetadata: [author, difficulty]
 ---
 ```
 
-The example shows the author and difficulty. The category remains available through structured APIs. Custom fields are hidden in the article by default. Use the project’s `frontmatter` Standard Schema or a named `metadataSchema` to validate fields and supply defaults. The schema’s validated custom fields are available as `meta` to Templates, Views and Extensions. A custom theme can choose fields explicitly through its document metadata primitive.
+The example shows the author and difficulty. The category remains available through structured APIs. Custom fields are hidden in the article by default. Use the project’s `frontmatter` Standard Schema or a named `metadataSchema` to validate fields and supply defaults. The schema’s validated custom fields are available as `meta` to Templates, Views and Extensions. A custom theme can choose fields explicitly through its document metadata primitive. To show these fields beside the outline, or to add related links and other details, see [Related links and page details](/site/presentation/).
 
 Published Markdown, LLM text and search bodies are derived from document content. SEO uses presentation fields. To explain a revision or source to a reader, write it in the page or explicitly render it in the appropriate host. A published manifest can expose structured fields to its consumers, so keep credentials and private editorial data in protected sources.
 

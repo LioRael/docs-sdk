@@ -71,7 +71,12 @@ import {
 } from "./model.js"
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
 import { contentAccessSegments, markdownAccessSegments, sectionAccess } from "./access-content.js"
-import { validDocumentMotion, type ScopedDefaultOrigin } from "./folder-defaults.js"
+import {
+  mergePagePresentation,
+  presentationItemsProblem,
+  validDocumentMotion,
+  type ScopedDefaultOrigin,
+} from "./folder-defaults.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import { parsePageFrontmatter } from "./pages.js"
 import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
@@ -355,6 +360,18 @@ export function resolveTemplateDefinition<Data>(
       source: info.source,
       field: "motion",
     })
+  if (info.presentation !== undefined) {
+    const problem = !object(info.presentation)
+      ? "presentation must be an object with items."
+      : Object.keys(info.presentation).some((key) => key !== "items")
+        ? "A template presentation only sets items."
+        : presentationItemsProblem(info.presentation.items)
+    if (problem)
+      throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", problem, {
+        source: info.source,
+        field: "presentation",
+      })
+  }
   if (base) {
     const parent = resolveBase ? resolveBase(base) : hasTemplateIdentity(base) ? base : undefined
     if (!parent)
@@ -363,7 +380,12 @@ export function resolveTemplateDefinition<Data>(
         "Discover the base template or declare its ID and source.",
         { source: info.source },
       )
-    return { ...extendTemplate(parent, { ...info, sections, order }), ...info }
+    const presentation = mergePagePresentation(parent.presentation, info.presentation)
+    return {
+      ...extendTemplate(parent, { ...info, sections, order }),
+      ...info,
+      ...(presentation && { presentation }),
+    }
   }
   const ids = sections.map((section) => section.id)
   if (new Set(ids).size !== ids.length)
@@ -2108,10 +2130,14 @@ export function createCompiler(
               })
             const common = {
               ...base,
-              ...(base.presentation?.motion === undefined &&
-                template.motion !== undefined && {
-                  presentation: { ...base.presentation, motion: template.motion },
-                }),
+              ...((template.presentation?.items ||
+                (base.presentation?.motion === undefined && template.motion !== undefined)) && {
+                presentation: {
+                  ...(base.presentation?.motion === undefined &&
+                    template.motion !== undefined && { motion: template.motion }),
+                  ...mergePagePresentation(template.presentation, base.presentation),
+                },
+              }),
               ...(accessOrigins.length && { accessOrigins }),
               binding: collection.id,
               template: { id: template.id, revision: options.definitionRevision },

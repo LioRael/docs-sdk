@@ -156,6 +156,8 @@ export type ManifestDocument = {
     sidebar?: string | false
     layout?: string | false
     actions?: readonly { text: string; href: string }[]
+    /** Document presentation items by stable ID, merged from the template, directories and the document. */
+    items?: import("./presentation.js").PresentationItems
     rendererProfile?: string
     motion?:
       | false

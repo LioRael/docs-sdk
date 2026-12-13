@@ -292,14 +292,17 @@ export function TableOfContents({
   items,
   label = "On this page",
   rail = false,
+  supplement,
   actions,
 }: {
   items: readonly OutlineItem[]
   label?: string
   rail?: boolean
+  /** Supplemental content such as related links or source details, shown before the actions. */
+  supplement?: ReactNode
   actions?: ReactNode
 }) {
-  if (!items.length && !actions) return null
+  if (!items.length && !actions && !supplement) return null
   const grouped = items.some((entry) => "group" in entry && entry.group)
   const heading =
     rail &&
@@ -341,6 +344,7 @@ export function TableOfContents({
     "aside",
     { className: "outline", "data-slot": "docs-outline" },
     items.length ? contents : null,
+    supplement,
     actions && createElement("div", { className: "outline-actions" }, actions),
   )
 }

@@ -90,15 +90,16 @@ export async function themeStyles(
     | "docked-outline"
     | "chrome-controls"
     | "repository"
+    | "presentation"
     | "sidebar-disclosure"
   const sharedFeatures = new Map<Feature, string[]>()
   const islandsFeatures = new Map<Feature, string[]>()
   function split(css: string, collect: Map<Feature, string[]>) {
     if (!splitFeatures || fumadocs) return css
     const marker =
-      /\/\* docs:(?:end-)?(?:examples|media|article|callout|article-controls|article-tasks|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|sidebar-disclosure) \*\//
+      /\/\* docs:(?:end-)?(?:examples|media|article|callout|article-controls|article-tasks|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|presentation|sidebar-disclosure) \*\//
     const shell = css.replace(
-      /\/\* docs:(examples|media|article|callout|article-controls|article-tasks|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|sidebar-disclosure) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
+      /\/\* docs:(examples|media|article|callout|article-controls|article-tasks|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|presentation|sidebar-disclosure) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
       (_, feature: Feature, block: string) => {
         if (marker.test(block)) throw new Error("Site feature styles must be separate blocks.")
         const blocks = collect.get(feature) ?? []

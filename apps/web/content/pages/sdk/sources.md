@@ -20,18 +20,18 @@ A Connection object groups settings. The adapter uses those settings to read inp
 
 ## Capture remote and database inputs
 
-| Input                                | Use                                                                                                                                                                                     |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local Markdown, MDX or document JSON | `files(pattern, { exclude })` from `@docs-sdk-dev/core/authoring`.                                                                                                                      |
-| HTTP JSON                            | Declare a named capture, run `docs sources sync NAME`, and retain its lock. [HTTP example](https://github.com/LioRael/docs-sdk/tree/main/examples/http-source)                          |
-| Git or GitHub repository             | Use `pinGitSource`, `restoreGitSource` and `openGitSource` from `@docs-sdk-dev/node/git-source` for a fixed commit.                                                                     |
-| Database                             | Export the needed data into a validated snapshot with a deterministic query. [SQLite example](https://github.com/LioRael/docs-sdk/tree/main/examples/database)                          |
-| Notion, Contentful and Sanity        | Read captured JSON using `notionDocs`, `notionBlocks`, `contentfulEntries` or `sanityDocuments` from `@docs-sdk-dev/core/sources`. Select the adapter matching the shape of the export. |
-| GitHub Releases                      | Use `githubReleases({ file })` with captured release JSON.                                                                                                                              |
-| Agent Skills                         | Use `skillDocs()` from `@docs-sdk-dev/core/presets` for local or pinned Git `SKILL.md` files. [Agent Skills guide](/site/skills/)                                                       |
-| Tabular data, schemas and registries | Use `dataRecords` for captured JSON or CSV, `configuration` for JSON Schema fields, and `registry` for a Docs SDK registry catalog.                                                     |
-| Storybook and design tokens          | Use `storybook` or `storybookCatalog` for index entries, and `designTokens` or `designTokenCatalog` for captured token definitions.                                                     |
-| Declaration files and OpenAPI        | Use the [TypeScript and OpenAPI Sources](/framework/generation/) against the input your release actually ships.                                                                         |
+| Input                                | Use                                                                                                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Local Markdown, MDX or document JSON | `files(pattern, { exclude })` from `@docs-sdk-dev/core/authoring`.                                                                                                                         |
+| HTTP JSON                            | Declare a named capture, run `docs sources sync NAME`, and retain its lock. [HTTP example](https://github.com/LioRael/docs-sdk/tree/main/examples/http-source)                             |
+| Git or GitHub repository             | Use `pinGitSource`, `restoreGitSource` and `openGitSource` from `@docs-sdk-dev/node/git-source` for a fixed commit.                                                                        |
+| Database                             | Export the needed data into a validated snapshot with a deterministic query. [SQLite example](https://github.com/LioRael/docs-sdk/tree/main/examples/database)                             |
+| Notion, Contentful and Sanity        | Read captured JSON using `notionDocs`, `notionBlocks`, `contentfulEntries` or `sanityDocuments` from `@docs-sdk-dev/core/sources`. Select the adapter matching the shape of the export.    |
+| GitHub Releases                      | Use `githubReleases({ file })` with captured release JSON.                                                                                                                                 |
+| Agent Skills                         | Use `skillDocs()` from `@docs-sdk-dev/core/presets` for local or pinned Git `SKILL.md` files. [Agent Skills guide](/site/skills/)                                                          |
+| Tabular data, schemas and registries | Use `dataRecords` for captured JSON or CSV, `configuration` for JSON Schema fields, and `registry` for a Docs SDK registry catalog. [Configuration references](#configuration-environment) |
+| Storybook and design tokens          | Use `storybook` or `storybookCatalog` for index entries, and `designTokens` or `designTokenCatalog` for captured token definitions.                                                        |
+| Declaration files and OpenAPI        | Use the [TypeScript and OpenAPI Sources](/framework/generation/) against the input your release actually ships.                                                                            |
 
 Preserve the lock or input revision so another checkout can reproduce the compilation. Put authenticated requests in the synchronization process. The build reads the verified snapshot and enforces the source grants. The Reader sees published data and provenance.
 
@@ -52,6 +52,26 @@ The [CMS consumer](https://github.com/LioRael/docs-sdk/tree/main/examples/cms) c
 Use the [Storybook example](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook) to turn a captured Storybook index into a reference. Register `storybookCatalog({ scope, index, url }).source`, then select entry IDs through that catalog's `reference(entryIds)` in `collections`. Unselected entries remain facts. Each selected page links to Storybook and retains the input revision. The capture supplies metadata. The URL still needs to serve its own Storybook preview.
 
 For one captured file, register the `source` returned by `designTokenCatalog({ scope, source, title })` and add its `reference()` to `collections`. Use `designTokens({ source })` when the template needs one record per token.
+
+## Publish configuration and environment references [#configuration-environment]
+
+`configurationDocs()` and `environmentDocs()` from `@docs-sdk-dev/core/presets` each publish one reference page:
+
+```ts
+import { configurationDocs, environmentDocs } from "@docs-sdk-dev/core/presets"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  extensions: [
+    configurationDocs({ source: "content/app.schema.json" }),
+    environmentDocs({ source: ".env.example" }),
+  ],
+})
+```
+
+`/configuration/` lists every JSON Schema property, nested properties as dotted names such as `tls.cert`, with their type, required state, default, description, allowed values and limits. Local `$ref` targets are followed. `/environment/` lists each variable of the example file with its value as an example and the comment lines directly above it as its description. A column appears only when the source declares it, so an example file never shows types, defaults or required states. Pass a JSON Schema to `environmentDocs()` to document those.
+
+`environmentDocs()` accepts only `.env.example`, `.env.sample`, `.env.template`, `.env.defaults` or a JSON file, and stops with `DOCS_SOURCE_INVALID` for a real `.env` file. It never reads the process environment. Both pages show the source file and its revision beside the outline as a `source` [presentation item](/site/presentation/). Change `scope`, `title` and `description`, or pass a `template` that extends `referenceTemplate()`. The `configuration()` Source still publishes each property as a semantic fact for queries.
 
 ## Publish a design system [#design-system]
 

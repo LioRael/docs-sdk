@@ -651,6 +651,7 @@ export async function buildSiteAssets(
     preset,
     skin,
     navigationPreset: design.navigationPreset,
+    ...(design.presentation && { presentation: design.presentation }),
     code: {
       light: design.light.code.syntax,
       dark: design.dark.code.syntax,

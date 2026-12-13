@@ -1,6 +1,8 @@
 import { paletteTokens, type Palette } from "./palette.js"
 export { palettes, paletteTokens, type Palette } from "./palette.js"
 import { DocsError } from "./model.js"
+// The presentation subpath has no runtime dependencies, so theme types check without DOM or Node libraries.
+import { presentationItemProblem, type PresentationItems } from "@docs-sdk-dev/reader/presentation"
 
 type Kind =
   | "color"
@@ -308,6 +310,8 @@ export interface ThemeConfig {
   accent?: string
   neutral?: string
   chrome?: SiteThemeChrome
+  /** Site-wide placement and display of document presentation items such as links and metadata. */
+  presentation?: { items?: PresentationItems }
   /** Opt into a directory sidebar or an authored product navigation view. */
   navigationPreset?: "sidebar" | "products"
   /** Keep the built-in skin, replace only the skin, or supply all styles including tokens. */
@@ -321,6 +325,7 @@ export interface ResolvedTheme {
   contrast: Contrast
   cssMode: NonNullable<ThemeConfig["cssMode"]>
   chrome?: SiteThemeChrome
+  presentation?: { items?: PresentationItems }
   navigationPreset?: ThemeConfig["navigationPreset"]
   light: Values
   dark: Values
@@ -544,7 +549,19 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     "module",
     "clientModule",
     "navigationPreset",
+    "presentation",
   ])
+  const presentation = config.presentation
+  if (presentation !== undefined) {
+    checkFields(presentation, "site.theme.presentation", ["items"])
+    const items: unknown = presentation.items
+    if (items !== undefined && (!items || typeof items !== "object" || Array.isArray(items)))
+      invalid("site.theme.presentation.items", "expected item settings by ID")
+    for (const [id, setting] of Object.entries(items ?? {})) {
+      const problem = presentationItemProblem(id, setting)
+      if (problem) invalid("site.theme.presentation.items." + id, problem)
+    }
+  }
   for (const field of ["module", "clientModule"] as const) {
     const entry = config[field]
     if (
@@ -663,6 +680,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     contrast,
     appearance: choice(config.appearance, ["system", "light", "dark"], "appearance"),
     ...(chrome && { chrome }),
+    ...(presentation?.items && { presentation: { items: presentation.items } }),
     ...(config.navigationPreset !== undefined && {
       navigationPreset: choice(
         config.navigationPreset,

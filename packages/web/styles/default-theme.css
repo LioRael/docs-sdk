@@ -1499,3 +1499,196 @@
     text-underline-offset: 0.2em;
   }
 }
+
+/* docs:presentation */
+/* Document presentation items: related links, properties, tags and supplemental sections. */
+:where([data-docs-theme-scope], html[data-docs-preset]) .docs-presentation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-inline-size: 0;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) .article-head > .docs-presentation,
+:where([data-docs-theme-scope], html[data-docs-preset]) .hero > .docs-presentation {
+  margin-block: 0 2rem;
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  main
+  > .docs-presentation:not(.article-head *) {
+  margin-block: 1.5rem;
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  .docs-presentation-item
+  > [data-docs-presentation-label] {
+  margin: 0 0 0.5rem;
+  color: var(--fg);
+  font-family: var(--docs-typography-body);
+  font-size: var(--docs-typography-small-size);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 20px;
+  text-transform: none;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-links],
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-tags] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-links] > li,
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-tags] > li {
+  margin: 0;
+  min-inline-size: 0;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-links="list"] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-links="inline"] {
+  gap: 0.25rem 1rem;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-link] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-inline-size: 100%;
+  color: var(--muted);
+  font-size: var(--docs-typography-small-size);
+  line-height: 20px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-docs-presentation-link]:is(:hover, :focus-visible) {
+  color: var(--fg);
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-docs-presentation-links="buttons"]
+  [data-docs-presentation-link] {
+  min-block-size: 30px;
+  padding: 0 0.625rem;
+  border: var(--docs-shape-divider-width) solid var(--line);
+  border-radius: calc(var(--docs-shape-control-radius, 8px));
+  white-space: nowrap;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-icon],
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-external] {
+  display: inline-flex;
+  flex: none;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-external] {
+  opacity: 0.7;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-host] {
+  margin-inline-start: auto;
+  padding-inline-start: 0.5rem;
+  opacity: 0.7;
+  font-size: 0.85em;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-properties] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  margin: 0;
+  font-size: var(--docs-typography-small-size);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-properties] > div {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, max-content) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-properties] dt {
+  color: var(--muted);
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-properties] dd {
+  margin: 0;
+  color: var(--fg);
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-docs-presentation-properties]
+  dd
+  [data-docs-presentation-link] {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-values] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.625rem;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-tags] > li {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--fg) 6%, transparent);
+  color: var(--muted);
+  font-size: var(--docs-typography-small-size);
+  line-height: 20px;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-text] {
+  margin: 0;
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is(.outline, .islands-compact-outline)
+  .docs-presentation-item
+  [data-docs-presentation-section]
+  .prose {
+  font-size: var(--docs-typography-small-size);
+  line-height: 20px;
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is(.outline, .islands-compact-outline)
+  [data-docs-presentation-section]
+  .prose
+  :is(ul, ol) {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is(.outline, .islands-compact-outline)
+  [data-docs-presentation-section]
+  .prose
+  li {
+  margin: 0;
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is(.outline, .islands-compact-outline)
+  [data-docs-presentation-section]
+  .prose
+  li
+  > code {
+  display: block;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) .outline-supplement {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  min-inline-size: 0;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) .outline-supplement:empty,
+:where([data-docs-theme-scope], html[data-docs-preset]) .outline-supplement:not(:has(*)) {
+  display: none;
+}
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is([data-docs-toc], nav)
+  + .outline-supplement,
+:where([data-docs-theme-scope], html[data-docs-preset]) .outline-supplement + .outline-actions {
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: var(--docs-shape-divider-width) solid var(--line);
+}
+/* docs:end-presentation */

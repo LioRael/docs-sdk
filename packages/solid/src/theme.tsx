@@ -60,7 +60,7 @@ export function DocsArticle(props: DocsArticleProps): JSX.Element {
   return (
     <>
       <DocsRegion {...region} theme={props.theme} select={{ slot: "article.before" }}>
-        {null}
+        {props.regions.before?.() ?? null}
       </DocsRegion>
       {props.regions.articleHeader?.()}
       <DocsRegion {...region} theme={props.theme} select={{ slot: "article.actions" }}>
@@ -70,7 +70,7 @@ export function DocsArticle(props: DocsArticleProps): JSX.Element {
       {props.regions.content()}
       {props.regions.pagination?.()}
       <DocsRegion {...region} theme={props.theme} select={{ slot: "article.after" }}>
-        {null}
+        {props.regions.after?.() ?? null}
       </DocsRegion>
     </>
   )

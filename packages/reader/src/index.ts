@@ -13,6 +13,7 @@ export * from "./module.js"
 export * from "./references.js"
 export * from "./open-docs.js"
 export * from "./navigation-view.js"
+export * from "./presentation.js"
 export {
   defineOutline,
   outlineTree,

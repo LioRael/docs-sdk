@@ -13,7 +13,14 @@ export interface CodePresentation {
 
 export type SiteRenderTheme = Pick<
   ResolvedTheme,
-  "appearance" | "density" | "contrast" | "preset" | "skin" | "chrome" | "navigationPreset"
+  | "appearance"
+  | "density"
+  | "contrast"
+  | "preset"
+  | "skin"
+  | "chrome"
+  | "navigationPreset"
+  | "presentation"
 > & { code: CodePresentation; cssMode?: ResolvedTheme["cssMode"] }
 
 export type SiteStyleFeature =
@@ -47,6 +54,7 @@ export type SiteStyleFeature =
   | "docked-outline"
   | "chrome-controls"
   | "repository"
+  | "presentation"
   | "sidebar-theme"
   | "sidebar-document-components"
 

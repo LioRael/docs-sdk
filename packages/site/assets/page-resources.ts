@@ -16,6 +16,8 @@ export function planPageResources(
     sidebarHeaderControls?: boolean
     outlineRange?: boolean
     repository?: boolean
+    /** The page renders document presentation items. */
+    presentation?: boolean
     sidebarDisclosure?: boolean
     wideArticleActions?: boolean
     chrome?: SiteThemeChrome
@@ -40,6 +42,7 @@ export function planPageResources(
       feature !== "chrome-controls" &&
       feature !== "home" &&
       feature !== "repository" &&
+      feature !== "presentation" &&
       feature !== "sidebar-theme" &&
       feature !== "sidebar-document-components" &&
       feature !== "document-components-callout" &&
@@ -49,6 +52,7 @@ export function planPageResources(
   let diagram = false
   if (options.dimensions) features.add("dimensions")
   if (options.repository) features.add("repository")
+  if (options.presentation) features.add("presentation")
   if (options.outlineRange) features.add("outline-range")
   const chrome = options.chrome
   if (chrome?.mobileOutline === "header") features.add("docked-outline")
