@@ -133,7 +133,14 @@ export function workbenchHandler(
         return
       }
       if (editor && request.method === "GET" && url.pathname === path + "/editor.css") {
-        send(200, "text/css", await readFile(editor.stylesheet, "utf8"))
+        const styles = await Promise.all([
+          readFile(
+            new URL(import.meta.resolve("@docs-sdk-dev/web/internal/preference-panel.css")),
+            "utf8",
+          ),
+          readFile(editor.stylesheet, "utf8"),
+        ])
+        send(200, "text/css", styles.join("\n"))
         return
       }
       if (request.method === "GET" && url.pathname === path + "/toolbar.css") {

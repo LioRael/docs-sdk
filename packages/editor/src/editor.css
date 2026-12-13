@@ -366,6 +366,17 @@
   }
 }
 
+.docs-control-menu.docs-control-menu--panel {
+  padding: 5px;
+  border: 0;
+  border-radius: calc(var(--docs-popup-item-radius, 3px) + 5px);
+  corner-shape: var(--docs-menu-corner-shape, round);
+  background: var(--docs-color-canvas);
+  color: var(--docs-color-text);
+  box-shadow: var(--docs-popup-shadow);
+  font: 400 13px/16px var(--docs-typography-body, system-ui);
+}
+
 .docs-control-menu.docs-dev-sidebar-menu {
   pointer-events: auto;
   min-inline-size: 160px;
@@ -378,6 +389,12 @@
 }
 
 .docs-dev-sidebar-menu [data-slot="menu-item"] {
+  min-block-size: 31px;
+  padding: 0 28px 0 8px;
+  border-radius: var(--docs-popup-item-radius, 5px);
+  corner-shape: var(--docs-menu-corner-shape, round);
+  color: inherit;
+  font: inherit;
   display: flex;
   align-items: center;
   gap: 8px;

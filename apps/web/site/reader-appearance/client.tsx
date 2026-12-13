@@ -1,4 +1,5 @@
 import { applyLayout, attrs, key, needsChrome, read, type Choices } from "./preferences.js"
+import "@docs-sdk-dev/web/internal/preference-panel.css"
 import "./reader-appearance.css"
 
 export type { Choices } from "./preferences.js"

@@ -197,6 +197,7 @@
       "default": "./dist/search-behavior.js"
     },
     "./site.css": "./styles/site.css",
+    "./internal/preference-panel.css": "./styles/preference-panel.css",
     "./internal/code-lines.css": "./styles/code-lines.css",
     "./internal/api-request.css": "./styles/api-request.css",
     "./api-request.css": "./styles/api-request.css",

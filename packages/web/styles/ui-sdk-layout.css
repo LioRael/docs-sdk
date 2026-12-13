@@ -219,7 +219,7 @@
     html[data-docs-preset="default"]:is([data-docs-islands-site], :has([data-docs-islands-shell]))
   )
   [data-docs-select-options] {
-  &:is([data-slot], .docs-control-menu--panel, .docs-header-menu .docs-header-menu-panel) {
+  &:is([data-slot], .docs-header-menu .docs-header-menu-panel) {
     padding: 5px;
     border: 0;
     border-radius: calc(var(--docs-popup-item-radius, 3px) + 5px);
@@ -236,11 +236,7 @@
   }
 
   &:is([data-slot], .docs-header-menu .docs-header-menu-panel)
-    :is(
-      .docs-header-menu-link,
-      [data-slot="select-item"],
-      [data-slot="menu-item"]:where(.docs-control-menu--actions *)
-    ) {
+    :is(.docs-header-menu-link, [data-slot="select-item"]) {
     min-block-size: 31px;
     padding: 0 28px 0 8px;
     border-radius: var(--docs-popup-item-radius, 5px);
@@ -265,69 +261,6 @@
   & :is(.docs-header-menu-link[aria-current], [aria-selected="true"])::after {
     inset-block-start: 50%;
     color: var(--docs-color-muted);
-  }
-}
-
-.docs-preference-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 8px 9px 10px;
-}
-
-.docs-preference-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.docs-preference-group {
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--docs-color-surface) 76%, var(--docs-color-elevated));
-}
-
-.docs-preference-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-inline-size: 0;
-  min-block-size: 38px;
-  padding-inline: 10px 6px;
-}
-
-.docs-preference-group > .docs-preference-row + .docs-preference-row {
-  border-block-start: 1px solid color-mix(in srgb, var(--docs-color-text) 9%, transparent);
-}
-
-.docs-preference-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding: 4px 2px 0;
-}
-
-.docs-preference-action[data-slot] {
-  display: inline-grid;
-  place-items: center;
-  min-block-size: 28px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--docs-color-muted);
-  box-shadow: none;
-  font: 550 12px/1 var(--docs-typography-body, system-ui);
-}
-
-.docs-preference-action[data-slot]:hover:not(:disabled) {
-  color: var(--docs-color-text);
-  background: var(--docs-color-surface);
-}
-
-@media (width <= 760px) {
-  .docs-preference-row {
-    min-block-size: 43px;
   }
 }
 
