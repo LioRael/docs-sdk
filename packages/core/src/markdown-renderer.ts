@@ -203,6 +203,7 @@ const componentHtml = {
               dataDocsExampleName: example.id,
               dataDocsExampleExport: example.export,
               dataDocsExampleServerPreview: example.serverPreview === false ? "off" : undefined,
+              dataDocsExamplePreview: example.preview && JSON.stringify(example.preview),
               dataDocsExampleSetup: example.setup?.packages.length
                 ? JSON.stringify(example.setup)
                 : undefined,
@@ -368,6 +369,8 @@ export const html = unified()
         "dataDocsExampleExport",
         "dataDocsExampleServerPreview",
         "dataDocsExampleFiles",
+        "dataDocsExamplePreview",
+        "dataDocsExampleSetup",
         "dataDocsExampleIsland",
         "dataDocsExampleFramework",
         "dataDocsExampleContext",

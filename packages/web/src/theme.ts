@@ -61,6 +61,8 @@ export interface ThemeRegionProps<Node> {
 }
 
 export interface ThemeDimensionOptions {
+  label?: string
+  showSingle?: boolean
   /** The display of a published edition dimension. Reading preferences use their own control. */
   presentation?: "links" | "picker"
   /** Unavailable editions appear as disabled options when requested. */
@@ -70,6 +72,7 @@ export interface ThemeDimensionOptions {
 }
 
 export interface ThemeNavigationOptions {
+  depth?: number
   presentation?: "tree" | "links" | "picker"
   label?: string
 }
@@ -184,6 +187,7 @@ export type NativeDocsTheme<Node> = Partial<
     Layout?(props: DocsLayoutProps<Node>): Node
     FullLayout?(props: DocsLayoutProps<Node>): Node
     EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
+    chromeComponents?: Record<string, (props: ThemeRegionProps<Node>) => Node>
     /** Render a named icon from the current navigation placement. */
     NavigationIcon?: ((props: { name: string }) => Node) | null
     /** Rendered after each example whose verification a verifier recorded. The default theme shows nothing. */
@@ -274,6 +278,8 @@ export function composeNativeTheme<Node>(
     Object.entries(overrides).filter(([, value]) => value !== undefined),
   ) as NativeDocsTheme<Node>
   const theme = composeTheme<Node, NativeDocsTheme<Node>>(parent, specified)
+  if (overrides.chromeComponents)
+    theme.chromeComponents = { ...parent?.chromeComponents, ...overrides.chromeComponents }
   if (overrides.slots)
     theme.slots = {
       ...parent?.slots,

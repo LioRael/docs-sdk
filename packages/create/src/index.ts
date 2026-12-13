@@ -41,10 +41,15 @@ export function starterArgs(args: readonly string[]): {
   target: string | undefined
   framework: StarterFramework | undefined
   renderer?: SiteRenderer
+  components?: boolean
 } {
   const { positionals, values, tokens } = parseArgs({
     args,
-    options: { framework: { type: "string" }, renderer: { type: "string" } },
+    options: {
+      framework: { type: "string" },
+      renderer: { type: "string" },
+      components: { type: "boolean" },
+    },
     allowPositionals: true,
     tokens: true,
   })
@@ -66,7 +71,12 @@ export function starterArgs(args: readonly string[]): {
   if (renderer !== undefined && renderer !== "solid" && renderer !== "react")
     throw new Error("Expected --renderer solid or react.")
   if (framework && renderer) throw new Error("Choose --framework or --renderer.")
-  return { target: positionals[0], framework, ...(renderer && { renderer }) }
+  return {
+    target: positionals[0],
+    framework,
+    ...(renderer && { renderer }),
+    ...(values.components && { components: true }),
+  }
 }
 
 interface StarterOptions {
@@ -74,6 +84,7 @@ interface StarterOptions {
   version?: string
   framework?: StarterFramework
   renderer?: SiteRenderer
+  components?: boolean
 }
 
 /** Create a project in `target`; returns the files written, relative to it. */
@@ -206,6 +217,46 @@ async function prepareStarter(directory: string, name: string, options: StarterO
     await writeFile(
       join(directory, "docs.config.ts"),
       'import { defineConfig } from "@docs-sdk-dev/site/config"\n\nexport default defineConfig({ site: { renderer: "react" } })\n',
+    )
+  }
+  if (options.components) {
+    const packagePath = join(directory, "package.json")
+    const manifest = JSON.parse(await readFile(packagePath, "utf8")) as {
+      dependencies: Record<string, string>
+    }
+    manifest.dependencies["@docs-sdk-dev/typescript"] = "{{version}}"
+    await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")
+    const renderer =
+      options.renderer ?? (options.framework === "next" ? "react" : (options.framework ?? "solid"))
+    const site = !options.framework || options.framework === "solid"
+    await writeFile(
+      join(directory, "docs.config.ts"),
+      [
+        'import { componentDocs } from "@docs-sdk-dev/typescript/component-docs"',
+        "",
+        "export default {",
+        '  extensions: [componentDocs({ framework: "' + renderer + '" })],',
+        ...(site
+          ? [
+              "  site: { " +
+                (renderer === "react" ? 'renderer: "react", ' : "") +
+                'theme: { navigationPreset: "sidebar" } },',
+            ]
+          : []),
+        "}",
+        "",
+      ].join("\n"),
+    )
+    const library = join(directory, "src")
+    await mkdir(library, { recursive: true })
+    await writeFile(join(library, "index.ts"), 'export { Badge } from "./badge"\n')
+    await writeFile(
+      join(library, "badge.tsx"),
+      "/** Label a release with its current status. */\nexport function Badge(props: { label: string }) {\n  return <strong>{props.label}</strong>\n}\n",
+    )
+    await writeFile(
+      join(library, "badge.example.tsx"),
+      'import { Badge } from "./badge"\n\nexport default function Example() {\n  return <Badge label="Beta" />\n}\n',
     )
   }
   const written: string[] = []

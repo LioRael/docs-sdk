@@ -3,7 +3,7 @@ import { join } from "node:path"
 import ts from "typescript"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import { digest } from "./digest.js"
-import { themeChromeChoices } from "@docs-sdk-dev/core/theme"
+import { palettes, themeChromeChoices } from "@docs-sdk-dev/core/theme"
 import { createSource, replaceSource, withSourceLock } from "./source-write.js"
 
 const filename = "docs.config.ts"
@@ -25,6 +25,9 @@ const fields = {
   headingAnchors: ["site", "theme", "chrome", "headingAnchors"],
   openAsMarkdown: ["site", "theme", "chrome", "openAsMarkdown"],
   scrollToTop: ["site", "theme", "chrome", "scrollToTop"],
+  palette: ["site", "theme", "palette"],
+  accent: ["site", "theme", "accent"],
+  neutral: ["site", "theme", "neutral"],
   canvas: ["site", "theme", "tokens", "colors", "canvas", "light"],
   elevated: ["site", "theme", "tokens", "colors", "elevated", "light"],
   surface: ["site", "theme", "tokens", "colors", "surface", "light"],
@@ -33,6 +36,7 @@ const fields = {
 const { appearance: appearancePositions, ...chromeChoices } = themeChromeChoices
 const options: Partial<Record<keyof typeof fields, readonly string[]>> = {
   preset: ["default", "uisdk"],
+  palette: Object.keys(palettes),
   appearance: ["system", "light", "dark"],
   appearancePlacement: appearancePositions,
   ...chromeChoices,
@@ -127,7 +131,10 @@ export async function readDevConfig(root: string) {
 function validateValue(key: keyof typeof fields, value: string) {
   const allowed = options[key]
   if (allowed && !allowed.includes(value)) throw invalid("Choose a supported value.")
-  if (["canvas", "elevated", "article", "surface"].includes(key) && !/^#[a-f0-9]{6}$/i.test(value))
+  if (
+    ["canvas", "elevated", "article", "surface", "accent", "neutral"].includes(key) &&
+    !/^#[a-f0-9]{6}$/i.test(value)
+  )
     throw invalid("Enter a six-digit hex color.")
   if (key === "radius" && !/^\d{1,2}px$/.test(value))
     throw invalid("Enter a panel radius between 0px and 99px.")

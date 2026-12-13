@@ -1,3 +1,5 @@
+import { paletteTokens, type Palette } from "./palette.js"
+export { palettes, paletteTokens, type Palette } from "./palette.js"
 import { DocsError } from "./model.js"
 
 type Kind =
@@ -149,9 +151,108 @@ export const themeChromeChoices = {
   scrollToTop: ["auto", "on", "off"],
 } as const
 
+export type ChromeRegion =
+  "brand" | "primary" | "actions" | "before" | "after" | "article" | "outline"
+export type ChromeItem =
+  | {
+      dimension: string
+      presentation?: "picker" | "links" | "tabs" | "segmented" | "list"
+      showSingle?: boolean
+      label?: string
+    }
+  | {
+      view: string
+      presentation?: "tree" | "picker" | "links" | "tabs" | "list"
+      label?: string
+      depth?: number
+    }
+  | { href: string; label: string; icon?: string }
+  | { action: "search" | "repository" | "quickstart" }
+  | { component: string }
+
+function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
+  const root = "site.theme.chrome.regions"
+  checkFields(regions, root, [
+    "brand",
+    "primary",
+    "actions",
+    "before",
+    "after",
+    "article",
+    "outline",
+  ])
+  const actions = new Set<string>()
+  for (const [region, items] of Object.entries(regions)) {
+    if (!Array.isArray(items)) invalid(root + "." + region, "expected an ordered array")
+    for (const [index, item] of items.entries()) {
+      const field = root + "." + region + "." + index
+      checkFields(item, field, [
+        "dimension",
+        "presentation",
+        "showSingle",
+        "label",
+        "view",
+        "depth",
+        "href",
+        "icon",
+        "action",
+        "component",
+      ])
+      const keys = ["dimension", "view", "href", "action", "component"].filter((k) =>
+        Object.hasOwn(item, k),
+      )
+      if (keys.length !== 1) invalid(field, "expected exactly one source")
+      const [key] = keys
+      const value: unknown = item[key!]
+      if (typeof value !== "string" || !value.trim()) invalid(field, "expected a nonempty name")
+      if (item.label !== undefined && typeof item.label !== "string")
+        invalid(field, "expected a label")
+      if (key === "href") {
+        checkFields(item, field, ["href", "label", "icon"])
+        if (
+          !item.label?.trim() ||
+          /[\u0000-\u0020\\]/.test(value) ||
+          (/^[^/?#]*:/.test(value) && !/^(https?:|mailto:|tel:)/i.test(value))
+        )
+          invalid(field, "expected a labeled Web link")
+        if (item.icon !== undefined && typeof item.icon !== "string")
+          invalid(field, "expected an icon name")
+      } else if (key === "action") {
+        checkFields(item, field, ["action"])
+        choice(value, ["search", "repository", "quickstart"], "chrome.regions." + region)
+        if (actions.has(value)) invalid(field, "duplicate action")
+        actions.add(value)
+      } else if (key === "component") checkFields(item, field, ["component"])
+      else if (key === "view") {
+        checkFields(item, field, ["view", "presentation", "label", "depth"])
+        if (item.depth !== undefined && (!Number.isSafeInteger(item.depth) || item.depth < 0))
+          invalid(field, "expected a nonnegative depth")
+        choice(
+          item.presentation,
+          ["picker", "links", "tree", "tabs", "list"],
+          "chrome.regions." + region,
+        )
+      } else {
+        checkFields(item, field, ["dimension", "presentation", "label", "showSingle"])
+        if (item.showSingle !== undefined && typeof item.showSingle !== "boolean")
+          invalid(field, "expected a boolean")
+        choice(
+          item.presentation,
+          ["picker", "links", "tabs", "segmented", "list"],
+          "chrome.regions." + region,
+        )
+      }
+    }
+  }
+}
+
 export type SiteThemeChrome = {
   [Key in keyof typeof themeChromeChoices]?: (typeof themeChromeChoices)[Key][number]
 } & {
+  /** Start the tree at the active branch of a named view. */
+  tree?: { view: string; depth?: number }
+  selectors?: readonly string[]
+  regions?: Partial<Record<ChromeRegion, readonly ChromeItem[]>>
   /** Place search filters at the inline start or end by dimension ID. */
   searchFilterPlacement?: Readonly<Record<string, "start" | "end">>
 }
@@ -187,6 +288,10 @@ export interface ThemeConfig {
   density?: Density
   contrast?: Contrast
   tokens?: ThemeTokens
+  palette?: Palette
+  /** Brand seed in #rrggbb. Explicit color tokens take precedence. */
+  accent?: string
+  neutral?: string
   chrome?: SiteThemeChrome
   /** Opt into a directory sidebar or an authored product navigation view. */
   navigationPreset?: "sidebar" | "products"
@@ -431,6 +536,9 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     "density",
     "contrast",
     "tokens",
+    "palette",
+    "accent",
+    "neutral",
     "cssMode",
     "chrome",
     "module",
@@ -487,6 +595,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
       : undefined,
     presets.get(preset),
     preset === "uisdk" ? undefined : themeTokens,
+    paletteTokens(config),
     config.tokens,
   ]
   function resolve(scheme: Scheme): Values {
@@ -515,8 +624,23 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
   if (chrome !== undefined) {
     checkFields(chrome, "site.theme.chrome", [
       ...Object.keys(themeChromeChoices),
+      "tree",
+      "selectors",
+      "regions",
       "searchFilterPlacement",
     ])
+    if (chrome.tree !== undefined) {
+      checkFields(chrome.tree, "site.theme.chrome.tree", ["view", "depth"])
+      validateComposition({ before: [{ ...chrome.tree, presentation: "tree" }] })
+    }
+    if (chrome.regions !== undefined) validateComposition(chrome.regions)
+    if (
+      chrome.selectors !== undefined &&
+      (!Array.isArray(chrome.selectors) ||
+        chrome.selectors.some((name) => typeof name !== "string" || !name.trim()) ||
+        new Set(chrome.selectors).size !== chrome.selectors.length)
+    )
+      invalid("site.theme.chrome.selectors", "expected unique dimension names")
     const placement = chrome.searchFilterPlacement
     if (placement !== undefined) {
       checkFields(

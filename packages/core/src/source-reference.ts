@@ -14,6 +14,7 @@ import { projectTargets } from "./content.js"
 import type {
   Fragment,
   ExampleControl,
+  ExamplePreview,
   ExampleControls,
   ExampleVariant,
   ExampleVerification,
@@ -217,6 +218,7 @@ function resolveFallback(
 
 /** A versioned example remains ordinary template content with a portable first paint. */
 export interface ExampleDefinition extends ExampleFallbackDefinition {
+  preview?: ExamplePreview
   preload?: IslandPreload
   verify?: ExampleVerification
   id: string
@@ -252,6 +254,7 @@ export interface ExampleVariantDefinition extends Omit<
   markdown?: string
 }
 export interface ExampleGroupDefinition extends ExampleFallbackDefinition {
+  preview?: ExamplePreview
   preload?: IslandPreload
   id: string
   verify?: ExampleVerification
@@ -276,6 +279,49 @@ export function defineExample(
       source: id,
       field: "preload",
     })
+  const { preview } = definition
+  if (preview !== undefined) {
+    const invalid = (field: string): never => {
+      throw new DocsError("DOCS_EXAMPLE_INVALID", "Invalid preview option " + field + ".", {
+        source: id,
+        field: "preview." + field,
+      })
+    }
+    if (!preview || typeof preview !== "object" || Array.isArray(preview)) invalid("options")
+    for (const [key, value] of Object.entries(preview)) {
+      if (value === undefined) continue
+      switch (key) {
+        case "layout":
+          if (!["tabs", "preview", "code", "split", "stack"].includes(value)) invalid(key)
+          break
+        case "tools":
+        case "isolated":
+          if (typeof value !== "boolean") invalid(key)
+          break
+        case "group":
+        case "importFrom":
+        case "localDimension":
+          if (typeof value !== "string" || !value.trim()) invalid(key)
+          break
+        case "tokens":
+          if (
+            !value ||
+            typeof value !== "object" ||
+            Array.isArray(value) ||
+            Object.entries(value).some(
+              ([token, css]) =>
+                !["background", "foreground", "inset", "minHeight"].includes(token) ||
+                typeof css !== "string" ||
+                /[;{}]|url\s*\(/i.test(css),
+            )
+          )
+            invalid(key)
+          break
+        default:
+          invalid(key)
+      }
+    }
+  }
   if ("variants" in definition) {
     const fallback = resolveFallback(definition, { id, context: {}, props: {} })
     const variants = definition.variants.map(({ when: context, ...variant }) => {
@@ -286,6 +332,7 @@ export function defineExample(
       return defineExample({
         ...variant,
         ...inherited,
+        preview: preview ? { ...preview, ...variant.preview } : variant.preview,
         preload: variant.preload ?? preload,
         id,
         context,
@@ -374,6 +421,7 @@ export function defineExample(
     source: module.path,
     example: {
       id,
+      ...(preview && { preview }),
       ...(preload && { preload }),
       ...(verify && { verify }),
       ...(setup &&
@@ -388,7 +436,11 @@ export function defineExample(
       ...(definition.execution?.serverPreview === false && { serverPreview: false }),
       source: module.path,
       export: module.export,
-      ...(files?.length && { files: [...new Set(files)] }),
+      ...(files?.length
+        ? { files: [...new Set(files)] }
+        : preview && preview.layout !== "preview"
+          ? { files: [module.path] }
+          : {}),
       ...(context && { context }),
       ...(when && { when }),
       ...(controls && { controls }),

@@ -125,6 +125,34 @@ test("the page plan shares one stylesheet when the header and outline both need 
   ])
 })
 
+test("reading selectors use dimension styles without activating unrelated chrome", () => {
+  const featureStyles = {
+    "/article.css": "article",
+    "/header.css": "dimension-motion",
+    "/outline.css": "dimension-motion-outline",
+    "/combined.css": "article-dimension-motion-outline",
+    "/chrome.css": "chrome-controls",
+  } as const
+  const plan = (html: string, grouped = false) =>
+    planPageResources(
+      { identity: { dimensions: {} }, sections: [{ artifacts: [{ html }] }] } as Document,
+      { featureStyles, styles: Object.keys(featureStyles) },
+      {
+        customRenderers: false,
+        restricted: false,
+        inlineExamples: false,
+        integratedDimensions: true,
+        outlineRange: true,
+        chrome: { selectors: ["framework"], selectorStyle: grouped ? "group" : "separate" },
+      },
+    )
+      .styles.filter((style) => !style.deferred)
+      .map((style) => style.href)
+  assert.deepEqual(plan("<p>Plain</p>"), ["/outline.css"])
+  assert.deepEqual(plan("<pre>Code</pre>"), ["/combined.css"])
+  assert.deepEqual(plan("<pre>Code</pre>", true), ["/combined.css", "/chrome.css"])
+})
+
 test("the page plan selects styles and optional runtime from compiled content", () => {
   const assets = {
     script: "/assets/bootstrap.js",

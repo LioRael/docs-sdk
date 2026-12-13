@@ -230,11 +230,16 @@ export async function buildSiteAssets(
     status = "hit"
   } else {
     const { build } = vite
-    const useSolid = !react || runtimes.has("solid")
+    const useSolid =
+      !react ||
+      runtimes.has("solid") ||
+      options[clientFeaturesOption]?.required.includes("examples")
     const required = [
       ...(react ? ["@docs-sdk-dev/react/server", "react", "react-dom/server"] : []),
       ...(useSolid ? ["@solidjs/vite-plugin", "@solidjs/web", "solid-js"] : []),
-      ...(!react ? ["@docs-sdk-dev/solid/theme", "@ui-sdk/solid/button"] : []),
+      ...(!react || options[clientFeaturesOption]?.required.includes("examples")
+        ? ["@docs-sdk-dev/solid/theme", "@ui-sdk/solid/button"]
+        : []),
     ]
     const require = createRequire(join(projectRoot, "package.json"))
     const adapterRequire = createRequire(import.meta.url)
@@ -592,7 +597,7 @@ export async function buildSiteAssets(
   if (design.cssMode === "extend") {
     const theme = await themeStyles(design, output, digest, {
       splitFeatures: !options.liveThemeStyles,
-      islands: !react,
+      frameworkShell: react,
       // Custom styles, live theme previews and user modules can select fonts outside the tokens.
       pruneFonts: !(
         options.liveThemeStyles ||
@@ -606,7 +611,7 @@ export async function buildSiteAssets(
       ),
     })
     const combined =
-      !options.liveThemeStyles && !react && theme.islands
+      !options.liveThemeStyles && theme.islands
         ? compileGeneratedStyle(theme.islands, { scopedNesting: true })
         : ""
     const baseCss = compileGeneratedStyle(theme.base) + combined
@@ -629,7 +634,7 @@ export async function buildSiteAssets(
       }
     }
     await stylesheet(compileGeneratedStyle(theme.codeLines), "code-lines")
-    if (theme.islands && !react && !combined) await stylesheet(theme.islands, "islands")
+    if (theme.islands && !combined) await stylesheet(theme.islands, "islands")
     for (const { feature, css: featureCss } of theme.features) await stylesheet(featureCss, feature)
   }
   if (design.cssMode === "replace-skin")
@@ -645,6 +650,11 @@ export async function buildSiteAssets(
     preset,
     skin,
     navigationPreset: design.navigationPreset,
+    brand: !!(
+      options.themeConfig?.accent ||
+      options.themeConfig?.palette ||
+      options.themeConfig?.tokens?.colors?.accent
+    ),
     code: {
       light: design.light.code.syntax,
       dark: design.dark.code.syntax,

@@ -327,7 +327,20 @@ async function buildWeb(
       ) {
         features.add("documentMotion")
       }
-      if (hasExamples || customMarkup) features.add("examples")
+      if (
+        framework === "solid"
+          ? hasExamples || customMarkup
+          : examples.length ||
+            artifacts.some((artifact) =>
+              [
+                ...(artifact.embeddedExamples ?? []),
+                ...(artifact.example ? [artifact.example] : []),
+              ].some((example) =>
+                (example.variants ?? [example]).some((variant) => !!variant.preview),
+              ),
+            )
+      )
+        features.add("examples")
       if (hasOutlineRange || hasExamples || customMarkup) features.add("outlineRange")
       if (hasIslands || customMarkup) features.add("islands")
       if (hasIslands || hasExamples || customMarkup) {

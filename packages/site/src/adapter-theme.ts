@@ -19,9 +19,9 @@ export async function themeStyles(
   digest: (value: Uint8Array) => string,
   {
     splitFeatures,
-    islands: includeIslands,
+    frameworkShell,
     pruneFonts,
-  }: { splitFeatures: boolean; islands: boolean; pruneFonts: boolean },
+  }: { splitFeatures: boolean; frameworkShell: boolean; pruneFonts: boolean },
 ) {
   const readAsset = (file: string) =>
     readFile(new URL(`../assets/${file}`, import.meta.url), "utf8")
@@ -101,7 +101,6 @@ export async function themeStyles(
       /\/\* docs:(examples|media|article|callout|article-controls|article-tasks|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|sidebar-disclosure) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
       (_, feature: Feature, block: string) => {
         if (marker.test(block)) throw new Error("Site feature styles must be separate blocks.")
-        if (feature === "search-overlay" && !includeIslands) return block
         const blocks = collect.get(feature) ?? []
         blocks.push(block)
         collect.set(feature, blocks)
@@ -116,6 +115,7 @@ export async function themeStyles(
   const presetStyles = split(presetSource, sharedFeatures)
   const documentStyles = documentComponents && split(documentComponents, sharedFeatures)
   const tokens = themeTokenStyles(theme)
+  const includeIslands = !frameworkShell || theme.preset === "default"
   const needsGeist = !pruneFonts || !includeIslands || /\bGeist\b/i.test(tokens)
   const fontFiles = ["Geist", "Geist-Latin", "Geist-Mono", "Geist-Mono-Latin"]
   const fonts =
@@ -173,8 +173,8 @@ export async function themeStyles(
           const { mobileBreakpoint: mobile, narrowBreakpoint: narrow } = islandsLayout
           return `/*! ${fonts.map(({ notice }) => "./" + notice).join(", ")} */
 ${css}
-${islandsStyleBoundary(mobile, narrow)}
-${islandsRules(split(styles.toString("utf8"), islandsFeatures), mobile, narrow)}`
+${islandsStyleBoundary(mobile, narrow, frameworkShell)}
+${islandsRules(split(styles.toString("utf8"), islandsFeatures), mobile, narrow, frameworkShell)}`
         })
       : undefined
   const notice = fonts?.notice ?? license
@@ -222,7 +222,12 @@ ${responsive}
       : ""
     const islandsCss = scoped
       ? '@scope (html[data-docs-islands-site][data-docs-preset="default"]) {' +
-        islandsRules(scoped, islandsLayout.mobileBreakpoint, islandsLayout.narrowBreakpoint) +
+        islandsRules(
+          scoped,
+          islandsLayout.mobileBreakpoint,
+          islandsLayout.narrowBreakpoint,
+          frameworkShell,
+        ) +
         "}"
       : ""
     return {
@@ -237,10 +242,11 @@ ${responsive}
   }
   const outlineRange = features.find(({ feature }) => feature === "outline-range")
   if (animatedDimensions && outlineRange) {
-    features.push({
-      feature: "dimension-motion-outline",
-      css: outlineRange.css + animatedDimensions.css,
-    })
+    const css = outlineRange.css + animatedDimensions.css
+    features.push({ feature: "dimension-motion-outline", css })
+    const article = features.find(({ feature }) => feature === "article")
+    if (article)
+      features.push({ feature: "article-dimension-motion-outline", css: article.css + css })
   }
   const tables = features.find(({ feature }) => feature === "article-tables")
   const media = features.find(({ feature }) => feature === "media")

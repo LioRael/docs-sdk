@@ -772,6 +772,21 @@
       }
     },
     {
+      "id": "design-system",
+      "product": "SDK",
+      "guide": "/sdk/sources/#design-system",
+      "evidence": ["examples/tokens/docs.config.ts", "tests/design-token-catalog.test.ts"],
+      "review": {
+        "environment": "Captured design tokens and edition folders",
+        "example": "Build the token reference, change a shared color and compare the alias, sample and exported CSS in each edition.",
+        "exports": [
+          "@docs-sdk-dev/core/sources#designSystemDocs",
+          "@docs-sdk-dev/core/sources#designSystemTemplate",
+          "@docs-sdk-dev/core/sources#DesignSystemData"
+        ]
+      }
+    },
+    {
       "id": "collections-templates-views",
       "product": "SDK",
       "guide": "/sdk/composition/#choose-a-collection-form",
@@ -1625,6 +1640,14 @@
     {
       "name": "useSearchBehavior",
       "guide": "/framework/behaviors/search/#usesearchbehavior"
+    },
+    {
+      "name": "createPlaygroundGroup",
+      "guide": "/framework/components/examples/variant-playground/#customize-a-site-preview"
+    },
+    {
+      "name": "playgroundUsage",
+      "guide": "/framework/components/examples/variant-playground/#customize-a-site-preview"
     },
     {
       "name": "createPlaygroundStore",

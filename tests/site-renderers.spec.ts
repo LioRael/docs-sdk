@@ -447,9 +447,7 @@ for (const renderer of ["solid", "react"] as const) {
       await trigger.click()
       await expect(drawerAction).toBeVisible()
       await expect(drawer.locator('[data-reading-icon="compass"]')).toBeVisible()
-      // The Solid theme places its reading preference beside the drawer links.
-      if (renderer === "react") await trigger.click()
-      await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()
+      await expect(drawer.getByRole("combobox", { name: "Runtime" })).toBeVisible()
       await page.getByRole("combobox", { name: "Runtime" }).click()
       await expect(page.getByRole("option", { name: "browser" })).toBeVisible()
       await page.goto(new URL("/manual/reading/full/", host.url).href)

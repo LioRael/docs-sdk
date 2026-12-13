@@ -28,6 +28,7 @@ export function planPageResources(
       feature !== "code-lines" &&
       feature !== "dimension-motion" &&
       feature !== "dimension-motion-outline" &&
+      feature !== "article-dimension-motion-outline" &&
       feature !== "article-controls" &&
       feature !== "article-rich" &&
       feature !== "article-rich-media" &&
@@ -53,6 +54,7 @@ export function planPageResources(
   if (chrome?.mobileOutline === "header") features.add("docked-outline")
   if (
     options.wideArticleActions ||
+    chrome?.regions ||
     chrome?.header === "top" ||
     chrome?.header === "hidden" ||
     chrome?.sections === "vertical" ||
@@ -173,6 +175,16 @@ export function planPageResources(
     features.delete("article-tables")
     features.delete("media")
     features.add("article-tables-media")
+  }
+
+  if (
+    features.has("article") &&
+    features.has("dimension-motion-outline") &&
+    availableFeatures.includes("article-dimension-motion-outline")
+  ) {
+    features.delete("article")
+    features.delete("dimension-motion-outline")
+    features.add("article-dimension-motion-outline")
   }
 
   const components = features.has("document-components")

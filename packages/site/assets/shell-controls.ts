@@ -32,5 +32,15 @@ export function mountShellControls(
       void control.then((module) => module.mount(host)).catch(report)
     }
   }
+  if (container?.hasAttribute("data-docs-search-delegated")) {
+    document.addEventListener("click", (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-docs-search-proxy] button")
+      ) {
+        container.querySelector<HTMLButtonElement>(":scope > button")?.click()
+      }
+    })
+  }
   return container ? mountSearchEntry(container, navigate, eager, report) : undefined
 }

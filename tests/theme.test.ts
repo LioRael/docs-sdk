@@ -170,3 +170,48 @@ test("literal theme slots do not suppress enhancement for authored controls or d
     false,
   )
 })
+
+test("brand seeds keep readable surfaces and honor individual semantic overrides", () => {
+  function luminance(hex: string) {
+    return [0.2126, 0.7152, 0.0722].reduce((sum, weight, index) => {
+      const c = Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255
+      return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+    }, 0)
+  }
+  for (const accent of [
+    "#ffffff",
+    "#000000",
+    "#ffff00",
+    "#00ffff",
+    "#ff00ff",
+    "#0011bb",
+    "#109948",
+  ]) {
+    const theme = resolveTheme({ accent, neutral: "#c68754" })
+    for (const { colors } of [theme.light, theme.dark]) {
+      for (const bg of [colors.canvas, colors.surface, colors.elevated, colors.onAccent]) {
+        const a = luminance(colors.accent),
+          b = luminance(bg)
+        assert.ok(
+          (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5,
+          accent + " against " + bg,
+        )
+      }
+    }
+  }
+  const theme = resolveTheme({
+    palette: "rose",
+    tokens: { colors: { accent: { dark: "#f1c1cb" } } },
+  })
+  assert.equal(theme.dark.colors.accent, "#f1c1cb")
+  assert.equal(theme.light.colors.warning, resolveTheme().light.colors.warning)
+  assert.throws(() => resolveTheme({ accent: "red" }), /rrggbb/)
+  assert.throws(
+    () =>
+      resolveTheme({
+        chrome: { regions: { before: [{ href: "javascript:alert(1)", label: "Bad" }] } },
+      }),
+    /Web link/,
+  )
+  assert.throws(() => resolveTheme({ chrome: { tree: { view: "guides", depth: -1 } } }), /depth/)
+})

@@ -32,3 +32,4 @@ export { githubReleases } from "./github-releases.js"
 
 export { hostedPages, type HostedPage } from "./hosted-pages.js"
 export { readDimensionData } from "./dimension-data.js"
+export { designSystemDocs, designSystemTemplate, type DesignSystemData } from "./design-system.js"

@@ -67,7 +67,11 @@ export async function mount(
     const lifetime = controller?.signal ?? signal
     watchPackageManager(describe, lifetime)
     lifetime.addEventListener("abort", () => status.remove(), { once: true })
-    const refresh = mountPreference(host, name, label, context, lifetime)
+    const refresh = await mountPreference(host, name, label, context, lifetime)
+    if (signal.aborted || !host.isConnected) {
+      controller?.abort()
+      continue
+    }
     if (controller) {
       host.dataset.docsRetainChoice = ""
       retained.set(host, {

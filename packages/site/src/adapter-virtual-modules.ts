@@ -307,7 +307,10 @@ export function clientFeaturesPlugin(
             ? module
             : fileURLToPath(new URL("../assets/" + module, import.meta.url))
           const available =
-            framework === "solid" || feature === "outlineRange" || feature === "documentMotion"
+            framework === "solid" ||
+            feature === "outlineRange" ||
+            feature === "documentMotion" ||
+            (feature === "examples" && enabled?.includes("examples"))
           const loader =
             available && (!enabled || enabled.includes(feature as ClientFeature))
               ? `() => import(${JSON.stringify(target)})`

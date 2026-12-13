@@ -743,12 +743,28 @@
   margin-block-start: 0;
 }
 
+/* Portable Markdown is a fallback, never a caption for the active example. */
 :where([data-docs-theme-scope], html[data-docs-preset])
   [data-docs-example-frame]:has(
-    > [data-docs-example-name]:not([data-docs-example-variants])
-      :is([data-docs-example-ready], [data-docs-mounted])
+    > [data-docs-example]
+      :is(
+        .example-playground,
+        .example-body[aria-busy="false"],
+        [data-docs-example-ready],
+        [data-docs-mounted]
+      )
   )
-  > [data-docs-example-fallback] {
+  > [data-docs-example-fallback],
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-docs-example-fallback]:has(
+    + [data-docs-example-frame]
+      :is(
+        .example-playground,
+        .example-body[aria-busy="false"],
+        [data-docs-example-ready],
+        [data-docs-mounted]
+      )
+  ) {
   display: none;
 }
 
@@ -1187,25 +1203,11 @@
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset])
-  [data-docs-example-frame]:has(.example-playground)
-  > [data-docs-example-fallback] {
-  padding: var(--docs-example-inset) var(--docs-example-inset) 0;
-}
-
-:where([data-docs-theme-scope], html[data-docs-preset])
   [data-docs-example-frame]:not([data-docs-stable-example]):has(
     > [data-docs-example-variants] .example-playground
   ) {
   border: 0;
   background: transparent;
-}
-
-:where([data-docs-theme-scope], html[data-docs-preset])
-  [data-docs-example-frame]:not([data-docs-stable-example]):has(
-    > [data-docs-example-variants] .example-playground
-  )
-  > [data-docs-example-fallback] {
-  padding: 0;
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset])

@@ -29,6 +29,7 @@ export const linkExample = defineExample({
   id: "link-preview",
   markdown: "The preview links to the framework guide.",
   preload: "intent",
+  preview: { layout: "split", tools: true, localDimension: "framework" },
   variants: [
     {
       when: { framework: "solid" },
@@ -47,6 +48,22 @@ export const linkExample = defineExample({
 Place the example with `<Example ref="link-preview" />`. The Code Block and Tabs pages contain live variants bound to the site's framework choice.
 
 Set `when` on `defineExample` to limit the entire example to reading conditions, such as `{ framework: ["react", "next"] }`. Combine conditions with `all`, `any`, and `not`. The rule applies to both the preview and portable content. Each variant still matches its own edition selector.
+
+## Customize a Site preview [#customize-a-site-preview]
+
+Use the same example for a chart, an animation or a component. Register it in `examples` in `docs.config.ts` or an extension. Give each variant its own `files`, `propsSchema` and `initialProps`. Choose a source file from the Code panel to copy its original text.
+
+- Omit `localDimension` to follow the page. The local picker offers only available matches for the named preference and keeps other previews and the URL unchanged. If it disappears, check the reading scope, locks and the other dimensions in each variant.
+- Set `layout` to `"tabs"`, `"stack"`, `"split"`, `"preview"` or `"code"`. A split stacks on narrow screens. Code-only entries show source without mounting a component. Set `tools: true` for a 375px container, local color scheme and fullscreen in supporting browsers.
+- With editable props, set `importFrom` to the actual import specifier of the controlled export. The extra `Usage.tsx` file follows primitive edits and Reset. Omit it for wrappers, callbacks and other inputs that cannot be represented by the generated JSX.
+- Set the same `group` on two previews to share edits on this page. The prop names, order, kinds, options and defaults must match. Leave it out for independent state.
+- Use `tokens` to set `background`, `foreground`, `inset` and `minHeight`. Set `isolated: true` to mount inside a shadow root. List self-contained CSS in `files` for the shadow root. A CSS import in the component still styles the page, and scripts run with page privileges. Use a sandbox for untrusted code.
+
+For a custom toolbar, export `previewSlots` from `site/theme-client.ts`. The same hook accepts `preview`, `code`, `controls` and `workspace`. Return `props.children` to keep the default region or use the supplied values, setters, source and file selection to replace it.
+
+Keep descriptions in the article. The interactive preview shows the example and its controls. Readers without JavaScript can still read the example’s Markdown fallback.
+
+The Site workspace uses Solid controls even with a React Site renderer. Install the Site Solid dependencies when opting in there. In a custom host, use `createPlaygroundStore`, `createPlaygroundGroup` and `playgroundUsage` from `@docs-sdk-dev/web/playground` to supply your own view.
 
 ## Anatomy
 

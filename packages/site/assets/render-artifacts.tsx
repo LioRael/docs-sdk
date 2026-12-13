@@ -141,7 +141,8 @@ export function createArtifactRenderer({
     hasCode: boolean,
     placement?: ContentScope,
   ) {
-    if (site.auth?.dynamic) return
+    if (site.auth?.dynamic || example.preview?.layout === "code" || example.preview?.isolated)
+      return
     const definition = islandPreviews?.["example:" + id]
     const snapshot = definition && renderIslandPreview(definition, JSON.stringify(context))
     const html = definition
@@ -162,7 +163,7 @@ export function createArtifactRenderer({
       <ExamplePreviewFrame
         html={html}
         labels={labels}
-        code={hasCode}
+        code={hasCode && (!example.preview?.layout || example.preview.layout === "tabs")}
         controls={!!example.controls?.props.length}
         trace={!!example.controls?.trace}
         propsIcon={<ExampleToolIcon name="props" />}
@@ -191,6 +192,9 @@ export function createArtifactRenderer({
         context: variants ? undefined : declared,
         controls: JSON.parse(attributes["data-docs-controls"] ?? "null") ?? undefined,
         files: JSON.parse(attributes["data-docs-example-files"] ?? "null") ?? undefined,
+        preview: attributes["data-docs-example-preview"]
+          ? (JSON.parse(attributes["data-docs-example-preview"]) as ExampleModule["preview"])
+          : undefined,
         setup: JSON.parse(attributes["data-docs-example-setup"] ?? "null") ?? undefined,
       },
       variants,
@@ -334,6 +338,7 @@ export function createArtifactRenderer({
       "data-docs-example": example.source,
       "data-docs-example-name": example.id,
       "data-docs-example-export": example.export,
+      "data-docs-example-preview": example.preview && JSON.stringify(example.preview),
       "data-docs-example-setup": example.setup && JSON.stringify(example.setup),
       "data-docs-example-files":
         !example.variants && example.files ? JSON.stringify(example.files) : undefined,

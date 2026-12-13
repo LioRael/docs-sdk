@@ -7,7 +7,13 @@ import {
   type PreviewEffect,
 } from "./preview-transition.ts"
 import { placeSiteAppearance } from "./appearance-placement.ts"
-import { resolveTheme, themeChromeAttributes, type SiteThemeChrome } from "@docs-sdk-dev/core/theme"
+import {
+  palettes,
+  paletteTokens,
+  resolveTheme,
+  themeChromeAttributes,
+  type SiteThemeChrome,
+} from "@docs-sdk-dev/core/theme"
 import { Select } from "./control-select.ts"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 import { createSignal, For, onCleanup, Show, untrack } from "solid-js"
@@ -78,12 +84,38 @@ const defaultValues: Record<string, string> = {
   search: "on",
 }
 const themeInputs = [
+  { key: "accent", label: "Brand color" },
+  { key: "neutral", label: "Neutral tint" },
   { key: "canvas", label: "Canvas" },
   { key: "elevated", label: "Sidebar & TOC" },
   { key: "surface", label: "Control fill" },
   { key: "radius", label: "Panel radius" },
 ] as const
+function palettePreview(values: Record<string, string | undefined>) {
+  const { accent, neutral } = values
+  const seed = accent ?? Object.entries(palettes).find(([key]) => key === values.palette)?.[1]
+  const color = (value?: string) => (value && /^#[a-f0-9]{6}$/i.test(value) ? value : undefined)
+  if (!color(seed) && !color(neutral)) return ""
+  const { colors, code } = paletteTokens({ accent: color(seed), neutral: color(neutral) })
+  const vars = (scheme: "light" | "dark") =>
+    Object.entries({ ...colors, ...(code?.background ? { block: code.background } : {}) })
+      .map(([key, value]) => {
+        const name =
+          key === "block"
+            ? "--docs-code-background"
+            : "--docs-color-" + key.replace(/[A-Z]/g, (l) => "-" + l.toLowerCase())
+        const css = typeof value === "string" ? value : value[scheme]
+        if (key === "block")
+          return ["background", "border", "header"]
+            .map((part) => "--docs-code-" + part + ":" + css + ";")
+            .join("")
+        return name + ":" + css + ";"
+      })
+      .join("")
+  return `:root{${vars("light")}}:root[data-docs-theme="dark"]{${vars("dark")}}@media(prefers-color-scheme:dark){:root:not([data-docs-theme="light"]){${vars("dark")}}}`
+}
 const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+const publishedBrand = document.documentElement.hasAttribute("data-docs-brand")
 const publishedPreset = document.documentElement.dataset.docsPreset ?? "default"
 const publishedAppearance = document.documentElement.dataset.docsTheme
 let previewAppearance = publishedAppearance
@@ -112,7 +144,7 @@ const publishedChrome: SiteThemeChrome = {
   headingAnchors: document.documentElement.dataset
     .docsHeadingAnchors as SiteThemeChrome["headingAnchors"],
 }
-const publishedTitle = document.querySelector("header.bar .brand")?.textContent
+const publishedTitle = document.querySelector(".bar .brand")?.textContent
 
 const themeDefaults = new Map(
   themes.map(({ value }) => [value, resolveTheme({ preset: value }).light]),
@@ -124,6 +156,14 @@ const choiceFields = [
     group: "theme",
     label: "Active theme",
     items: themes.map(({ value, label }) => [value, label] as const),
+  },
+  {
+    key: "palette",
+    group: "theme",
+    label: "Palette",
+    items: Object.keys(palettes).map(
+      (name) => [name, name[0]!.toUpperCase() + name.slice(1)] as const,
+    ),
   },
   {
     key: "appearance",
@@ -836,7 +876,9 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       ? `--docs-shape-panel-radius:${edits.radius};`
       : ""
     draftStyle ??= document.createElement("style")
-    draftStyle.textContent = `:root{${radius}}:root[data-docs-theme="light"]{${colors.join("")}}@media(prefers-color-scheme:light){:root:not([data-docs-theme="dark"]){${colors.join("")}}}`
+    draftStyle.textContent =
+      palettePreview({ ...fields()?.values, ...edits }) +
+      `:root{${radius}}:root[data-docs-theme="light"]{${colors.join("")}}@media(prefers-color-scheme:light){:root:not([data-docs-theme="dark"]){${colors.join("")}}}`
     if (!draftStyle.isConnected) document.head.append(draftStyle)
   }
   function setField(field: string, value: string | null) {
@@ -893,6 +935,28 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       element.dataset.docsPreviewTokens = ""
       element.textContent = css
       document.head.append(element)
+    }
+  }
+  function previewHeader(root: HTMLElement) {
+    const rail = document.querySelector(".layout > .ui-sidebar-rail")
+    const bar = document.querySelector(".bar")
+    if (!rail || !bar) return
+    const position = root.dataset.docsHeader
+    const dock =
+      root.hasAttribute("data-docs-islands-theme") &&
+      (position === "hidden" || (position !== "top" && !!bar.querySelector(".docs-composition")))
+    // Keep the mounted controls and return them to the original slot on reset.
+    if (dock && !bar.classList.contains("docs-docked")) {
+      const space = document.createElement("div")
+      space.className = "docs-mobile-bar-space"
+      bar.before(space)
+      bar.classList.add("docs-docked")
+      rail.prepend(bar)
+    } else if (!dock && bar.classList.contains("docs-docked")) {
+      const space = document.querySelector(".docs-mobile-bar-space")
+      if (!space) return
+      bar.classList.remove("docs-docked")
+      space.replaceWith(bar)
     }
   }
   async function showPreview(result: Pick<PreviewResult, "values">) {
@@ -952,10 +1016,15 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       (preset !== publishedPreset && (preset === "default" || preset === "uisdk")
         ? themeTokenStyles(resolveTheme({ preset }))
         : "") +
+      palettePreview(result.values) +
       `:root{${radius}}:root[data-docs-theme="light"]{${colors.join("")}}@media(prefers-color-scheme:light){:root:not([data-docs-theme="dark"]){${colors.join("")}}}`
 
     function update() {
       if (version !== previewVersion) return
+      root.toggleAttribute(
+        "data-docs-brand",
+        publishedBrand || !!(result.values.accent || result.values.palette),
+      )
       root.dataset.docsPreset = preset
       root.toggleAttribute(
         "data-docs-islands-theme",
@@ -965,6 +1034,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
         if (value) root.setAttribute(name, value)
         else root.removeAttribute(name)
       }
+      previewHeader(root)
       placeSiteAppearance()
       syncHeadingPermalinks()
       if (appearance !== previewAppearance) {
@@ -972,7 +1042,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
         if (appearance && appearance !== "system") root.dataset.docsTheme = appearance
         else delete root.dataset.docsTheme
       }
-      const title = document.querySelector("header.bar > .brand:not(.docs-mobile-brand)")
+      const title = document.querySelector(".bar > .brand:not(.docs-mobile-brand)")
       const nextTitle = result.values.title ?? publishedTitle
       if (title && nextTitle) title.textContent = nextTitle
       updatePreviewStyle(css)
@@ -1057,7 +1127,12 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     return themeInputs.map((field) => ({
       ...field,
       label: field.key === "elevated" && preset !== "default" ? "Raised surfaces" : field.label,
-      fallback: field.key === "radius" ? defaults.shape.panelRadius : defaults.colors[field.key],
+      fallback:
+        field.key === "radius"
+          ? defaults.shape.panelRadius
+          : field.key === "neutral"
+            ? defaults.colors.muted
+            : defaults.colors[field.key],
     }))
   }
   const ChoiceField = (props: { field: Choice }) => (
@@ -1070,7 +1145,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
           siteEdits()[props.field.key] ??
           fields()?.values[props.field.key] ??
           layoutDefault(props.field.key) ??
-          "fixed"
+          (props.field.key === "palette" ? undefined : "fixed")
         }
         disabled={
           busy() ||

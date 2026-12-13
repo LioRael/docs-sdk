@@ -1,14 +1,16 @@
 # Customize the reading experience
 
-The default theme supplies a reading column, navigation, a page outline, search, and appearance controls. Start with a token when a site needs a brand color. The same setting applies to links and controls throughout the site.
+The default theme supplies a reading column, navigation, a page outline, search, and appearance controls. Set `accent` to your six-digit brand color. The same setting applies to links and controls throughout the site.
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
-  site: { theme: { tokens: { colors: { accent: "#4758ae" } } } },
+  site: { theme: { accent: "#4758ae" } },
 })
 ```
+
+Islands uses green by default. Replace `accent` with `palette: "indigo"` to try a built-in palette. Other choices are `slate`, `blue`, `violet`, `amber`, `rose`, and `teal`. The theme adjusts the accent separately for light and dark backgrounds. Set `neutral: "#64748b"` to tint surfaces and text independently. For precise link colors, override the derived pair with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Try the brand and neutral colors in local DevTools, then save and inspect `docs.config.ts`.
 
 Check the resulting links, focus indicators and active controls in both light and dark appearances. Try the mobile menu with the keyboard as well as a pointer.
 

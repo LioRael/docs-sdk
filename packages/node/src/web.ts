@@ -1200,6 +1200,7 @@ export async function writeOutputs(
             if (
               example &&
               !example.variants &&
+              example.preview?.layout !== "code" &&
               !example.framework &&
               !web.examples.has(example.source)
             )

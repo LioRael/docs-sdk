@@ -105,7 +105,24 @@ export interface ExampleSetup {
   installCommands: ReturnType<typeof import("./package-install.js").packageInstallCommands>
 }
 
+/** Presentation for a trusted module. Use a sandbox for untrusted content. */
+export interface ExamplePreview {
+  layout?: "preview" | "code" | "tabs" | "split" | "stack"
+  /** Show viewport, color scheme and fullscreen tools. */
+  tools?: boolean
+  /** Share edits among matching control schemas on the current page. */
+  group?: string
+  /** Mount in a shadow root. List self-contained styles in files instead of importing them globally. */
+  isolated?: boolean
+  /** Add a live JSX usage file for the controlled export from this module specifier. */
+  importFrom?: string
+  /** Allow this instance to select an available variant independently of the page. */
+  localDimension?: string
+  tokens?: { background?: string; foreground?: string; inset?: string; minHeight?: string }
+}
+
 export interface ExampleModule {
+  preview?: ExamplePreview
   /** Keep a browser-only example out of Site server rendering. */
   serverPreview?: false
   setup?: ExampleSetup

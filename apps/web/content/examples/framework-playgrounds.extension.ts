@@ -46,10 +46,19 @@ export default defineExtension({
       },
       "variant-playground": {
         export: "PreviewLabel",
+        preview: { tools: true },
         modules: module("framework-variant-playground"),
         markdown:
           "The preview links to the framework host guide. Change its label or select a framework to load the corresponding component.",
         configure: ({ file }) => ({
+          preview: {
+            importFrom:
+              "./" +
+              file
+                .split("/")
+                .at(-1)!
+                .replace(/\.tsx$/, ""),
+          },
           initialProps: { label: "Choose a Web host" },
           controls: {
             source: file,

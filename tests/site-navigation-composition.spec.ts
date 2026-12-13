@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Locator } from "@playwright/test"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSite } from "@docs-sdk-dev/site/build"
@@ -136,6 +136,244 @@ test("a Site author composes navigation views and editions independently of thei
     }
   } finally {
     await Promise.all(servers.map((server) => server.close()))
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+async function expectFullWidth(control: Locator) {
+  await expect
+    .poll(() =>
+      control.evaluate((trigger) => {
+        const container = trigger.closest(".docs-composition, .docs-navigation-filters")!
+        const row = container.getBoundingClientRect()
+        const style = getComputedStyle(container)
+        const box = trigger.getBoundingClientRect()
+        return Math.max(
+          Math.abs(row.left + parseFloat(style.paddingLeft) - box.left),
+          Math.abs(row.right - parseFloat(style.paddingRight) - box.right),
+        )
+      }),
+    )
+    .toBeLessThan(1)
+}
+
+test("a docked Site keeps the active branch and conditional preferences in the drawer and sidebar", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000)
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/docked-"))
+  let server: Awaited<ReturnType<typeof servePreview>> | undefined
+  try {
+    await mkdir(join(root, "content/pages/guide"), { recursive: true })
+    for (const id of ["start", "api", "local"])
+      await writeFile(join(root, "content/pages/guide", id + ".md"), "# " + id + "\n")
+    await writeFile(
+      join(root, "docs.config.ts"),
+      `import { nav } from "@docs-sdk-dev/site/config"
+      export default {
+        dimensions:{
+          platform:{kind:"preference",values:["Desktop","Tablet"],default:"Desktop",persistence:"local"},
+          runtime:{kind:"preference",values:["Stable","Nightly"],default:"Stable",when:{platform:"Tablet"}},
+          internal:{kind:"preference",values:["Never","Show"],default:"Never"},
+          solo:{kind:"preference",values:["One"],default:"One"}
+        },
+        site:{
+          navigation:{views:{library:[
+            nav.group("Cloud",[nav.document("guide/start"),nav.document("guide/api")]),
+            nav.group("Local",[nav.document("guide/local")])
+          ]}},
+          theme:{palette:"blue",chrome:{header:"hidden",tree:{view:"library",depth:1},regions:{
+            brand:[{view:"library",presentation:"picker",label:"Environment"}],
+            primary:[{view:"library",presentation:"tabs"}],
+            before:[{action:"search"},{dimension:"platform",presentation:"segmented"},{dimension:"runtime"},{dimension:"solo"}],
+            after:[{href:"https://example.com",label:"Community"}]
+          }}}
+        }
+      }`,
+    )
+    await buildSite(root)
+    server = await servePreview(root, { host: "127.0.0.1", port: 0 })
+    for (const width of [1280, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 820 } })
+      await page.goto(new URL("/guide/start/", server.url).href)
+      if (width === 390)
+        await page
+          .locator(".nav-mobile > summary, .docs-mobile-menu-trigger")
+          .filter({ visible: true })
+          .first()
+          .click()
+      const selected = page.locator('[data-presentation="tabs"] a[aria-current]:visible')
+      await expect(selected).toHaveText("Cloud")
+      await expect(selected).toHaveCSS("border-radius", "10px")
+      await expect(selected).toHaveCSS("box-shadow", "none")
+      await expect(page.getByRole("combobox", { name: "Environment" })).toHaveCount(1)
+      await expect(page.locator('[data-docs-switcher="internal"]')).toHaveCount(0)
+      await expect(
+        page.locator('[data-docs-switcher="solo"]:visible,[data-docs-switcher="runtime"]:visible'),
+      ).toHaveCount(0)
+      const rail = await page.locator(".ui-sidebar-rail").elementHandle()
+      await page.getByText("Tablet", { exact: true }).filter({ visible: true }).click()
+      const runtime = page.locator('[data-docs-switcher="runtime"]:visible').getByRole("combobox")
+      const segmented = page.locator("[data-docs-segmented-control]:visible")
+      await expect(runtime).toBeVisible()
+      await expect(runtime.locator(".islands-dimension-label")).toHaveText("Runtime")
+      await expect(runtime).toHaveCSS("padding-inline-start", "8px")
+      await expectFullWidth(runtime)
+      await expectFullWidth(segmented)
+      await runtime.click()
+      await expect(page.getByRole("option", { name: "Nightly" })).toBeVisible()
+      await page.keyboard.press("Escape")
+      await expect(runtime).toHaveAttribute("aria-expanded", "false")
+      await page.getByRole("link", { name: "api", exact: true }).click()
+      await expect(page).toHaveURL(/guide\/api\/\?ctx.platform=Tablet/)
+      expect(await rail!.evaluate((node) => node.isConnected)).toBe(true)
+      const search = page.locator("[data-docs-search-proxy] button:visible")
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (width === 390)
+          await page
+            .locator(".nav-mobile > summary, .docs-mobile-menu-trigger")
+            .filter({ visible: true })
+            .first()
+            .click()
+        await search.click()
+        await expect(page.locator("[data-docs-search-loading]")).toHaveCount(0)
+        const field = page.locator('[data-slot="command-input"]:visible')
+        await expect(field).toBeFocused()
+        await page.keyboard.press("Escape")
+        await expect(field).toHaveCount(0)
+      }
+      await page.close()
+    }
+  } finally {
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("React Site shares Islands controls across desktop, mobile and lazy search", async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/react-islands-"))
+  let server: Awaited<ReturnType<typeof servePreview>> | undefined
+  try {
+    await mkdir(join(root, "content"), { recursive: true })
+    await writeFile(join(root, "content/start.md"), "# Welcome\n\n## Read\n\nFirst paragraph.")
+    await writeFile(
+      join(root, "docs.config.ts"),
+      `export default {
+      dimensions:{
+        platform:{kind:"preference",values:["Web","App"],default:"Web"},
+        renderer:{kind:"preference",values:["X","Y"],default:"X"}
+      },
+      site:{renderer:"react",theme:{chrome:{selectors:["platform"]}}}
+    }`,
+    )
+    await buildSite(root)
+    server = await servePreview(root, { host: "127.0.0.1", port: 0 })
+    await page.goto(new URL("/start/", server.url).href)
+    const search = page.locator("[data-docs-react-search] button").first()
+    const selector = page.getByRole("combobox", { name: "Platform" })
+    const menu = page.locator(".nav-mobile > summary")
+    await expect(page.locator('[data-docs-react-dimension="renderer"]')).toHaveCount(0)
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 820 })
+      if (width === 390) {
+        await expect(selector).toHaveCount(0)
+        const toc = page.locator(".islands-compact-outline")
+        await expect(toc).toBeVisible()
+        await toc.locator("summary").click()
+        await expect(toc.getByRole("link", { name: "Read" })).toBeVisible()
+        await toc.locator("summary").click()
+        await menu.click()
+        await expect(
+          page.locator(".nav-mobile").getByRole("combobox", { name: "Platform" }),
+        ).toBeVisible()
+      }
+      await expect(selector.locator(".islands-dimension-label")).toBeVisible()
+      await expect(selector.locator(".islands-dimension-label")).toHaveText("Platform")
+      await expectFullWidth(selector)
+      for (const control of [search, selector]) {
+        await expect(control).toHaveCSS("border-radius", "10px")
+        await expect(control).toHaveCSS("border-top-width", "0px")
+      }
+      if (width === 390) await menu.click()
+      await expect(page.locator("main")).toBeInViewport()
+      expect((await page.locator("main").boundingBox())!.height).toBeGreaterThan(450)
+    }
+    await expect(page.locator("link[data-docs-search-style]")).not.toHaveAttribute(
+      "rel",
+      "stylesheet",
+    )
+    await search.click()
+    await expect(page.getByRole("dialog")).toBeVisible()
+    await expect(page.locator("link[data-docs-search-style]")).toHaveAttribute("rel", "stylesheet")
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog")).toBeHidden()
+  } finally {
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("docked Islands aligns mobile actions and uses the site accent throughout the active outline", async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/docked-actions-"))
+  let server: Awaited<ReturnType<typeof servePreview>> | undefined
+  try {
+    await mkdir(join(root, "content"))
+    await writeFile(
+      join(root, "content/start.md"),
+      "# Start\n\n## Setup\n\nInstall.\n\n## Configure\n\nChoose a host.",
+    )
+    await writeFile(
+      join(root, "docs.config.ts"),
+      `export default {site:{theme:{
+      accent:"#753bee", navigationPreset:"sidebar",chrome:{header:"hidden"}
+    }}}`,
+    )
+    await buildSite(root)
+    server = await servePreview(root, { host: "127.0.0.1", port: 0 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.goto(new URL("/start/", server.url).href)
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 820 })
+      const toc = page.locator(width === 390 ? "[data-docs-compact-outline]" : ".outline")
+      if (width === 390) await toc.locator("summary").click()
+      const links = toc.locator("[data-docs-toc] a[data-viewport-active]")
+      await expect(links).toHaveCount(2)
+      const accent = await links.first().evaluate((link) => {
+        const probe = document.createElement("span")
+        probe.style.color = "var(--docs-color-accent)"
+        link.append(probe)
+        const color = getComputedStyle(probe).color
+        probe.remove()
+        return color
+      })
+      for (const link of await links.all()) await expect(link).toHaveCSS("color", accent)
+      await expect(toc.locator(".islands-outline-range")).toHaveCSS(
+        "background-image",
+        /linear-gradient.*0\.1\)/,
+      )
+      if (width === 390) await toc.locator("summary").click()
+    }
+    const menu = page.locator(".docs-mobile-menu-trigger")
+    const search = page.locator(".docs-docked .search button").first()
+    for (const expanded of [false, true]) {
+      await expect(menu).toHaveAttribute("aria-expanded", String(expanded))
+      await expect(search).toBeVisible()
+      const button = await menu.boundingBox()
+      const icon = await search.boundingBox()
+      expect(button!.y + button!.height / 2).toBeCloseTo(icon!.y + icon!.height / 2, 1)
+      await menu.click()
+    }
+  } finally {
+    await server?.close()
     await rm(root, { recursive: true, force: true })
   }
 })

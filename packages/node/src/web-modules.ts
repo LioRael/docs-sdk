@@ -26,11 +26,12 @@ export function webModules(documents: readonly Document[]) {
     ...(artifact.embeddedExamples ?? []),
   ])
   const variants = examples.flatMap((asset): readonly ExampleModule[] => asset.variants ?? [asset])
+  const runnable = variants.filter((asset) => asset.preview?.layout !== "code")
   const components: Record<string, WebComponentModules[string]> = Object.create(null)
   for (const artifact of artifacts)
     for (const { name, module, packageModule, export: symbol, framework } of artifact.islands ?? [])
       components[name] = { module, packageModule, export: symbol, framework }
-  for (const asset of variants)
+  for (const asset of runnable)
     if (asset.framework)
       components[exampleModuleKey(asset)] = {
         module: asset.controls?.source ?? asset.source,
@@ -41,15 +42,16 @@ export function webModules(documents: readonly Document[]) {
     artifacts,
     components,
     examplePreviews: Object.fromEntries(
-      variants.flatMap((asset) =>
+      runnable.flatMap((asset) =>
         !asset.resource &&
         asset.serverPreview !== false &&
+        !asset.preview?.isolated &&
         (!asset.framework || asset.framework === "react")
           ? [[asset.controls?.source ?? asset.source, asset.framework ?? "solid"] as const]
           : [],
       ),
     ),
-    examples: variants
+    examples: runnable
       .filter((asset) => !asset.framework && !asset.resource)
       .flatMap((asset) => [asset.source, ...(asset.controls ? [asset.controls.source] : [])]),
     exampleSources: examples.flatMap((asset) =>
