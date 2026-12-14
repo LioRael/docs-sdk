@@ -88,7 +88,7 @@ for (const locale of ["en", "zh-CN"]) {
     t.after(() => rm(root, { recursive: true, force: true }))
     const files = [
       ["content/contexts/runtime.context.ts", snippet(guide, "ts", "runtime.context.ts")],
-      ["docs.config.ts", snippet(guide, "ts", "docs.config.ts")],
+      ["docs.config.ts", snippet(guide, "ts", "bound-tabs/docs.config.ts")],
       [
         "content/pages/runtime.mdx",
         "# Runtime\n\n" + snippet(guide, "mdx", "content/pages/runtime.mdx"),
