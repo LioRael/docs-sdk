@@ -373,14 +373,10 @@ export const contextOperations = [
           ? {
               ...scoped.options,
               limit: input.limit ?? 3,
-              preferFileReferences: true,
-              preferQueryIntent: true,
             }
           : {
               context: requested,
               limit: input.limit ?? 3,
-              preferFileReferences: true,
-              preferQueryIntent: true,
               acceptDocument(variant) {
                 const document = documents.get(variant)
                 if (!document) return false

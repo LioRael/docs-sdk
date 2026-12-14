@@ -2,15 +2,19 @@
 
 在同一个 Docs SDK 项目中维护语义内容、模板、来源声明和维度策略。[TypeScript 内容](https://docs-sdk.dev/zh-CN/site/authoring/#用-typescript-构建语义页面)可以跨宿主使用。原生 TSX 采用宿主的框架编写，再由宿主管理路由、渲染和交互。
 
-要在已有 Next.js App Router 中加载已构建的文档，请从 `@docs-sdk-dev/next/server` 导入 `createDocs` 和 `publicPublication`。在页首选择 React 和 Next.js，再按[快速启动](#quick-start)接入。
+要在已有 Next.js App Router 项目中加载已编译的文档发布物，请在自己的服务端路由中使用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `publicPublication`。[查看现有项目接入步骤](https://docs-sdk.dev/zh-CN/framework/hosts/next-existing/)。
 
 已有 Astro 项目可参考 [Astro 集成](https://docs-sdk.dev/zh-CN/framework/hosts/astro/)，用静态构建或服务端渲染交付公开文档。
 
-在现有 Next.js 项目里嵌入文档时，选择 React 和 Next.js，保留现有的 App Router 路由。直接使用 `@docs-sdk-dev/next/server` 读取发布物，跳过创建项目的命令。
-
 ## 快速启动
 
-在空目录中创建 React 宿主项目。
+[打开入门项目指南](https://docs-sdk.dev/zh-CN/framework/hosts/starter/)，或使用下面当前框架的命令。
+
+## 创建文档入门项目
+
+#### React 入门项目
+
+在空目录中新建 React 文档项目。
 
 ```sh
 npm create docs-sdk@latest handbook -- --framework react
@@ -20,6 +24,10 @@ npm run typecheck
 npm run build
 npm run start
 ```
+
+已有项目请看[接入现有应用](hosts.md#existing-host)，不用重新创建项目。
+
+## 接入现有应用
 
 要接入已有应用，请将用到的适配器及其 Docs SDK 依赖一并安装到应用工作区。已经有编译发布物时，可直接在宿主中加载，运行时只需适配器及其依赖。
 

@@ -7,10 +7,7 @@
       "locale": "en"
     },
     "route": "/site/authoring/",
-    "contains": [
-      "value.json",
-      "{{version}}"
-    ]
+    "contains": ["value.json", "{{version}}"]
   },
   {
     "id": "value-en-2",
@@ -20,10 +17,7 @@
       "locale": "en"
     },
     "route": "/site/authoring/",
-    "contains": [
-      "value.json",
-      "{{version}}"
-    ]
+    "contains": ["value.json", "{{version}}"]
   },
   {
     "id": "value-en-3",
@@ -33,10 +27,7 @@
       "locale": "en"
     },
     "route": "/site/authoring/",
-    "contains": [
-      "value.json",
-      "{{version}}"
-    ]
+    "contains": ["value.json", "{{version}}"]
   },
   {
     "id": "value-zh-CN-1",
@@ -46,10 +37,7 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/site/authoring/",
-    "contains": [
-      "value.json",
-      "{{version}}"
-    ]
+    "contains": ["value.json", "{{version}}"]
   },
   {
     "id": "value-zh-CN-2",
@@ -59,10 +47,7 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/site/authoring/",
-    "contains": [
-      "value.json",
-      "{{version}}"
-    ]
+    "contains": ["value.json", "{{version}}"]
   },
   {
     "id": "reader-en-1",
@@ -72,10 +57,7 @@
       "locale": "en"
     },
     "route": "/sdk/reader-storage/",
-    "contains": [
-      "openDocs",
-      "inventoryRevision"
-    ]
+    "contains": ["openDocs", "inventoryRevision"]
   },
   {
     "id": "reader-en-2",
@@ -85,10 +67,7 @@
       "locale": "en"
     },
     "route": "/sdk/reader-storage/",
-    "contains": [
-      "openDocs",
-      "inventoryRevision"
-    ]
+    "contains": ["openDocs", "inventoryRevision"]
   },
   {
     "id": "reader-en-3",
@@ -98,10 +77,7 @@
       "locale": "en"
     },
     "route": "/sdk/reader-storage/",
-    "contains": [
-      "openDocs",
-      "inventoryRevision"
-    ]
+    "contains": ["openDocs", "inventoryRevision"]
   },
   {
     "id": "reader-zh-CN-1",
@@ -111,10 +87,7 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/sdk/reader-storage/",
-    "contains": [
-      "openDocs",
-      "inventoryRevision"
-    ]
+    "contains": ["openDocs", "inventoryRevision"]
   },
   {
     "id": "reader-zh-CN-2",
@@ -124,10 +97,7 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/sdk/reader-storage/",
-    "contains": [
-      "openDocs",
-      "inventoryRevision"
-    ]
+    "contains": ["openDocs", "inventoryRevision"]
   },
   {
     "id": "include-en-1",
@@ -137,10 +107,7 @@
       "locale": "en"
     },
     "route": "/site/composition/",
-    "contains": [
-      "<Include src=",
-      "label"
-    ]
+    "contains": ["<Include src=", "label"]
   },
   {
     "id": "include-zh-CN-1",
@@ -150,9 +117,6 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/site/composition/",
-    "contains": [
-      "<Include src=",
-      "label"
-    ]
+    "contains": ["<Include src=", "label"]
   }
 ]

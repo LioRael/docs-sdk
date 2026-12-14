@@ -7,14 +7,8 @@
       "locale": "en"
     },
     "route": "/sdk/reader",
-    "contains": [
-      "openDocs",
-      "inventoryRevision",
-      "SHA-256"
-    ],
-    "excludes": [
-      "DOCS\\_REMOTE"
-    ]
+    "contains": ["openDocs", "inventoryRevision", "SHA-256"],
+    "excludes": ["DOCS\\_REMOTE"]
   },
   {
     "id": "en-how-to-2",
@@ -24,14 +18,8 @@
       "locale": "en"
     },
     "route": "/sdk/reader",
-    "contains": [
-      "openDocs",
-      "inventoryRevision",
-      "SHA-256"
-    ],
-    "excludes": [
-      "DOCS\\_REMOTE"
-    ]
+    "contains": ["openDocs", "inventoryRevision", "SHA-256"],
+    "excludes": ["DOCS\\_REMOTE"]
   },
   {
     "id": "zh-CN-how-to-3",
@@ -41,14 +29,8 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/sdk/reader",
-    "contains": [
-      "openDocs",
-      "inventoryRevision",
-      "SHA-256"
-    ],
-    "excludes": [
-      "DOCS\\_REMOTE"
-    ]
+    "contains": ["openDocs", "inventoryRevision", "SHA-256"],
+    "excludes": ["DOCS\\_REMOTE"]
   },
   {
     "id": "zh-CN-how-to-4",
@@ -58,14 +40,8 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/sdk/reader",
-    "contains": [
-      "openDocs",
-      "inventoryRevision",
-      "SHA-256"
-    ],
-    "excludes": [
-      "DOCS\\_REMOTE"
-    ]
+    "contains": ["openDocs", "inventoryRevision", "SHA-256"],
+    "excludes": ["DOCS\\_REMOTE"]
   },
   {
     "id": "en-diagnostic-code-5",
@@ -75,13 +51,8 @@
       "locale": "en"
     },
     "route": "/reference/errors/publication-reader/",
-    "contains": [
-      "DOCS\\_REMOTE\\_PIN",
-      "64 lowercase"
-    ],
-    "excludes": [
-      "MISMATCH"
-    ]
+    "contains": ["DOCS\\_REMOTE\\_PIN", "64 lowercase"],
+    "excludes": ["MISMATCH"]
   },
   {
     "id": "en-diagnostic-code-6",
@@ -91,10 +62,7 @@
       "locale": "en"
     },
     "route": "/reference/errors/publication-reader/",
-    "contains": [
-      "DOCS\\_REMOTE\\_PIN\\_MISMATCH",
-      "correct release"
-    ],
+    "contains": ["DOCS\\_REMOTE\\_PIN\\_MISMATCH", "correct release"],
     "excludes": []
   },
   {
@@ -105,13 +73,8 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/reference/errors/publication-reader/",
-    "contains": [
-      "DOCS\\_REMOTE\\_PIN",
-      "64 位"
-    ],
-    "excludes": [
-      "MISMATCH"
-    ]
+    "contains": ["DOCS\\_REMOTE\\_PIN", "64 位"],
+    "excludes": ["MISMATCH"]
   },
   {
     "id": "zh-CN-diagnostic-code-8",
@@ -121,10 +84,7 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/reference/errors/publication-reader/",
-    "contains": [
-      "DOCS\\_REMOTE\\_PIN\\_MISMATCH",
-      "确认来源"
-    ],
+    "contains": ["DOCS\\_REMOTE\\_PIN\\_MISMATCH", "确认来源"],
     "excludes": []
   },
   {
@@ -135,10 +95,7 @@
       "locale": "en"
     },
     "route": "/reference/errors/publication-reader/",
-    "contains": [
-      "DOCS\\_REMOTE\\_PIN\\_MISMATCH",
-      "correct release"
-    ],
+    "contains": ["DOCS\\_REMOTE\\_PIN\\_MISMATCH", "correct release"],
     "excludes": []
   },
   {
@@ -149,13 +106,8 @@
       "locale": "en"
     },
     "route": "/reference/errors/publication-reader/",
-    "contains": [
-      "DOCS\\_REMOTE\\_PIN",
-      "64 lowercase"
-    ],
-    "excludes": [
-      "MISMATCH"
-    ]
+    "contains": ["DOCS\\_REMOTE\\_PIN", "64 lowercase"],
+    "excludes": ["MISMATCH"]
   },
   {
     "id": "zh-CN-diagnostic-prose-11",
@@ -165,13 +117,8 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/reference/errors/publication-reader/",
-    "contains": [
-      "DOCS\\_REMOTE\\_PIN",
-      "64 位"
-    ],
-    "excludes": [
-      "MISMATCH"
-    ]
+    "contains": ["DOCS\\_REMOTE\\_PIN", "64 位"],
+    "excludes": ["MISMATCH"]
   },
   {
     "id": "zh-CN-diagnostic-prose-12",
@@ -181,10 +128,7 @@
       "locale": "zh-CN"
     },
     "route": "/zh-CN/reference/errors/publication-reader/",
-    "contains": [
-      "DOCS\\_REMOTE\\_PIN\\_MISMATCH",
-      "确认来源"
-    ],
+    "contains": ["DOCS\\_REMOTE\\_PIN\\_MISMATCH", "确认来源"],
     "excludes": []
   }
 ]

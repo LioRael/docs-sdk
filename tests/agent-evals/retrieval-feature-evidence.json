@@ -9,10 +9,7 @@
       "integration": "next"
     },
     "route": "/framework/components/disclosure/segmented-control/",
-    "contains": [
-      "@docs-sdk-dev/react/content/client",
-      "\"use client\""
-    ]
+    "contains": ["@docs-sdk-dev/react/content/client", "\"use client\""]
   },
   {
     "id": "mdx-input",
@@ -22,10 +19,7 @@
       "locale": "en"
     },
     "route": "/site/composition/",
-    "contains": [
-      "<Include src=",
-      "label"
-    ]
+    "contains": ["<Include src=", "label"]
   },
   {
     "id": "prose-value",
@@ -35,10 +29,7 @@
       "locale": "en"
     },
     "route": "/site/authoring/",
-    "contains": [
-      "value.json",
-      "{{version}}"
-    ]
+    "contains": ["value.json", "{{version}}"]
   },
   {
     "id": "digest-reader",
@@ -48,9 +39,6 @@
       "locale": "en"
     },
     "route": "/sdk/reader-storage/",
-    "contains": [
-      "openDocs",
-      "inventoryRevision"
-    ]
+    "contains": ["openDocs", "inventoryRevision"]
   }
 ]

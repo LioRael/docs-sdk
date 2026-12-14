@@ -11,6 +11,7 @@ import {
 import { createSearch, type SearchIndex } from "@docs-sdk-dev/reader/search"
 import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 
+import { agentSearchRanking } from "./agent-search-ranking.js"
 import { type Host } from "./operations-contracts.js"
 import { type SemanticPins } from "./operations-schemas.js"
 
@@ -165,7 +166,11 @@ export async function searchIndex(
     }
     if (index?.schemaVersion !== 1 || !Array.isArray(index.entries))
       throw invalid("Search index schema or entry count differs from the manifest.")
-    rankedIndex = { revision, entries: index.entries.length, search: createSearch(index) }
+    rankedIndex = {
+      revision,
+      entries: index.entries.length,
+      search: createSearch(index, agentSearchRanking),
+    }
   }
   if (rankedIndex.entries !== entries)
     throw invalid("Search index schema or entry count differs from the manifest.")

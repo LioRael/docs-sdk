@@ -9,14 +9,8 @@
       "integration": "next"
     },
     "route": "/framework/hosts/",
-    "contains": [
-      "createDocs",
-      "publicPublication",
-      "@docs-sdk-dev/next/server"
-    ],
-    "excludes": [
-      "npm create"
-    ]
+    "contains": ["createDocs", "publicPublication", "@docs-sdk-dev/next/server"],
+    "excludes": ["npm create"]
   },
   {
     "id": "en-existing-2",
@@ -28,14 +22,8 @@
       "integration": "next"
     },
     "route": "/framework/hosts/",
-    "contains": [
-      "createDocs",
-      "publicPublication",
-      "@docs-sdk-dev/next/server"
-    ],
-    "excludes": [
-      "npm create"
-    ]
+    "contains": ["createDocs", "publicPublication", "@docs-sdk-dev/next/server"],
+    "excludes": ["npm create"]
   },
   {
     "id": "en-fresh-3",
@@ -47,12 +35,8 @@
       "integration": "next"
     },
     "route": "/framework/hosts/",
-    "contains": [
-      "npm create docs-sdk@latest handbook -- --framework next"
-    ],
-    "excludes": [
-      "publicPublication"
-    ]
+    "contains": ["npm create docs-sdk@latest handbook -- --framework next"],
+    "excludes": ["publicPublication"]
   },
   {
     "id": "zh-CN-existing-1",
@@ -64,14 +48,8 @@
       "integration": "next"
     },
     "route": "/zh-CN/framework/hosts/",
-    "contains": [
-      "createDocs",
-      "publicPublication",
-      "@docs-sdk-dev/next/server"
-    ],
-    "excludes": [
-      "npm create"
-    ]
+    "contains": ["createDocs", "publicPublication", "@docs-sdk-dev/next/server"],
+    "excludes": ["npm create"]
   },
   {
     "id": "zh-CN-existing-2",
@@ -83,14 +61,8 @@
       "integration": "next"
     },
     "route": "/zh-CN/framework/hosts/",
-    "contains": [
-      "createDocs",
-      "publicPublication",
-      "@docs-sdk-dev/next/server"
-    ],
-    "excludes": [
-      "npm create"
-    ]
+    "contains": ["createDocs", "publicPublication", "@docs-sdk-dev/next/server"],
+    "excludes": ["npm create"]
   },
   {
     "id": "zh-CN-fresh-3",
@@ -102,11 +74,7 @@
       "integration": "next"
     },
     "route": "/zh-CN/framework/hosts/",
-    "contains": [
-      "npm create docs-sdk@latest handbook -- --framework next"
-    ],
-    "excludes": [
-      "publicPublication"
-    ]
+    "contains": ["npm create docs-sdk@latest handbook -- --framework next"],
+    "excludes": ["publicPublication"]
   }
 ]

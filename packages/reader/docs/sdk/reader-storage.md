@@ -1,6 +1,6 @@
-# Open a Reader from another host
+# Pin a Reader to a published inventory digest
 
-A pinned Reader needs two operations: read bytes at an artifact path and compute their SHA-256. Retain the expected inventory digest when publishing. Use that digest when opening a specific revision later. A mismatch is a verification failure.
+To open a Reader with a fixed artifact inventory hash, call `openDocs({ revision: inventoryRevision, host })` from `@docs-sdk-dev/reader`. For an immutable documentation release, pass the expected SHA-256 inventory checksum saved at publishing time. This verifies artifacts already on HTTP or object storage; it does not republish them. The host supplies `readBytes` and `sha256`; the Reader rejects a mismatch.
 
 ## Serve over HTTP
 

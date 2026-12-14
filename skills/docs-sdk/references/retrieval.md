@@ -31,7 +31,7 @@ If `docs context --help` lists `--compact`, use `--compact --limit 1` for a narr
 For a Chinese answer with English API terms, pass the locale and phrase the query in Chinese while keeping API names unchanged. This is a single focused MCP `docs_context` call for the official Docs SDK publication:
 
 ```json
-{"query":"如何将 Node/Bun Tabs 绑定到同一个阅读偏好？","context":{"locale":"zh-CN"}}
+{ "query": "如何将 Node/Bun Tabs 绑定到同一个阅读偏好？", "context": { "locale": "zh-CN" } }
 ```
 
 For this known task, prefer the direct read above if accessible. A child Tab uses `value` and optionally `title`, not `label`. If a first hit is irrelevant, widen once to three or open the narrow guide; do not keep rephrasing the same query.

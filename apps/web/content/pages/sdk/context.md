@@ -52,7 +52,7 @@ Run this example with Bun.
 
 In the Site configuration, bind a preference Dimension to the same key, with matching values and default. The browser updates the reading choice, not the published Markdown file.
 
-```ts title="docs.config.ts"
+```ts title="bound-tabs/docs.config.ts"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({

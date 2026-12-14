@@ -51,7 +51,7 @@ export default defineContext({
 
 在 Site 配置中，把偏好 Dimension 绑定到同一个键，并保持允许值和默认值一致。浏览器切换只更新阅读偏好，不会改写发布好的静态 Markdown。
 
-```ts title="docs.config.ts"
+```ts title="bound-tabs/docs.config.ts"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({

@@ -12,6 +12,8 @@ import {
 } from "@docs-sdk-dev/core"
 import { splitSearchIndex, createSearch, queryTerms, tokenize } from "@docs-sdk-dev/reader/search"
 
+import { agentSearchRanking } from "../packages/cli/src/agent-search-ranking.ts"
+
 const template = defineTemplate<{ body: string; props: string }>({
   id: "t",
   source: "t.ts",
@@ -647,23 +649,25 @@ test("explicit file references prefer whole paths without changing default searc
       terms: { read: 1, content: 1, value: 1, json: 1, next: 1, js: 1 },
     }
   }
-  const engine = createSearch({
-    schemaVersion: 1,
+  const index = {
+    schemaVersion: 1 as const,
     entries: [
       entry("a-unrelated", "See cache/value.json and content/value.json.backup."),
       entry("b-exact", "Read ./content/value.json."),
       entry("c-other-edition", "Read content/value.json.", { locale: "zh-CN" }),
     ],
-  })
+  }
+  const engine = createSearch(index)
+  const agent = createSearch(index, agentSearchRanking)
   const context = { locale: "en" }
   const query = "Read content/value.json."
   assert.equal(engine.query(query, { context }).results[0]?.document, "a-unrelated")
   assert.deepEqual(
-    engine.query(query, { context, preferFileReferences: true }).results.map((hit) => hit.document),
+    agent.query(query, { context }).results.map((hit) => hit.document),
     ["b-exact", "a-unrelated"],
   )
   assert.equal(
-    engine.query("Read Next.js", { context, preferFileReferences: true }).results[0]?.score,
+    agent.query("Read Next.js", { context }).results[0]?.score,
     engine.query("Read Next.js", { context }).results[0]?.score,
   )
 })
@@ -697,9 +701,11 @@ test("context intent distinguishes procedures, exact error codes and natural fai
     make("z-diagnostic", "DOCS_REMOTE_PIN", { ...all, 摘要: 4 }, "zh-CN"),
     make("z-guide", undefined, all, "zh-CN"),
   ]
-  const engine = createSearch({ schemaVersion: 1, entries })
-  const first = (q: string, locale = "en", preferQueryIntent = true) =>
-    engine.query(q, { context: { locale }, preferQueryIntent }).results[0]?.document
+  const index = { schemaVersion: 1 as const, entries }
+  const engine = createSearch(index)
+  const agent = createSearch(index, agentSearchRanking)
+  const first = (q: string, locale = "en", useAgent = true) =>
+    (useAgent ? agent : engine).query(q, { context: { locale } }).results[0]?.document
   assert.equal(first("How do I pin a revision?"), "c-guide")
   assert.equal(first("How do I pin a revision?", "en", false), "a-mismatch")
   assert.equal(first("How do I fix a mismatch?"), "a-mismatch")
