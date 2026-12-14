@@ -128,7 +128,7 @@ test(
       }
       assert.deepEqual(
         Object.keys(contextSchema.properties).sort(),
-        ["context", "document", "limit", "page", "query"],
+        ["context", "document", "limit", "page", "query", "view"],
         "installed packages need a local project",
       )
 
@@ -188,6 +188,23 @@ test(
       assert.equal(answer.status, "found")
       assert.equal(answer.results[0]!.route.startsWith("/kb/guide/orchard/"), true)
       assert.equal(answer.results.length, 1)
+      const compact = await client.callTool({
+        name: "docs_context",
+        arguments: {
+          query: "when to prune pear trees",
+          page: host.origin + "/kb/guide/planting/",
+          limit: 1,
+          view: "compact",
+        },
+      })
+      assert.ok(!compact.isError)
+      const compactAnswer = compact.structuredContent as typeof answer
+      assert.equal(compactAnswer.results[0]?.markdown, answer.results[0]?.markdown)
+      assert.deepEqual(compactAnswer.results[0]?.citation, answer.results[0]?.citation)
+      assert.ok(
+        Buffer.byteLength(JSON.stringify(compactAnswer)) <
+          Buffer.byteLength(JSON.stringify(answer)),
+      )
       const readCitation = (citation: Record<string, unknown>) =>
         client.callTool({ name: "docs_read", arguments: { citation } })
       for (const hit of [answer.results[0]!, search.results[0]!]) {

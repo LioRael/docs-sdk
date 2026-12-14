@@ -12,6 +12,8 @@ import {
 } from "@docs-sdk-dev/core"
 import { splitSearchIndex, createSearch, queryTerms, tokenize } from "@docs-sdk-dev/reader/search"
 
+import { agentSearchRanking } from "../packages/cli/src/agent-search-ranking.ts"
+
 const template = defineTemplate<{ body: string; props: string }>({
   id: "t",
   source: "t.ts",
@@ -632,4 +634,81 @@ test("offline answer assertions distinguish grounded citations and missing answe
   ])
   submission.answers.setup.citations.push("tools/guide#body")
   assert.equal(evaluateAnswers(dataset, submission).passed, 1)
+})
+
+test("explicit file references prefer whole paths without changing default search or edition filters", () => {
+  const base = buildSearchIndex(documents).entries[0]!
+  function entry(id: string, snippet: string, context = { locale: "en" }) {
+    return {
+      ...base,
+      section: id,
+      document: id,
+      route: "/" + id,
+      context,
+      snippet,
+      terms: { read: 1, content: 1, value: 1, json: 1, next: 1, js: 1 },
+    }
+  }
+  const index = {
+    schemaVersion: 1 as const,
+    entries: [
+      entry("a-unrelated", "See cache/value.json and content/value.json.backup."),
+      entry("b-exact", "Read ./content/value.json."),
+      entry("c-other-edition", "Read content/value.json.", { locale: "zh-CN" }),
+    ],
+  }
+  const engine = createSearch(index)
+  const agent = createSearch(index, agentSearchRanking)
+  const context = { locale: "en" }
+  const query = "Read content/value.json."
+  assert.equal(engine.query(query, { context }).results[0]?.document, "a-unrelated")
+  assert.deepEqual(
+    agent.query(query, { context }).results.map((hit) => hit.document),
+    ["b-exact", "a-unrelated"],
+  )
+  assert.equal(
+    agent.query("Read Next.js", { context }).results[0]?.score,
+    engine.query("Read Next.js", { context }).results[0]?.score,
+  )
+})
+
+test("context intent distinguishes procedures, exact error codes and natural failure reports", () => {
+  const base = buildSearchIndex(documents).entries[0]!
+  const all = {
+    pin: 1,
+    how: 1,
+    fix: 1,
+    doc: 1,
+    docs: 1,
+    remote: 1,
+    mismatch: 1,
+    revision: 1,
+    固定: 1,
+    摘要: 1,
+  }
+  const make = (id: string, heading?: string, terms = all, locale = "en") => ({
+    ...base,
+    document: id,
+    section: id,
+    heading,
+    context: { locale },
+    terms,
+  })
+  const entries = [
+    make("a-mismatch", "DOCS_REMOTE_PIN_MISMATCH", { ...all, pin: 3, mismatch: 5 }),
+    make("b-pin", "DOCS_REMOTE_PIN", { ...all, pin: 3, mismatch: 2 }),
+    make("c-guide"),
+    make("z-diagnostic", "DOCS_REMOTE_PIN", { ...all, 摘要: 4 }, "zh-CN"),
+    make("z-guide", undefined, all, "zh-CN"),
+  ]
+  const index = { schemaVersion: 1 as const, entries }
+  const engine = createSearch(index)
+  const agent = createSearch(index, agentSearchRanking)
+  const first = (q: string, locale = "en", useAgent = true) =>
+    (useAgent ? agent : engine).query(q, { context: { locale } }).results[0]?.document
+  assert.equal(first("How do I pin a revision?"), "c-guide")
+  assert.equal(first("How do I pin a revision?", "en", false), "a-mismatch")
+  assert.equal(first("How do I fix a mismatch?"), "a-mismatch")
+  assert.equal(first("How do I fix docs_remote_pin?"), "b-pin")
+  assert.equal(first("远程固定的摘要不是有效值，怎么修？", "zh-CN"), "z-diagnostic")
 })

@@ -72,8 +72,8 @@
     },
     {
       "path": ["summaries", "cli.guide"],
-      "from": "Print the agent guide for the installed version.",
-      "value": "输出已安装版本的 Agent 指南。"
+      "from": "Find a workflow or exact operation contract for the installed version.",
+      "value": "查找已安装版本的工作流或准确的操作契约。"
     },
     {
       "path": ["summaries", "cli.init"],

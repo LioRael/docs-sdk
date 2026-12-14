@@ -410,3 +410,38 @@ test("fresh and disk-loaded Markdown projections agree on heading offsets", asyn
     assert.deepEqual(createManifest([page], "r"), createManifest([structuredClone(page)], "r"))
   }
 })
+
+test("an exact API symbol stays on its heading even without separate heading files", async () => {
+  const { readContextExcerpt } = await import("../packages/node/src/context-excerpt.ts")
+  const text = [
+    "### CreateProject",
+    "",
+    "A starter framework example with a TypeScript type. It references `StarterFramework`.",
+    "",
+    "### StarterFramework",
+    "",
+    "```ts",
+    'export type StarterFramework = "solid" | "react" | "next"',
+    "```",
+  ].join("\n")
+  const guide = await createCompiler(async () => ({ text, revision: "r" })).page({
+    ...identity,
+    title: "Starter API",
+    file: "content/starter.md",
+  })
+  const manifest = createManifest([guide], "b")
+  const page = manifest.documents[0]!
+  const section = page.sections[0]!
+  assert.ok(section.headingRanges?.length)
+  assert.equal(section.headingFiles, undefined)
+  const reader = createReader(manifest, async () => sectionMarkdown(guide.sections[0]!))
+  for (const query of [
+    "StarterFramework",
+    "What does the StarterFramework TypeScript type contain?",
+  ]) {
+    const excerpt = await readContextExcerpt(reader, page, section, query, "starterframework", "en")
+    assert.equal(excerpt?.heading, "starterframework")
+    assert.match(excerpt?.markdown ?? "", /export type StarterFramework/)
+    assert.doesNotMatch(excerpt?.markdown ?? "", /A starter framework example/)
+  }
+})

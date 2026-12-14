@@ -62,6 +62,14 @@ export function ManagerChoice() {
 
 ## Anatomy
 
+<ContextContent>
+<When framework="react" integration="next">
+
+In a Next.js Client Component, put `"use client"` at the top and import `SegmentedControl` from `@docs-sdk-dev/react/content/client`. Keep server props serializable; create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
 `SegmentedControl.Root` owns the value and renders the indicator behind the checked `Item`. Each `Item` has a `value`. Use `createSegmentedControlBehavior` for an external controller.
 
 Use a segmented control to switch a setting or a view in place. Use [Tabs](/framework/components/disclosure/tabs/) when each choice reveals its own panel of content.
@@ -71,14 +79,6 @@ Use a segmented control to switch a setting or a view in place. Use [Tabs](/fram
 Set `defaultValue` for the initial choice, or `value` with `onValueChange(value, details)` for controlled selection. The control works like a radio group: it has one tab stop, and arrow keys move to and check the next item. Name it with `aria-label` or a field label.
 
 Import `@docs-sdk-dev/web/segmented-control.css` in the module that renders the control. It draws the items on a recessed track with the theme tokens and slides the indicator to the checked item. Pages without the control load none of it. Items carry `data-checked` and `data-disabled`, and the root carries `data-docs-segmented-control` and `data-orientation`. Set `orientation="vertical"` to stack the items. The indicator stays still when the reader prefers reduced motion.
-
-<ContextContent>
-<When framework="react" integration="next">
-
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
-
-</When>
-</ContextContent>
 
 ## API reference
 

@@ -269,7 +269,10 @@ function closest(
  * ranks with its `queryTerms`, so function words of its locale's language do not count. Prefix matches stand in for
  * stemming. Ties break by section ID so results are stable.
  */
-export function createSearch(index: SearchIndex) {
+export function createSearch(
+  index: SearchIndex,
+  rank?: (query: string) => ((entry: SearchEntry, score: number) => [number, number]) | undefined,
+) {
   const localeKey = index.localeDimension ?? "locale"
   const { collection, entries } = index
   const count = collection?.entries ?? entries.length
@@ -343,17 +346,21 @@ export function createSearch(index: SearchIndex) {
           for (const [position, score] of best)
             scores.set(position, (scores.get(position) ?? 0) + score)
       }
+      const adjust = rank?.(text)
       const accepts = searchEntryFilter(options)
-      const scored: { entry: SearchEntry; score: number }[] = []
+      const scored: { entry: SearchEntry; score: number; priority: number }[] = []
       for (const position of [...scores.keys()].sort((left, right) => left - right)) {
         const entry = entries[position]!
         if (!accepts(entry)) continue
-        const score = scores.get(position)!
-        if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)) })
+        const raw = scores.get(position)!
+        const [score, priority] = adjust?.(entry, raw) ?? [raw, 0]
+        if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)), priority })
       }
       scored.sort(
         (left, right) =>
-          right.score - left.score || (left.entry.section < right.entry.section ? -1 : 1),
+          right.priority - left.priority ||
+          right.score - left.score ||
+          (left.entry.section < right.entry.section ? -1 : 1),
       )
       // Only the returned results need their subheading chosen and their fields copied.
       const offset = options.offset ?? 0

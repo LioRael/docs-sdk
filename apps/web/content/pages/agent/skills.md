@@ -5,7 +5,7 @@ description: "Install product-docs for product documentation or select a technic
 
 # Install a Docs SDK Skill
 
-Start with `product-docs` to build, review or maintain a product manual. It works on its own using project sources and version-matched Docs SDK guidance. Add a technical Skill when you need detailed setup or API guidance.
+Skip installation for a simple lookup or a one-page Markdown edit. For work across a product manual, start with `product-docs`. It works on its own using project sources and version-matched Docs SDK guidance. Add a technical Skill when you need detailed setup or API guidance.
 
 | Skill            | Use it to                                                            |
 | ---------------- | -------------------------------------------------------------------- |

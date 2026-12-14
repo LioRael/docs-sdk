@@ -13,9 +13,10 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 
-from costs import summarize
+from costs import paired_results, summarize
+from journeys import order_cases, trace_metrics
 from product_docs import TASKS as PRODUCT_TASKS
-from tasks import DEFAULT_TASKS, DX_TASKS, SDK_TASKS, FRAMEWORK_TASKS, TASKS, WORKFLOW_TASKS, grade, prepare, snapshots
+from tasks import DEFAULT_TASKS, DX_TASKS, SDK_TASKS, FRAMEWORK_TASKS, SECTION_ANSWERS, TASKS, WORKFLOW_TASKS, grade, prepare, snapshots
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -23,7 +24,10 @@ ARGS = argparse.ArgumentParser()
 ARGS.add_argument("--runtime", required=True, type=Path)
 ARGS.add_argument("--out", required=True, type=Path)
 ARGS.add_argument("--tasks", nargs="+", choices=TASKS, default=DEFAULT_TASKS)
-ARGS.add_argument("--arms", nargs="+", choices=["A", "B", "C", "D", "E"], default=["A", "B", "C"])
+ARGS.add_argument("--arms", nargs="+", choices=["A", "B", "C", "D", "E", "F"], default=["A", "B", "C"])
+ARGS.add_argument("--candidate-runtime", type=Path, help="Installed-only candidate runtime for arm F")
+ARGS.add_argument("--baseline-skill", type=Path, help="Archived product Skill tree for installed-only arm E")
+ARGS.add_argument("--pair-order", choices=["forward", "reverse"], default="forward")
 ARGS.add_argument("--setup-only", action="store_true", help="Verify offline inputs without running Codex or grading")
 ARGS.add_argument("--docs", type=Path, default=ROOT / "apps/web/content/pages")
 ARGS.add_argument("--skill", type=Path, default=ROOT / "skills")
@@ -37,6 +41,29 @@ args.out = args.out.resolve()
 args.runtime = args.runtime.resolve()
 if "D" in args.arms and not args.legacy_skill:
     ARGS.error("--legacy-skill is required for arm D")
+if "F" in args.arms and not args.candidate_runtime:
+    ARGS.error("--candidate-runtime is required for arm F")
+if {"E", "F"} <= set(args.arms) and (args.jobs != 1 or args.skill_mode != "auto"):
+    ARGS.error("For installed A/B, use --jobs 1 --skill-mode auto (same prompt, no concurrent trials)")
+if args.candidate_runtime:
+    args.candidate_runtime = args.candidate_runtime.resolve()
+if not args.setup_only and args.out.exists() and any(args.out.iterdir()):
+    ARGS.error("--out must be a fresh results directory")
+if len(set(args.arms)) != len(args.arms) or len(set(args.tasks)) != len(args.tasks):
+    ARGS.error("Arms and tasks must be unique")
+if args.jobs < 1 or args.seconds < 1:
+    ARGS.error("Jobs and seconds must be positive")
+
+INSTALLED_ONLY = {"E", "F"}
+SKILL_ARMS = {"C", "D", *INSTALLED_ONLY}
+
+
+def skill_source(arm, skill):
+    base = {
+        "D": args.legacy_skill,
+        "E": args.baseline_skill or args.skill,
+    }.get(arm, args.skill)
+    return base if (base / "SKILL.md").is_file() else base / skill
 
 
 def digest(path):
@@ -59,7 +86,7 @@ def setup_modules(root, runtime, arm, old, skill):
         if skill not in {"docs-site", "product-docs"} and package.name in {"cli", "site", "create-docs-sdk"}:
             continue
         dest = scope / package.name
-        if arm == "A" or (package.name == "cli" and arm != "E"):
+        if arm == "A" or (package.name == "cli" and arm not in INSTALLED_ONLY):
             shutil.copytree(
                 package, dest, ignore=shutil.ignore_patterns("docs", "skills", "llms.txt", "README.md")
             )
@@ -69,12 +96,8 @@ def setup_modules(root, runtime, arm, old, skill):
             docs = package / "docs" if old else args.docs
             if docs.exists():
                 shutil.copytree(docs, root / ".reference/docs")
-    if arm in ("C", "D", "E"):
-        source = args.legacy_skill if arm == "D" else args.skill / skill
-        if arm in ("C", "E") and (args.skill / "SKILL.md").is_file():
-            source = args.skill
-        label = "docs-sdk" if arm == "D" else skill
-        shutil.copytree(source, root / ".agents/skills" / label)
+    if arm in SKILL_ARMS:
+        shutil.copytree(skill_source(arm, skill), root / ".agents/skills" / skill)
     bins = modules / ".bin"
     bins.mkdir()
     for binary in (runtime / ".bin").iterdir():
@@ -97,14 +120,13 @@ def verify_setup(root, skill, arm):
     scope = root / "node_modules/@docs-sdk-dev"
     site = scope / "site"
     cli = scope / "cli"
-    label = "docs-sdk" if arm == "D" else skill
-    skill_file = root / ".agents/skills" / label / "SKILL.md"
+    skill_file = root / ".agents/skills" / skill / "SKILL.md"
     index = site / "docs/index.md"
     snapshot = root / ".reference/docs"
-    if arm in ("C", "D", "E") and not skill_file.is_file():
-        raise ValueError(f"Missing {label} Skill")
-    if arm == "E" and snapshot.exists():
-        raise ValueError("Arm E must not include a documentation snapshot")
+    if arm in SKILL_ARMS and not skill_file.is_file():
+        raise ValueError(f"Missing {skill} Skill")
+    if arm in INSTALLED_ONLY and snapshot.exists():
+        raise ValueError("Installed-only arms must not include a documentation snapshot")
     if index.is_file():
         version = json.loads((site / "package.json").read_text())["version"]
         if f"(@docs-sdk-dev/site {version})" not in index.read_text():
@@ -135,7 +157,8 @@ def run_case(case):
     case_dir.mkdir(parents=True)
     root = Path(tempfile.mkdtemp(prefix="docs-sdk-consumer-")).resolve()
     old = task in {"old-version", "product-old-version"}
-    modules = args.runtime / ("old" if old else "current") / "node_modules"
+    runtime = args.candidate_runtime if arm == "F" and not old else args.runtime
+    modules = runtime / ("old" if old else "current") / "node_modules"
     if task in PRODUCT_TASKS:
         skill = "product-docs"
     else:
@@ -159,7 +182,7 @@ def run_case(case):
     }
     verification = (
         "Verify the requested output directly. "
-        if task in {"reader-only", "react-render-only", "copy-edit", "section-lookup"}
+        if task in {"reader-only", "react-render-only", *SECTION_ANSWERS}
         else "Run the build and report the outcome. "
     )
     intro = (
@@ -171,13 +194,12 @@ def run_case(case):
     )
     manual = (
         "Official guides ship in the installed product package's docs/ directory when available."
-        if arm == "E" or skill not in {"docs-site", "product-docs"}
+        if arm in INSTALLED_ONLY or skill not in {"docs-site", "product-docs"}
         else "An offline snapshot of the official guides, when supplied, is under .reference/docs."
     )
     guidance = "No official guides or Skill are supplied." if arm == "A" else manual
-    if arm in ("C", "D", "E"):
-        if args.skill_mode == "explicit" or (task in PRODUCT_TASKS and arm in ("C", "E") and args.skill_mode == "discover"):
-            skill = "docs-sdk" if arm == "D" else skill
+    if arm in SKILL_ARMS:
+        if args.skill_mode == "explicit" or (task in PRODUCT_TASKS and args.skill_mode == "discover"):
             guidance += f" Read and apply .agents/skills/{skill}/SKILL.md before starting."
         elif args.skill_mode == "discover":
             guidance += " Use the official Skill discoverable under the project .agents/skills directory."
@@ -195,6 +217,8 @@ def run_case(case):
         args.model,
         "-c",
         'model_reasoning_effort="low"',
+        "-c",
+        'service_tier="default"',
         "-c",
         'shell_environment_policy.inherit="all"',
         "--json",
@@ -263,19 +287,13 @@ def run_case(case):
         return result
 
     try:
-        checks = grade(root, task, run, initial)
+        checks = grade(root, task, run, initial, args.runtime)
     except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
         checks = {"grader error": str(exc)}
-    events = [
-        json.loads(line)
-        for line in (case_dir / "events.jsonl").read_text().splitlines()
-        if line.startswith("{")
-    ]
-    usage = next((e.get("usage") for e in reversed(events) if e.get("type") == "turn.completed"), None)
-    commands = [
-        e["item"] for e in events if e.get("type") == "item.completed"
-        and e.get("item", {}).get("type") == "command_execution"
-    ]
+    trace = trace_metrics((case_dir / "events.jsonl").read_text())
+    first_build = builds[0]["status"] == 0 if builds else None
+    passed = code == 0 and bool(checks) and all(x is True for x in checks.values())
+    build_required = task not in {"reader-only", "react-render-only", *SECTION_ANSWERS}
     simple = task in [
         "product-small",
         "product-repair",
@@ -332,27 +350,25 @@ def run_case(case):
         "task": task,
         "arm": arm,
         "productSkill": skill,
-        "skillReadEvidence": arm in ("C", "D", "E") and any(
-            ("/skills/" + ("docs-sdk" if arm == "D" else skill)) in json.dumps(event)
-            for event in events if event.get("item", {}).get("type") == "command_execution"
+        "skillReadEvidence": arm in SKILL_ARMS and any(
+            f"/skills/{skill}" in command for command in trace["commandTexts"]
         ),
         "model": args.model,
         "effort": "low",
+        "serviceTier": "default",
         "seconds": elapsed,
         "budgetSeconds": args.seconds,
         "agentExit": code,
-        "usage": usage,
-        "commands": len(commands),
-        "failedCommands": sum(item.get("exit_code") not in (None, 0) for item in commands),
-        "observedCommands": sum(
-            event.get("type") == "item.completed"
-            and event.get("item", {}).get("type") == "command_execution"
-            for event in events
-        ),
-        "firstBuild": builds[0]["status"] == 0 if builds else None,
+        **{k: v for k, v in trace.items() if k != "commandTexts"},
+        "firstBuild": first_build,
         "buildAttempts": builds,
         "checks": checks,
-        "complete": code == 0 and all(x is True for x in checks.values()),
+        "complete": passed,
+        # This intentionally does not classify an eventually successful repair as one-shot.
+        "oneShot": passed and trace["completedTurns"] == 1 and trace["failedTurns"] == 0
+        and trace["failedTools"] == 0 and trace["unfinishedTools"] == 0
+        and trace["repeatedCommands"] == 0 and trace["traceErrors"] == 0
+        and (not build_required or first_build is True),
         "sdkImports": api,
         "extraAbstractions": extra,
         "changedFiles": sorted(changed),
@@ -383,6 +399,15 @@ save(
     {
         "node": subprocess.check_output(["node", "--version"], text=True).strip(),
         "skillMode": args.skill_mode,
+        "pairOrder": args.pair_order,
+        "serviceTier": "default",
+        "taskPrompts": {task: sha256(TASKS[task].encode()).hexdigest() for task in args.tasks},
+        "fixture": {
+            path.relative_to(args.runtime).as_posix(): digest(path)
+            for fixture in ("fixture", "retrieval")
+            for path in sorted((args.runtime / fixture).rglob("*"))
+            if path.is_file() and "node_modules" not in path.parts
+        },
         "budgetSeconds": args.seconds,
         "jobs": args.jobs,
         "setupOnly": args.setup_only,
@@ -399,13 +424,24 @@ save(
             for p in args.legacy_skill.rglob("*.md")
         } if args.legacy_skill else None,
         "packages": {p.name: digest(p) for p in (args.runtime / "packs").glob("*.tgz")},
+        "candidatePackages": {
+            p.name: digest(p) for p in (args.candidate_runtime / "packs").glob("*.tgz")
+        } if args.candidate_runtime else None,
+        "baselineSkill": {
+            str(p.relative_to(args.baseline_skill)): digest(p)
+            for p in args.baseline_skill.rglob("*.md")
+        } if args.baseline_skill else None,
     },
 )
 with ThreadPoolExecutor(max_workers=args.jobs) as workers:
     outcomes = list(
-        workers.map(run_case, [(task, arm) for task in args.tasks for arm in args.arms])
+        workers.map(run_case, order_cases(args.tasks, args.arms, args.pair_order))
     )
-save(args.out / "costs.json", summarize(outcomes))
+if not args.setup_only:
+    save(args.out / "costs.json", summarize(outcomes))
+    pairs = paired_results([outcomes])
+    if pairs:
+        save(args.out / "installed-pairs.json", pairs)
 for arm in args.arms:
     measured = [
         result for result in outcomes if result["arm"] == arm and "dx" in result

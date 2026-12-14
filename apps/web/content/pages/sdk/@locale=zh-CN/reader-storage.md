@@ -2,9 +2,9 @@
 description: "通过字节读取和独立修订版，从 Node、离线存储或浏览器读取产物。"
 ---
 
-# 从其他宿主打开 Reader
+# 按产物清单的 SHA-256 摘要固定 Reader
 
-固定修订版的 Reader 需要能完成两件事：按产物路径读取字节，并计算 SHA-256。发布时保留预期的产物清单摘要。随后用它打开指定修订版，摘要不匹配即验证失败。
+要用固定的产物清单哈希打开 Reader，从 `@docs-sdk-dev/reader` 调用 `openDocs({ revision: inventoryRevision, host })`。传入发布时保存的预期清单 SHA-256；宿主提供 `readBytes` 和 `sha256`。摘要不匹配时，Reader 拒绝打开。发布的产物放在 HTTP 或对象存储中都可以，读取已有版本不用重新发布。
 
 ## 通过 HTTP 提供产物 [#serve-over-http]
 

@@ -6,6 +6,16 @@ description: "声明上下文键、隔离预览状态，并通过显式授权选
 
 版本维度用于选择已发布的内容，例如语言或软件版本。阅读偏好用于修改同一体验里的选择，比如在代码示例中切换框架。上下文为模板、变体和交互绑定提供值。可发布的字符串选项如果也要用作维度，应显式声明。
 
+先按[绑定 Tabs 示例](#bound-runtime-tabs)声明 `runtime` 并授予权限。带 `node` 和 `bun` 子选项的 `<Tabs context="runtime">` 就可以读取并更新选择。结构化内容可用 `content.tabs({ bind: runtime, items })`。绑定选项卡后，每份 Markdown 只包含构建该版本时选中的面板。仅在浏览器中切换不会改写静态文件。要分享所选任务，请将文档偏好绑定到该键，并在[内容条件](#select-content-with-a-reading-preference)中使用它。Site 会为每个选项发布对应的 Markdown，参见[快速开始](/zh-CN/get-started/quick-start/)。
+
+要在控件之间共享偏好并在下次访问恢复，查看[持久化上下文与维度选择](/zh-CN/sdk/persistence/)。
+
+对于有限的阅读选项，在项目、范围或文档的 Dimension 声明中定义值域。要绑定已有的 Context 能力，请设置 `kind: "preference"` 和 `contextKey: "runtime"`。绑定的 Dimension 提供可选值和默认值。
+
+## 将 Node/Bun Tabs 绑定到同一个阅读偏好 [#bound-runtime-tabs]
+
+将下面的 Context 声明保存为 `content/contexts/runtime.context.ts`，给 Tabs 授权读取和更新同一个键。
+
 ```ts title="runtime.context.ts"
 import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
 
@@ -22,11 +32,39 @@ export default defineContext({
 })
 ```
 
-将声明保存在 `content/contexts/runtime.context.ts`。带 `node` 和 `bun` 子选项的 `<Tabs context="runtime">` 就可以读取并更新选择。结构化内容可用 `content.tabs({ bind: runtime, items })`。绑定选项卡后，每份 Markdown 只包含构建该版本时选中的面板。仅在浏览器中切换不会改写静态文件。要分享所选任务，请将文档偏好绑定到该键，并在[内容条件](#select-content-with-a-reading-preference)中使用它。Site 会为每个选项发布对应的 Markdown，参见[快速开始](/zh-CN/get-started/quick-start/)。
+每个 Tab 的 `value` 对应允许值，显示名可选用 `title`；不要给 Tab 写 `label`。
 
-要在控件之间共享偏好并在下次访问恢复，查看[持久化上下文与维度选择](/zh-CN/sdk/persistence/)。
+```mdx title="content/pages/runtime.mdx"
+<Tabs context="runtime">
+<Tab value="node" title="Node.js">
 
-对于有限的阅读选项，在项目、范围或文档的 Dimension 声明中定义值域。要绑定已有的 Context 能力，请设置 `kind: "preference"` 和 `contextKey: "runtime"`。绑定的 Dimension 提供可选值和默认值。
+用 Node.js 运行此示例。
+
+</Tab>
+<Tab value="bun" title="Bun">
+
+用 Bun 运行此示例。
+
+</Tab>
+</Tabs>
+```
+
+在 Site 配置中，把偏好 Dimension 绑定到同一个键，并保持允许值和默认值一致。浏览器切换只更新阅读偏好，不会改写发布好的静态 Markdown。
+
+```ts title="bound-tabs/docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    runtime: {
+      kind: "preference",
+      contextKey: "runtime",
+      values: ["node", "bun"],
+      default: "node",
+    },
+  },
+})
+```
 
 ## 按条件激活维度并解析选项 [#activate-dimensions-and-resolve-their-choices]
 

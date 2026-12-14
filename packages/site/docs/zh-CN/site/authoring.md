@@ -52,22 +52,13 @@ export default defineMeta({
 
 在 `guide.md` 旁放置 `guide.meta.ts` 或 `guide.meta.json`，即可为单页设置默认值。TypeScript 文件默认导出可序列化对象。Frontmatter 优先于这些默认值。配套文件、正文和上层目录的访问规则会累积。每个章节的访问规则只需在一处声明。
 
-## 共享构建期 Value
+## 在 Markdown 正文中使用 value.json
 
-用 `value.ts` 或 `value.json` 保存共享 JSON 值。根目录的文件适用于整个项目，`content/` 及父目录中的文件适用于其下的页面。`setup.value.json` 这样的配套文件只作用于同名的 `setup.md` 或 `setup.mdx`。同一个键由最近的声明替换，对象和 `null` 也遵循这条规则。
+参见[让多篇 Markdown 文档共用一个版本号](https://docs-sdk.dev/zh-CN/site/authoring/shared-values/)中的 `content/value.json` 示例。Markdown 正文中的 `{{version}}` 会读取最近作用域的 Value。
 
-```json title="content/guides/setup.value.json"
-{
-  "version": "1.2.3",
-  "registry": { "name": "npm" }
-}
-```
+项目根目录的 `value.json` 或 `value.ts` 作用于整个项目，放在 `content/` 或其他父目录时作用于其下的页面。同名配套文件 `setup.value.json` 只作用于 `setup.md` 或 `setup.mdx`。最近的声明按键替换；对象和 `null` 也遵循这条规则。
 
-正文可直接引用普通 Value，也可显式选择字段。MDX 中可以用 `<Value ref="registry#name" />` 读取字段。配置数据、阅读偏好和 Include 参数继续使用各自的显式命名空间。
-
-```markdown
-Install version {{version}} from {{registry#name}}.
-```
+MDX 可以用 `<Value ref="registry#name" />` 读取字段。配置数据、阅读偏好和 Include 参数仍使用各自的显式命名空间。
 
 TypeScript 文件默认导出相同的 JSON 结构，并使用项目可信的构建配置运行。它导入的文件受项目输入快照约束。出现在文档中的值也可能进入已发布的 Markdown、搜索和 Agent 输出。用 `values.computed` 注册可信计算。不需要输入的计算写作 `{{compute.name}}`，需要传入 JSON 输入时写作 `{{compute(name,{"version":"v2"})}}`。
 

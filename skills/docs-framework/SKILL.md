@@ -1,16 +1,15 @@
 ---
 name: docs-framework
-description: Embed Docs SDK in a Solid, React, Next.js or Astro app that owns its routes. Use for host rendering, providers, search, themes and interactive examples.
+description: Embed Docs SDK in a Solid, React, Next.js or Astro app that owns its routes. Use for host rendering, providers, custom layouts, search, themes and live multi-framework examples.
 ---
 
-# Start at the route
+# Start at the host route
 
-Find the app’s installed adapter and where it loads the publication. Open only its `docs/framework/hosts.md` under `@docs-sdk-dev/solid`, `react` or `next`. For Astro use `@docs-sdk-dev/astro/docs/framework/hosts/astro.md`. Check the installed exports if a guide is absent. Reuse the app’s producer or existing artifact.
+Reuse the existing publication and installed adapter. In official Next.js docs select `{"framework":"react","integration":"next"}`. Confirm `@docs-sdk-dev/next/server` and the server/client boundary before copying.
 
-For Next.js, the official Hosts guide uses `{"framework":"react","integration":"next"}`. Confirm `--framework next` and `@docs-sdk-dev/next/server` before copying. Keep credentials and authorized views on the server, callbacks and effects in client modules.
+- **Render a document, search or compose existing regions:** [Host integration](references/integration.md).
+- **Keep Context selections across navigation and SSR:** [Reading preferences](references/persistence.md).
+- **Render the same component in several frameworks:** [Examples and islands](references/islands.md). Use a registered example and its variant loader rather than building another preview system.
+- **Only programmatic reads, no UI:** use the `docs-sdk` Skill. **Docs SDK owns the website:** use the `docs-site` Skill instead.
 
-- [Host wiring, layout and search](references/integration.md)
-- [Reading preferences and SSR](references/persistence.md)
-- [Examples and islands](references/islands.md)
-
-For integration changes, type-check and build the app. Check the real route’s initial HTML and anchors. Exercise affected hydration, keyboard controls or Context switches. For restricted pages test both access outcomes, assets and cache headers.
+Check the installed guide or declarations before copying [Hosts](https://docs-sdk.dev/framework/hosts/) examples. Type-check, build, then check actual HTML, anchors and affected interactions. Keep protected Readers server-side; test denied responses, assets and cache headers.

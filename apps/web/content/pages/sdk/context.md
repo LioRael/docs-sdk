@@ -7,6 +7,16 @@ description: "Declare context keys, isolate preview state, and select editions o
 
 An edition dimension selects published content such as a locale or version. A preference changes a reader's choice inside an experience, such as which framework appears in a code example. Context supplies values to templates, variants and interactive bindings. Declare publishable string selections explicitly when they also need to become dimensions.
 
+Use the [bound Tabs recipe](#bound-runtime-tabs) to declare `runtime` and grant access. A `<Tabs context="runtime">` with child values `node` and `bun` can then read and update the choice. Use `content.tabs({ bind: runtime, items })` for structured content. For bound tabs, each Markdown file contains the panel selected at build time. A browser-only change does not rewrite that file. For a shareable task, bind a document preference to the key and use it in a [content condition](#select-content-with-a-reading-preference). Site publishes matching Markdown for each selection, as in [Quick Start](/get-started/quick-start/).
+
+See [Persist Context and Dimension choices](/sdk/persistence/) to share one reading preference between controls and recover it in a later visit.
+
+For a finite reading choice, define the values once in the project, scope, or document Dimension declaration. Use `kind: "preference"` and `contextKey: "runtime"` when the Dimension binds to an existing Context capability. The bound Dimension supplies the available values and default.
+
+## Bind Node/Bun Tabs to one reading preference [#bound-runtime-tabs]
+
+Save the following Context declaration as `content/contexts/runtime.context.ts`. Grant Tabs read and write access to the same key.
+
 ```ts title="runtime.context.ts"
 import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
 
@@ -23,11 +33,39 @@ export default defineContext({
 })
 ```
 
-Save this declaration as `content/contexts/runtime.context.ts`. A `<Tabs context="runtime">` with child values `node` and `bun` can then read and update the choice. Use `content.tabs({ bind: runtime, items })` for structured content. For bound tabs, each Markdown file contains the panel selected at build time. A browser-only change does not rewrite that file. For a shareable task, bind a document preference to the key and use it in a [content condition](#select-content-with-a-reading-preference). Site publishes matching Markdown for each selection, as in [Quick Start](/get-started/quick-start/).
+A Tab uses `value` for the Context value and optionally `title` for its display text; it does not accept `label`.
 
-See [Persist Context and Dimension choices](/sdk/persistence/) to share one reading preference between controls and recover it in a later visit.
+```mdx title="content/pages/runtime.mdx"
+<Tabs context="runtime">
+<Tab value="node" title="Node.js">
 
-For a finite reading choice, define the values once in the project, scope, or document Dimension declaration. Use `kind: "preference"` and `contextKey: "runtime"` when the Dimension binds to an existing Context capability. The bound Dimension supplies the available values and default.
+Run this example with Node.js.
+
+</Tab>
+<Tab value="bun" title="Bun">
+
+Run this example with Bun.
+
+</Tab>
+</Tabs>
+```
+
+In the Site configuration, bind a preference Dimension to the same key, with matching values and default. The browser updates the reading choice, not the published Markdown file.
+
+```ts title="bound-tabs/docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    runtime: {
+      kind: "preference",
+      contextKey: "runtime",
+      values: ["node", "bun"],
+      default: "node",
+    },
+  },
+})
+```
 
 ## Activate dimensions and resolve their choices
 

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "en-how-to-1",
+    "group": "how-to",
+    "question": "How do I pin the Reader to a known SHA-256 inventory digest?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/sdk/reader",
+    "contains": ["openDocs", "inventoryRevision", "SHA-256"],
+    "excludes": ["DOCS\\_REMOTE"]
+  },
+  {
+    "id": "en-how-to-2",
+    "group": "how-to",
+    "question": "How can I pin an SDK Reader to a published inventory checksum?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/sdk/reader",
+    "contains": ["openDocs", "inventoryRevision", "SHA-256"],
+    "excludes": ["DOCS\\_REMOTE"]
+  },
+  {
+    "id": "zh-CN-how-to-3",
+    "group": "how-to",
+    "question": "怎么让 Reader 用已知的 SHA-256 清单摘要打开固定版本？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/sdk/reader",
+    "contains": ["openDocs", "inventoryRevision", "SHA-256"],
+    "excludes": ["DOCS\\_REMOTE"]
+  },
+  {
+    "id": "zh-CN-how-to-4",
+    "group": "how-to",
+    "question": "如何指定可信的产物清单哈希来读取某版文档？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/sdk/reader",
+    "contains": ["openDocs", "inventoryRevision", "SHA-256"],
+    "excludes": ["DOCS\\_REMOTE"]
+  },
+  {
+    "id": "en-diagnostic-code-5",
+    "group": "diagnostic-code",
+    "question": "What should I do about DOCS_REMOTE_PIN?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/reference/errors/publication-reader/",
+    "contains": ["DOCS\\_REMOTE\\_PIN", "64 lowercase"],
+    "excludes": ["MISMATCH"]
+  },
+  {
+    "id": "en-diagnostic-code-6",
+    "group": "diagnostic-code",
+    "question": "How do I recover from DOCS_REMOTE_PIN_MISMATCH?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/reference/errors/publication-reader/",
+    "contains": ["DOCS\\_REMOTE\\_PIN\\_MISMATCH", "correct release"],
+    "excludes": []
+  },
+  {
+    "id": "zh-CN-diagnostic-code-7",
+    "group": "diagnostic-code",
+    "question": "怎么处理 DOCS_REMOTE_PIN？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/reference/errors/publication-reader/",
+    "contains": ["DOCS\\_REMOTE\\_PIN", "64 位"],
+    "excludes": ["MISMATCH"]
+  },
+  {
+    "id": "zh-CN-diagnostic-code-8",
+    "group": "diagnostic-code",
+    "question": "如何解决 DOCS_REMOTE_PIN_MISMATCH？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/reference/errors/publication-reader/",
+    "contains": ["DOCS\\_REMOTE\\_PIN\\_MISMATCH", "确认来源"],
+    "excludes": []
+  },
+  {
+    "id": "en-diagnostic-prose-9",
+    "group": "diagnostic-prose",
+    "question": "How do I fix a mismatch between the remote inventory bytes and the supplied pin?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/reference/errors/publication-reader/",
+    "contains": ["DOCS\\_REMOTE\\_PIN\\_MISMATCH", "correct release"],
+    "excludes": []
+  },
+  {
+    "id": "en-diagnostic-prose-10",
+    "group": "diagnostic-prose",
+    "question": "Why is my remote pin rejected as an invalid SHA-256 inventory digest?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/reference/errors/publication-reader/",
+    "contains": ["DOCS\\_REMOTE\\_PIN", "64 lowercase"],
+    "excludes": ["MISMATCH"]
+  },
+  {
+    "id": "zh-CN-diagnostic-prose-11",
+    "group": "diagnostic-prose",
+    "question": "远程固定值不是有效的 SHA-256 清单摘要，怎么修？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/reference/errors/publication-reader/",
+    "contains": ["DOCS\\_REMOTE\\_PIN", "64 位"],
+    "excludes": ["MISMATCH"]
+  },
+  {
+    "id": "zh-CN-diagnostic-prose-12",
+    "group": "diagnostic-prose",
+    "question": "远程清单字节与提供的摘要不匹配，如何排查？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/reference/errors/publication-reader/",
+    "contains": ["DOCS\\_REMOTE\\_PIN\\_MISMATCH", "确认来源"],
+    "excludes": []
+  }
+]

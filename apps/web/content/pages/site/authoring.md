@@ -57,22 +57,13 @@ Access rules from every enclosing scope must pass. A context default uses a decl
 
 Put page-specific defaults in a `guide.meta.ts` or `guide.meta.json` file beside `guide.md`. A TypeScript file default-exports a serializable object. Frontmatter overrides ordinary defaults. Access requirements from the companion, document and enclosing folders accumulate. Declare each section’s access in one place.
 
-## Share build-time Values
+## Use value.json in Markdown prose [#share-build-time-values]
 
-Put shared JSON values in `value.ts` or `value.json`. The root file applies to the project. A file under `content/` or any ancestor folder applies to its pages. A companion such as `setup.value.json` applies to `setup.md` or `setup.mdx`. The nearest declaration replaces each matching key, including objects and `null`.
+See [Share a version across Markdown pages](/site/authoring/shared-values/) for a copyable `content/value.json` example. A bare `{{version}}` in Markdown reads the closest Value declaration.
 
-```json title="content/guides/setup.value.json"
-{
-  "version": "1.2.3",
-  "registry": { "name": "npm" }
-}
-```
+A `value.json` or `value.ts` at the project root applies to the project. One in `content/` or another ancestor folder applies to its pages. A companion such as `setup.value.json` applies only to `setup.md` or `setup.mdx`. The closest declaration replaces each matching key, including objects and `null`.
 
-Use a bare reference in prose, or select a field explicitly. For MDX, use `<Value ref="registry#name" />` to read a field. Configured data, reading preferences and include parameters still use their explicit namespaces.
-
-```markdown
-Install version {{version}} from {{registry#name}}.
-```
+MDX can read a field with `<Value ref="registry#name" />`. Configured data, reading preferences and Include parameters have their own explicit namespaces.
 
 A TypeScript file default-exports the same JSON shape and runs with the project's trusted build configuration. Its imports are subject to the captured project inputs. Any value printed in a document can appear in the published Markdown, search, and agent output. Register trusted calculations with `values.computed`. Use `{{compute.name}}` for a calculation with no inputs or `{{compute(name,{"version":"v2"})}}` to pass JSON inputs.
 

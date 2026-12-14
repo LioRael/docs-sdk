@@ -1,6 +1,6 @@
 ---
 presentation:
-  motion: { on: [context], sections: [quick-start], content: [code] }
+  motion: { on: [context], sections: [quick-start, existing-host], content: [code] }
 description: "在 Solid、React 和 Next.js App Router 中加载已构建的文档发布物，保留应用自己的路由和布局。"
 ---
 
@@ -8,25 +8,20 @@ description: "在 Solid、React 和 Next.js App Router 中加载已构建的文�
 
 在同一个 Docs SDK 项目中维护语义内容、模板、来源声明和维度策略。[TypeScript 内容](/zh-CN/site/authoring/#用-typescript-构建语义页面)可以跨宿主使用。原生 TSX 采用宿主的框架编写，再由宿主管理路由、渲染和交互。
 
-要在已有 Next.js App Router 中加载已构建的文档，请从 `@docs-sdk-dev/next/server` 导入 `createDocs` 和 `publicPublication`。在页首选择 React 和 Next.js，再按[快速启动](#quick-start)接入。
+要在已有 Next.js App Router 项目中加载已编译的文档发布物，请在自己的服务端路由中使用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `publicPublication`。[查看现有项目接入步骤](/zh-CN/framework/hosts/next-existing/)。
 
 已有 Astro 项目可参考 [Astro 集成](/zh-CN/framework/hosts/astro/)，用静态构建或服务端渲染交付公开文档。
 
-在现有 Next.js 项目里嵌入文档时，选择 React 和 Next.js，保留现有的 App Router 路由。直接使用 `@docs-sdk-dev/next/server` 读取发布物，跳过创建项目的命令。
-
 ## 快速启动 [#quick-start]
+
+[打开入门项目指南](/zh-CN/framework/hosts/starter/)，或使用下面当前框架的命令。
+
+<Include src="../hosts/@locale=zh-CN/starter.mdx" key="host-starter" />
+
+## 接入现有应用 [#existing-host]
 
 <ContextContent>
 <When framework="solid">
-
-从新目录开始，使用生成项目自带的命令验证。
-
-```sh
-npm create docs-sdk@latest handbook -- --framework solid
-cd handbook
-npm install
-npm run dev
-```
 
 接入现有应用时，在应用的工作区安装适配器。
 
@@ -36,17 +31,6 @@ npm run dev
 
 </When>
 <When framework="react" integration="react">
-
-在空目录中创建 React 宿主项目。
-
-```sh
-npm create docs-sdk@latest handbook -- --framework react
-cd handbook
-npm install
-npm run typecheck
-npm run build
-npm run start
-```
 
 要接入已有应用，请将用到的适配器及其 Docs SDK 依赖一并安装到应用工作区。已经有编译发布物时，可直接在宿主中加载，运行时只需适配器及其依赖。
 
@@ -61,22 +45,11 @@ React 入门项目在读者首次打开搜索时加载对话框。
 </When>
 <When framework="react" integration="next">
 
-在空目录中创建 Next.js 宿主项目。
-
-```sh
-npm create docs-sdk@latest handbook -- --framework next
-cd handbook
-npm install
-npm run typecheck
-npm run build
-npm run start
-```
-
 要接入已有应用，请将用到的适配器及其 Docs SDK 依赖一并安装到应用工作区。已经有编译发布物时，可直接在宿主中加载，运行时只需适配器及其依赖。
 
 运行[原生 App Router 预览](/zh-CN/framework/hosts/next-native-preview/?ctx.framework=react&ctx.integration=next)，查看 Server Action 如何通过已发布的运行时解析指南。
 
-在项目根目录运行 `npm run build`。构建脚本会先编译 Docs SDK 发布物和原生路由，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `publicPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。在根布局导入 `@docs-sdk-dev/next/styles.css`，为包括 webpack 在内的构建加载默认样式。
+按[向现有 Next.js App Router 添加文档](/zh-CN/framework/hosts/next-existing/)配置服务端模块和应用自己的路由。
 
 生成项目的 `npm run dev` 会调用 `@docs-sdk-dev/next/build` 的 `devNext`：内容文件变化时重新构建发布物，并启动 `next dev`。在根布局中渲染一次 `@docs-sdk-dev/next/server` 的 `<DocsDevRefresh docs={docs} />`，每次重新构建后，已打开的页面会原地刷新，并保留滚动位置和客户端状态。重新构建失败时，页面保留上一次成功的构建，并显示错误，直到修复生效。生产环境中该组件不渲染任何内容。如果某次重新构建时没有已打开的页面在接收通知，且根布局中没有 `DocsDevRefresh`，`devNext` 会提示一次如何添加。
 

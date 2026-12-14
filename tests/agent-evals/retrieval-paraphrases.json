@@ -1,0 +1,122 @@
+[
+  {
+    "id": "value-en-1",
+    "group": "value",
+    "question": "Insert the version from value.json into a sentence on several pages",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/authoring/",
+    "contains": ["value.json", "{{version}}"]
+  },
+  {
+    "id": "value-en-2",
+    "group": "value",
+    "question": "Where should I put content/value.json to show the release number inline?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/authoring/",
+    "contains": ["value.json", "{{version}}"]
+  },
+  {
+    "id": "value-en-3",
+    "group": "value",
+    "question": "Use the same package version in prose without repeating the number",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/authoring/",
+    "contains": ["value.json", "{{version}}"]
+  },
+  {
+    "id": "value-zh-CN-1",
+    "group": "value",
+    "question": "正文怎么读 content/value.json 里的版本字段？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/site/authoring/",
+    "contains": ["value.json", "{{version}}"]
+  },
+  {
+    "id": "value-zh-CN-2",
+    "group": "value",
+    "question": "多个 Markdown 段落要展示同一个版本号，能从一个 JSON 文件取吗？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/site/authoring/",
+    "contains": ["value.json", "{{version}}"]
+  },
+  {
+    "id": "reader-en-1",
+    "group": "reader",
+    "question": "Load an immutable documentation release using its inventory checksum",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/sdk/reader-storage/",
+    "contains": ["openDocs", "inventoryRevision"]
+  },
+  {
+    "id": "reader-en-2",
+    "group": "reader",
+    "question": "Open published docs from object storage and verify a saved inventory hash",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/sdk/reader-storage/",
+    "contains": ["openDocs", "inventoryRevision"]
+  },
+  {
+    "id": "reader-en-3",
+    "group": "reader",
+    "question": "How do I read artifacts against a trusted SHA-256 from publishing?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/sdk/reader-storage/",
+    "contains": ["openDocs", "inventoryRevision"]
+  },
+  {
+    "id": "reader-zh-CN-1",
+    "group": "reader",
+    "question": "Reader 如何用发布时记录的 SHA-256 校验产物清单？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/sdk/reader-storage/",
+    "contains": ["openDocs", "inventoryRevision"]
+  },
+  {
+    "id": "reader-zh-CN-2",
+    "group": "reader",
+    "question": "对象存储里的文档如何按已知清单哈希固定 Reader 版本？",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/sdk/reader-storage/",
+    "contains": ["openDocs", "inventoryRevision"]
+  },
+  {
+    "id": "include-en-1",
+    "group": "include",
+    "question": "Pass different text into a shared MDX snippet when embedding it",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/composition/",
+    "contains": ["<Include src=", "label"]
+  },
+  {
+    "id": "include-zh-CN-1",
+    "group": "include",
+    "question": "用 Include 给同一份复用说明分别传两个标签",
+    "context": {
+      "locale": "zh-CN"
+    },
+    "route": "/zh-CN/site/composition/",
+    "contains": ["<Include src=", "label"]
+  }
+]

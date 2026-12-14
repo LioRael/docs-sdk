@@ -404,8 +404,8 @@
         "locale": "zh-CN"
       },
       "expect": {
-        "section": "section:framework/hosts#body",
-        "source": "content/pages/framework/@locale=zh-CN/hosts.mdx"
+        "section": "section:framework/hosts/next-existing#body",
+        "source": "content/pages/framework/hosts/@locale=zh-CN/next-existing.md"
       }
     },
     {

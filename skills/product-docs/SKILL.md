@@ -9,7 +9,7 @@ For a correction, locate the owning source and affected editions. Verify the cha
 
 For a new guide, show one working path, its observable result and how to recover from a likely failure. Follow adjacent pages. Generate facts from their authoritative inputs. Keep unreleased features clearly labeled. Verify examples and the resulting page in the target host.
 
-Open a reference only for an unresolved decision.
+Before writing a second copy, choose the smallest feature that makes the content correct: Value for a single shared setting, Include for shared passages, Templates for repeated structure, source adapters for generated facts, Context for framework choices. Open [capabilities](references/capabilities.md) for the direct implementation route, not all three technical Skills.
 
 - Unsure what ships or who needs it? [Product discovery](references/product-discovery.md)
 - Changing navigation or editions? [Information architecture](references/information-architecture.md)

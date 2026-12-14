@@ -34,6 +34,48 @@ test("Context resolves the published edition while Check reads current source di
   )
   assert.equal(publishedOnly.status, 0, publishedOnly.stderr)
   assert.equal(JSON.parse(publishedOnly.stdout).status, "found")
+  const compact = spawnSync(
+    process.execPath,
+    [
+      cli,
+      "context",
+      "orchard",
+      '{"version":"v2"}',
+      "--limit",
+      "1",
+      "--compact",
+      "--no-project-code",
+      "--root",
+      root,
+    ],
+    { encoding: "utf8" },
+  )
+  assert.equal(compact.status, 0, compact.stderr)
+  const full = JSON.parse(publishedOnly.stdout) as ContextResult & {
+    inventoryRevision: string
+    context: Record<string, string>
+  }
+  const focused = JSON.parse(compact.stdout) as typeof full
+  assert.equal(focused.inventoryRevision, full.inventoryRevision)
+  assert.deepEqual(focused.context, full.context)
+  assert.deepEqual(
+    focused.results,
+    full.results
+      .slice(0, 1)
+      .map(({ route, markdown, truncated, citation }: ContextResult["results"][number]) => ({
+        route,
+        markdown,
+        truncated,
+        citation,
+      })),
+  )
+  assert.ok(Buffer.byteLength(compact.stdout) < Buffer.byteLength(publishedOnly.stdout))
+  const compactMiss = await execute(root, {
+    operation: "docs.context",
+    input: { query: "unmatchable-needle", context: { version: "v3" }, view: "compact" },
+  })
+  assert.equal(compactMiss.status, "ok")
+  assert.match(JSON.stringify(compactMiss.result), /"gaps":/)
   await writeFile(resolve(root, "content/pages/guide/home.md"), "# Garden guide")
   const after = await buildSite(root)
   const fromPage = spawnSync(

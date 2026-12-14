@@ -4,11 +4,17 @@ Keep your semantic content, templates, source declarations and dimension policy 
 
 For existing Astro projects, see [Astro integration](https://docs-sdk.dev/framework/hosts/astro/) for public static and server delivery.
 
-If your Next.js App Router project already exists, select React and Next.js, keep your routes and skip the scaffold. Load the publication from `@docs-sdk-dev/next/server`.
+If your Next.js App Router project already exists, [add docs to your existing App Router](https://docs-sdk.dev/framework/hosts/next-existing/) and keep your routes. Use `createDocs` and `publicPublication` from `@docs-sdk-dev/next/server` in a server module that your own route imports.
 
 ## Quick start
 
-Start in a new directory and verify the generated project with its own scripts.
+[Open the starter guide](https://docs-sdk.dev/framework/hosts/starter/) or use the command for the selected framework below.
+
+## Create a documentation starter project
+
+#### Solid starter
+
+Create a new Solid documentation site in an empty directory. Use this command to set up the project.
 
 ```sh
 npm create docs-sdk@latest handbook -- --framework solid
@@ -16,6 +22,10 @@ cd handbook
 npm install
 npm run dev
 ```
+
+Already have an app? [Connect the host adapter](hosts.md#existing-host) instead.
+
+## Connect an existing application
 
 For an existing app, install the adapter in the app's workspace.
 

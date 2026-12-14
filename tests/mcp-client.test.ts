@@ -986,3 +986,101 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
     await client.close()
   }
 })
+
+test("agent MCP topic returns one compact excerpt and reopens the cited heading without guessing", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/mcp-agent-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  for (const id of ["apple", "pear", "plum"])
+    await writeFile(
+      resolve(root, `content/pages/guide/${id}.md`),
+      `# ${id}\n\nAn orchard handbook.\n\n## Quick start\n\nPrune ${id} trees in winter.\n\n## Notes\n\nDo not quote this unrelated section.\n`,
+    )
+  await buildSite(root)
+  const client = new Client({ name: "agent-reader", version: "1" })
+  try {
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [
+          resolve("packages/cli/dist/cli.js"),
+          "mcp",
+          "--topic",
+          "agent",
+          "--no-project-code",
+          "--root",
+          root,
+        ],
+      }),
+    )
+    const { tools } = await client.listTools()
+    const contextTool = tools.find(({ name }) => name === "docs_context")
+    const readTool = tools.find(({ name }) => name === "docs_read")
+    assert.deepEqual(tools.map(({ name }) => name).sort(), ["docs_context", "docs_read"])
+    assert.deepEqual(Object.keys(contextTool!.inputSchema.properties!).sort(), [
+      "context",
+      "limit",
+      "query",
+    ])
+    assert.deepEqual(Object.keys(readTool!.inputSchema.properties!), ["citation"])
+    const ask = (arguments_: Record<string, unknown>) =>
+      client.callTool({ name: "docs_context", arguments: arguments_ })
+    const query = { query: "prune pear trees in winter", context: { locale: "en" } }
+    const reply = await ask(query)
+    assert.ok(!reply.isError, JSON.stringify(reply.content))
+    const receipt = reply.structuredContent as {
+      buildRevision: string
+      results: { markdown: string; citation: { route: string; revision: string }; rank?: number }[]
+    }
+    assert.equal(receipt.results.length, 1)
+    const [{ markdown, citation, rank }] = receipt.results as [(typeof receipt.results)[number]]
+    assert.equal(rank, undefined)
+    assert.match(markdown, /Prune pear trees in winter/)
+    assert.match(citation.route, /\/pear\/#quick-start$/)
+    assert.equal(citation.revision, receipt.buildRevision)
+    const read = (arguments_: Record<string, unknown>) =>
+      client.callTool({ name: "docs_read", arguments: arguments_ })
+    const expanded = await read({ citation })
+    assert.ok(!expanded.isError, JSON.stringify(expanded.content))
+    const result = JSON.parse((expanded.content as { text: string }[])[0]!.text) as {
+      markdown: string
+      buildRevision: string
+    }
+    assert.match(result.markdown, /Prune pear trees in winter/)
+    assert.doesNotMatch(result.markdown, /unrelated section/)
+    assert.equal(result.buildRevision, receipt.buildRevision)
+    assert.equal((await read({ citation: { ...citation, revision: "stale" } })).isError, true)
+    assert.equal((await read({ citation, section: "quick-start" })).isError, true)
+    assert.equal((await ask({ ...query, project: "." })).isError, true)
+    const wide = await ask({ query: "orchard handbook", limit: 3 })
+    assert.ok(!wide.isError, JSON.stringify(wide.content))
+    assert.equal((wide.structuredContent as typeof receipt).results.length, 3)
+    const missing = await ask({ query: "zyxwvutsrqpo nonsense" })
+    assert.ok(!missing.isError)
+    assert.equal((missing.structuredContent as { status: string }).status, "no-applicable-results")
+  } finally {
+    await client.close()
+  }
+})
+
+test("local manifest reuse is invalidated by changed bytes even at the same claimed revision", async (t) => {
+  const { published } = await import("../packages/cli/src/operations-publication-reader.ts")
+  const directory = resolve(".docs-sdk")
+  await mkdir(directory, { recursive: true })
+  const root = await mkdtemp(resolve(directory, "mcp-manifest-cache-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "dist/site"), { recursive: true })
+  const path = resolve(root, "dist/site/manifest.json")
+  const before = JSON.stringify({ schemaVersion: 1, buildRevision: "same", documents: [] })
+  await writeFile(path, before)
+  const first = (await published(root)).manifest
+  assert.equal((await published(root)).manifest, first)
+  await writeFile(path, before.replace('"documents":[]', '"documents":[],"basePath":"/new"'))
+  const updated = (await published(root)).manifest
+  assert.notEqual(updated, first)
+  assert.equal(updated.buildRevision, first.buildRevision)
+  assert.equal(updated.basePath, "/new")
+  await writeFile(path, "{")
+  await assert.rejects(published(root), SyntaxError)
+})

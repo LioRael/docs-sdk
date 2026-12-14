@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs"
+import { guideTopicNames } from "./guide-topics.js"
 
 const { version } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -9,9 +10,11 @@ export function shortAgentGuide() {
     [
       `# Docs SDK agent guide (@docs-sdk-dev/cli ${version})`,
       "",
-      "For manuals, use `npx skills@latest add LioRael/docs-sdk --skill product-docs`. Check installed types. Add titled Markdown to content/. Trace with `docs explain TARGET`.",
+      `Choose one workflow with \`docs guide --topic <topic>\`: ${guideTopicNames}. Use \`docs guide --operation <id>\` for exact input, effects and CLI usage.`,
       "",
-      "Run `docs connect`. Find sections with `docs context QUERY [context-json] [--project <dir>]` or editions with `docs context --document <identity-json>`. See `docs error CODE` for fixes.",
+      "Start with Markdown and installed types. Trace generated pages with `docs explain TARGET`.",
+      "",
+      "Run `docs connect`. Search with `docs context QUERY`, resolve editions with `docs context --document <identity-json>`, or diagnose with `docs error CODE`.",
       "For text, use `docs read <identity-json> [section] [heading] --format markdown`. Keep JSON for revisions.",
       "After edits, run `docs check --changed`, `docs dev` to preview and `docs build` to publish. Time builds with `--profile --json`. Verify privately with `docs build --isolated` and `docs eval --run <run>`.",
       "",
@@ -19,11 +22,11 @@ export function shortAgentGuide() {
       "",
       "Review `docs derivations --status stale --json`. After updates, run `docs derivations plan --source-review <sourceReview>` and `docs derivations confirm <review>`.",
       "",
-      "Preview changes with `docs new`, `docs move`, `docs rename` or `docs fix`. Use `--apply` with the review when authorized. Generate types with `docs typegen --project`. See `docs skills` for Extensions.",
+      "Preview writes with `docs new`, `docs move` or `docs fix`. Apply only with authorization. See `docs skills` for Extensions.",
       "",
-      "Read installed docs with `docs context --package <name> --export <name> --from <dir>`. Compare via `--batch <json>` or `docs upgrade-guide <name> --before <dir> --after <dir>`.",
+      "Use `docs context --package <name>` for installed contracts and `docs upgrade-guide` for version changes.",
       "",
-      "Start `docs mcp --root <project>`. Add `--no-project-code` for data-only reads, `--advanced` for all operations or `--allow read,write` for writes. List operations with `docs guide --advanced`.",
+      "Start `docs mcp --root <project>`. Add `--no-project-code` for data-only reads, `--topic <topic>` for a focused tool set, `--advanced` for all operations or `--allow read,write` for writes. List operations with `docs guide --advanced`.",
       "",
     ]
       .join("\n")

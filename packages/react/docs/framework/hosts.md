@@ -4,11 +4,17 @@ Keep your semantic content, templates, source declarations and dimension policy 
 
 For existing Astro projects, see [Astro integration](https://docs-sdk.dev/framework/hosts/astro/) for public static and server delivery.
 
-If your Next.js App Router project already exists, select React and Next.js, keep your routes and skip the scaffold. Load the publication from `@docs-sdk-dev/next/server`.
+If your Next.js App Router project already exists, [add docs to your existing App Router](https://docs-sdk.dev/framework/hosts/next-existing/) and keep your routes. Use `createDocs` and `publicPublication` from `@docs-sdk-dev/next/server` in a server module that your own route imports.
 
 ## Quick start
 
-Create a new React host in an empty directory.
+[Open the starter guide](https://docs-sdk.dev/framework/hosts/starter/) or use the command for the selected framework below.
+
+## Create a documentation starter project
+
+#### React starter
+
+Create a fresh React documentation host in an empty directory.
 
 ```sh
 npm create docs-sdk@latest handbook -- --framework react
@@ -18,6 +24,10 @@ npm run typecheck
 npm run build
 npm run start
 ```
+
+Already have an app? [Connect the host adapter](hosts.md#existing-host) instead.
+
+## Connect an existing application
 
 For an existing application, install the host adapter and its Docs SDK dependencies from the same bundle. If you already have a compiled publication, open it from the host. Adapter-only applications can consume that publication without installing the CLI.
 

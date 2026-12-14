@@ -4,7 +4,7 @@ description: "安装用于产品文档的 product-docs，或选择 Site、Framew
 
 # 安装 Docs SDK Skill
 
-构建、审查或维护产品手册时，优先安装 `product-docs`。它可以独立使用，Agent 会从项目源文件和与安装版本匹配的 Docs SDK 指南查证实现细节。需要具体接入步骤或 API 时，再选用技术 Skill。
+查资料或修改一篇普通 Markdown 不用安装 Skill。需要构建、审查或维护整套产品手册时，优先选择 `product-docs`。它可以独立使用，Agent 会从项目源文件和与安装版本匹配的 Docs SDK 指南查证实现细节。需要具体接入步骤或 API 时，再选用技术 Skill。
 
 | Skill            | 用途                                                     |
 | ---------------- | -------------------------------------------------------- |

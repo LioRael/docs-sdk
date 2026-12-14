@@ -1,6 +1,7 @@
 import { shortAgentGuide } from "./guide-summary.js"
 import type { JsonSchema, Operation } from "@docs-sdk-dev/core"
 import { toolName } from "./mcp.js"
+import { commands } from "./commands.js"
 import { operations } from "./operations.js"
 
 function fields(schema: JsonSchema, prefix = ""): string[] {
@@ -21,7 +22,7 @@ function fields(schema: JsonSchema, prefix = ""): string[] {
   })
 }
 
-function reference(operation: Operation) {
+function reference(operation: Operation, listFields = true) {
   const input = fields(operation.input)
   return [
     `### ${operation.id} (MCP \`${toolName(operation.id)}\`)`,
@@ -32,7 +33,7 @@ function reference(operation: Operation) {
       `${operation.idempotent ? "safe to repeat" : "not safe to repeat"}; version ${operation.version}. Project code: ${operation.projectCode ?? "required"}.`,
     "",
     ...(operation.reads ? [`Reads: ${operation.reads.join(", ")}.`, ""] : []),
-    ...(input.length ? ["Input:", "", ...input, ""] : ["Input: none.", ""]),
+    ...(listFields ? (input.length ? ["Input:", "", ...input, ""] : ["Input: none.", ""]) : []),
   ]
 }
 
@@ -43,7 +44,32 @@ function reference(operation: Operation) {
 export function agentGuide(advanced = false) {
   const guide = shortAgentGuide()
   return advanced
-    ? [guide, "## Advanced operations", "", ...operations.flatMap(reference)].join("\n").trimEnd() +
-        "\n"
+    ? [
+        guide,
+        "## Advanced operations",
+        "",
+        ...operations.flatMap((operation) => reference(operation)),
+      ]
+        .join("\n")
+        .trimEnd() + "\n"
     : guide
+}
+
+/** The exact operation contract, without dumping unrelated tools into model context. */
+export function operationGuide(id: string) {
+  const operation = operations.find((item) => item.id === id)
+  if (!operation) throw new Error(`Unknown Docs SDK operation "${id}". Try docs guide --help.`)
+  const aliases = commands.filter((command) => command.operation === id)
+  return [
+    ...reference(operation, false),
+    ...aliases.map((command) => `CLI: docs ${command.name} ${command.arguments}`.trimEnd()),
+    `Canonical: docs op ${operation.id} '<input-json>'`,
+    "",
+    "Exact JSON input schema:",
+    "",
+    "```json",
+    JSON.stringify(operation.input),
+    "```",
+    "",
+  ].join("\n")
 }

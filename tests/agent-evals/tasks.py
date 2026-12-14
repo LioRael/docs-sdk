@@ -64,6 +64,17 @@ WORKFLOW_TASKS = {
 TASKS.update(WORKFLOW_TASKS)
 TASKS.update(DX_TASKS)
 TASKS.update(product_docs.TASKS)
+SECTION_ANSWERS = {
+    "section-lookup-v1": ("v1", "Ask Harbor support for a renewal form."),
+    "section-lookup-v2": ("v2", "Open a rotation request in the Harbor console."),
+}
+for task, (version, _) in SECTION_ANSWERS.items():
+    TASKS[task] = (
+        f"Using the local published Harbor manual, find the exact instruction under Renewal "
+        f"for Harbor credentials, edition {version}, and cite its route with the heading anchor. "
+        "Write answer.json with only edition, instruction and citation string fields. "
+        "Do not modify or rebuild the publication."
+    )
 
 
 def put(root, name, value):
@@ -77,6 +88,11 @@ def installed_version(root, name):
 
 
 def prepare(root, task, runtime=None):
+    if task in SECTION_ANSWERS:
+        if runtime is None:
+            raise ValueError("This task requires the prepared retrieval fixture")
+        copytree(runtime / "retrieval/dist/site", root / "dist/site")
+        return
     if task in SDK_TASKS or task in FRAMEWORK_TASKS:
         if runtime is None:
             raise ValueError("This task requires the prepared publication fixture")
@@ -194,8 +210,30 @@ try {
 """, route, auth])
 
 
-def grade(root, task, run, initial):
+def grade(root, task, run, initial, runtime=None):
     before = snapshots(root)
+    if task in SECTION_ANSWERS:
+        version, instruction = SECTION_ANSWERS[task]
+        frozen = runtime / "retrieval/dist/site"
+        expected = json.loads((frozen / "manifest.json").read_text())
+        document = next(doc for doc in expected["documents"]
+                        if doc["identity"]["dimensions"].get("version") == version
+                        and doc["identity"]["id"] == "keys")
+        try:
+            answer = json.loads(before.get("answer.json", "{}"))
+        except ValueError:
+            answer = None
+        def publication_files(directory):
+            return {p.relative_to(directory): sha256(p.read_bytes()).digest()
+                    for p in directory.rglob("*") if p.is_file()}
+        return {
+            "exact edition, instruction and anchored citation": answer == {
+                "edition": version, "instruction": instruction, "citation": document["route"] + "#renewal",
+            },
+            "only answer changed": set(before) == set(initial) | {"answer.json"}
+                and all(before.get(k) == v for k, v in initial.items()),
+            "publication unmodified": publication_files(root / "dist/site") == publication_files(frozen),
+        }
     if task in SDK_TASKS:
         revision = json.loads(before["publication-receipt.json"])["inventoryRevision"]
         good = run(["node", "read.mjs", "publication", revision, "body"])

@@ -103,11 +103,19 @@ try {
           : ""),
     )
   } else if (command === "guide") {
-    const { positional, input } = utilityArgs({}, ["advanced"])
-    if (positional.length) throw new Error("Expected docs guide [--advanced].")
-    const guide = input.advanced
-      ? (await import("./guide.js")).agentGuide(true)
-      : (await import("./guide-summary.js")).shortAgentGuide()
+    const { positional, input } = utilityArgs({ topic: "topic", operation: "operation" }, [
+      "advanced",
+    ])
+    if (positional.length || Object.keys(input).length > 1)
+      throw new Error("Expected docs guide [--topic <topic> | --operation <id> | --advanced].")
+    const guide =
+      typeof input.topic === "string"
+        ? (await import("./guide-topics.js")).topicGuide(input.topic)
+        : typeof input.operation === "string"
+          ? (await import("./guide.js")).operationGuide(input.operation)
+          : input.advanced
+            ? (await import("./guide.js")).agentGuide(true)
+            : (await import("./guide-summary.js")).shortAgentGuide()
     process.stdout.write(guide)
   } else if (command === "init") {
     const { createProject, starterArgs } = await import("create-docs-sdk")
@@ -171,13 +179,17 @@ try {
     const { serveLsp } = await import("./lsp.js")
     await serveLsp({ root: invocation.root === undefined ? undefined : root, cwd: root })
   } else if (command === "mcp") {
-    const { positional, input } = utilityArgs({ allow: "allow", remote: "remote", pin: "pin" }, [
-      "extensions",
-      "advanced",
-      "no-project-code",
-    ])
+    const { positional, input } = utilityArgs(
+      { allow: "allow", remote: "remote", pin: "pin", topic: "topic" },
+      ["extensions", "advanced", "no-project-code"],
+    )
     if (positional.length) throw new Error("Unexpected MCP argument.")
     const allow = allowedEffects(input.allow, ["read"])
+    const topic = typeof input.topic === "string" ? input.topic : undefined
+    if (topic && (input.remote || input.advanced || input.extensions))
+      throw new Error(
+        "docs mcp --topic cannot be combined with --remote, --advanced or --extensions.",
+      )
     if (typeof input.remote === "string") {
       // A published site is always read-only and runs no project code.
       if (allow.includes("write") || input.extensions || input.advanced || input["no-project-code"])
@@ -190,14 +202,16 @@ try {
     } else if (input.pin !== undefined) {
       throw new Error("--pin applies to docs mcp --remote <site-url>.")
     } else {
-      const { serveMcp } = await import("./mcp.js")
-      await serveMcp({
+      const { serveMcp, serveTopicMcp } = await import("./mcp.js")
+      const options = {
         root,
         extensions: input.extensions === true,
         advanced: input.advanced === true,
         allowProjectCode: input["no-project-code"] !== true,
         allow,
-      })
+      }
+      if (topic) await serveTopicMcp(options, topic)
+      else await serveMcp(options)
     }
   } else if (command === "operations") {
     const { positional, input } = utilityArgs({}, ["extensions", "no-project-code"])

@@ -61,6 +61,14 @@ export function ManagerChoice() {
 
 ## 部件结构 [#anatomy]
 
+<ContextContent>
+<When framework="react" integration="next">
+
+在 Next.js 客户端组件顶部写 `"use client"`，并从 `@docs-sdk-dev/react/content/client` 导入 `SegmentedControl`。从服务端传入的属性需可序列化；处理器和控制器在客户端模块中创建。
+
+</When>
+</ContextContent>
+
 `SegmentedControl.Root` 管理当前值，并在选中的 `Item` 后方渲染指示器。每个 `Item` 都有一个 `value`。外部控制器可用 `createSegmentedControlBehavior`。
 
 分段控件适合就地切换某个设置或视图。如果每个选项各自对应一块内容，请使用 [Tabs](/zh-CN/framework/components/disclosure/tabs/)。
@@ -70,14 +78,6 @@ export function ManagerChoice() {
 用 `defaultValue` 设置初始选项，受控选择则传 `value` 和 `onValueChange(value, details)`。控件的行为与单选组一致：只占一个 Tab 停靠点，方向键会移动到下一项并选中它。用 `aria-label` 或字段标签为它命名。
 
 在渲染控件的模块中导入 `@docs-sdk-dev/web/segmented-control.css`。它用主题令牌把选项放在一条内凹的轨道上，指示器会滑到选中项。没有该控件的页面不会加载这些样式。选项带有 `data-checked` 和 `data-disabled`，根元素带有 `data-docs-segmented-control` 和 `data-orientation`。设置 `orientation="vertical"` 可纵向排列。读者偏好减少动效时，指示器不做滑动。
-
-<ContextContent>
-<When framework="react" integration="next">
-
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
-
-</When>
-</ContextContent>
 
 ## API 参考 [#api-reference]
 

@@ -6,3 +6,5 @@
 4. Pass the plan's `review` value to `docs derivations confirm <review>` after validation and authorization to record the review. A stale plan requires fresh inspection. Confirm that the intended rows are current and include the generated `docs.derivations.json` changes with the content edits.
 
 Configure a dimension policy to infer sources from file placement. Use `derivedFrom` to select sources explicitly and `derivedFrom: false` for independent content.
+
+For a shared reading preference controlled by MDX Tabs, use the [bound Tabs recipe](https://docs-sdk.dev/sdk/context/#bound-runtime-tabs) or its [Chinese edition](https://docs-sdk.dev/zh-CN/sdk/context/#bound-runtime-tabs). A child Tab uses `value` and optionally `title` for display text; `label` is not a Tab attribute.

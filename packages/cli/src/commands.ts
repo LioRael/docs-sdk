@@ -506,7 +506,7 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
   {
     name: "context",
     arguments:
-      "<query> [context-json] [--project <directory>] [--limit <count>] | <query> --page <url> [--limit <count>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> [--from <directory>] [--context <json>]",
+      "<query> [context-json] [--project <directory>] [--limit <count>] [--compact] | <query> --page <url> [--limit <count>] [--compact] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> [--from <directory>] [--context <json>]",
     operation: "docs.context",
   },
   bind(
@@ -705,8 +705,8 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
   },
   {
     name: "guide",
-    arguments: "[--advanced]",
-    summary: "Print the agent guide for the installed version.",
+    arguments: "[--topic <topic> | --operation <id> | --advanced]",
+    summary: "Find a workflow or exact operation contract for the installed version.",
   },
   {
     name: "verify-examples",
@@ -722,7 +722,7 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
   {
     name: "mcp",
     arguments:
-      "[--advanced [--extensions]] [--allow read|read,write] [--no-project-code] | --remote <site-url> [--pin <sha256>]",
+      "[--topic <topic> | --advanced [--extensions]] [--allow read|read,write] [--no-project-code] | --remote <site-url> [--pin <sha256>]",
     summary:
       "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write. `--remote` serves a deployed static site read-only, verified against its artifact inventory.",
   },
@@ -781,7 +781,7 @@ const everyday: readonly [string, string][] = [
   ],
   ["mcp", "Serve Context and Check to an agent over MCP on stdio."],
   ["lsp", "Serve diagnostics, completion, hover and definitions to an editor on stdio."],
-  ["guide [--advanced]", "Print the agent guide; --advanced lists every operation."],
+  ["guide [--topic <topic>]", "Find one workflow, or use --operation <id> for an exact contract."],
 ]
 
 export const help = [
@@ -1234,19 +1234,23 @@ export function parseCommand(
     }
     case "context": {
       if (args[0] === "--changed") return parseCommand("check", args)
-      const { input, positional } = workflowArgs(args, {
-        document: "document",
-        page: "page",
-        limit: "limit",
-        validate: "validate",
-        "available-values": "availableValues",
-        project: "project",
-        batch: "batch",
-        package: "package",
-        export: "export",
-        from: "from",
-        context: "context",
-      })
+      const { input, positional } = workflowArgs(
+        args,
+        {
+          document: "document",
+          page: "page",
+          limit: "limit",
+          validate: "validate",
+          "available-values": "availableValues",
+          project: "project",
+          batch: "batch",
+          package: "package",
+          export: "export",
+          from: "from",
+          context: "context",
+        },
+        { compact: "compact" },
+      )
       const mode = [
         ["document", "docs.context"],
         ["page", "docs.context"],
@@ -1257,7 +1261,14 @@ export function parseCommand(
       ].filter(([name]) => Object.hasOwn(input, name!))
       if (mode.length > 1) throw new Error("Choose one Docs Context input mode.")
       const [name, operation] = mode[0] ?? []
-      const bounds = input.limit === undefined ? {} : { limit: Number(input.limit) }
+      const bounds = {
+        ...(input.limit !== undefined && { limit: Number(input.limit) }),
+        ...(input.compact && { view: "compact" }),
+      }
+      if (input.compact) {
+        if (name && name !== "page") throw new Error("--compact requires a Context query.")
+        delete input.compact
+      }
       if (input.limit !== undefined) {
         if (name && name !== "page") throw new Error("--limit requires a Context query.")
         delete input.limit
