@@ -1,5 +1,12 @@
 # @docs-sdk-dev/openapi
 
+## 0.12.0
+
+### Patch Changes
+
+- Updated dependencies [0b88018]
+  - @docs-sdk-dev/core@0.12.0
+
 ## 0.11.0
 
 ### Patch Changes

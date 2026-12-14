@@ -1,5 +1,26 @@
 # @docs-sdk-dev/cli
 
+## 0.12.0
+
+### Minor Changes
+
+- 8baa438: Route agents to a targeted installed workflow or exact operation contract with `docs guide --topic` and `docs guide --operation`. Request a smaller cited excerpt with `docs context --compact` or MCP `view: "compact"`, without changing the default response.
+
+  Local MCP clients can choose `docs mcp --topic <topic>` for a smaller tool registry without broadening permissions. The `agent` topic offers one compact cited excerpt by default; expand only when necessary by passing its citation unchanged. Ordinary public pages need no MCP setup.
+
+### Patch Changes
+
+- 8baa438: Keep exact named API retrieval on the matching heading, including on publications without individual heading files. Reuse the parsed local manifest only while its bytes are unchanged in long-lived sessions.
+- Updated dependencies [8baa438]
+- Updated dependencies [0b88018]
+  - @docs-sdk-dev/node@0.12.0
+  - @docs-sdk-dev/reader@0.12.0
+  - @docs-sdk-dev/core@0.12.0
+  - @docs-sdk-dev/site@0.12.0
+  - @docs-sdk-dev/linker@0.12.0
+  - @docs-sdk-dev/typescript@0.12.0
+  - create-docs-sdk@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

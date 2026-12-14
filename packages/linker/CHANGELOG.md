@@ -1,5 +1,12 @@
 # @docs-sdk-dev/linker
 
+## 0.12.0
+
+### Patch Changes
+
+- Updated dependencies [0b88018]
+  - @docs-sdk-dev/reader@0.12.0
+
 ## 0.11.0
 
 ### Patch Changes
