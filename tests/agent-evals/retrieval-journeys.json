@@ -1,0 +1,292 @@
+[
+  {
+    "id": "starter-next-en-1",
+    "group": "starter-next-en",
+    "question": "Next.js Starter",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework next"]
+  },
+  {
+    "id": "starter-next-en-2",
+    "group": "starter-next-en",
+    "question": "How do I scaffold a new documentation project for the Next.js App Router?",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework next"]
+  },
+  {
+    "id": "starter-next-en-3",
+    "group": "starter-next-en",
+    "question": "What npm command creates a fresh Next.js documentation site?",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework next"]
+  },
+  {
+    "id": "starter-next-en-4",
+    "group": "starter-next-en",
+    "question": "Generate a fresh docs project using Next.js",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework next"]
+  },
+  {
+    "id": "starter-next-zh-CN-1",
+    "group": "starter-next-zh-CN",
+    "question": "怎么从零创建 Next.js 文档项目？",
+    "context": {
+      "locale": "zh-CN",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/zh-CN/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework next"]
+  },
+  {
+    "id": "starter-next-zh-CN-2",
+    "group": "starter-next-zh-CN",
+    "question": "Next.js 入门项目怎么生成？",
+    "context": {
+      "locale": "zh-CN",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/zh-CN/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework next"]
+  },
+  {
+    "id": "starter-next-zh-CN-3",
+    "group": "starter-next-zh-CN",
+    "question": "我要新建 Next.js 文档站，npm 命令是什么？",
+    "context": {
+      "locale": "zh-CN",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/zh-CN/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework next"]
+  },
+  {
+    "id": "starter-react-en-1",
+    "group": "starter-react-en",
+    "question": "How to scaffold a new React documentation host",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "react"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework react"]
+  },
+  {
+    "id": "starter-react-en-2",
+    "group": "starter-react-en",
+    "question": "Create a fresh plain React project for docs",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "react"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework react"]
+  },
+  {
+    "id": "starter-solid-en-1",
+    "group": "starter-solid-en",
+    "question": "Set up an empty Solid documentation project",
+    "context": {
+      "locale": "en",
+      "framework": "solid"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework solid"]
+  },
+  {
+    "id": "starter-solid-en-2",
+    "group": "starter-solid-en",
+    "question": "Which command creates a new Solid docs site?",
+    "context": {
+      "locale": "en",
+      "framework": "solid"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["npm create docs-sdk@latest handbook -- --framework solid"]
+  },
+  {
+    "id": "existing-next-1",
+    "group": "existing-next",
+    "question": "How do I use an already built publication in an existing App Router?",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["@docs-sdk-dev/next/server"]
+  },
+  {
+    "id": "existing-next-2",
+    "group": "existing-next",
+    "question": "Keep the routes in my existing Next.js app and render a compiled documentation export",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/hosts/",
+    "contains": ["@docs-sdk-dev/next/server"]
+  },
+  {
+    "id": "exact-type-1",
+    "group": "exact-type",
+    "question": "StarterFramework",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/reference/api/create-docs-sdk/",
+    "contains": ["\"solid\" | \"react\" | \"next\""]
+  },
+  {
+    "id": "exact-type-2",
+    "group": "exact-type",
+    "question": "What does the StarterFramework TypeScript type contain?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/reference/api/create-docs-sdk/",
+    "contains": ["\"solid\" | \"react\" | \"next\""]
+  },
+  {
+    "id": "component-react-1",
+    "group": "component-react",
+    "question": "What should I import to render SegmentedControl in a Next.js Client Component?",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/components/disclosure/segmented-control/",
+    "contains": ["@docs-sdk-dev/react/content/client", "\"use client\""]
+  },
+  {
+    "id": "component-react-2",
+    "group": "component-react",
+    "question": "SegmentedControl usage and source code",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/components/disclosure/segmented-control/",
+    "contains": ["@docs-sdk-dev/react/content/client", "\"use client\""]
+  },
+  {
+    "id": "component-solid-1",
+    "group": "component-solid",
+    "question": "How do I import SegmentedControl in Solid?",
+    "context": {
+      "locale": "en",
+      "framework": "solid"
+    },
+    "route": "/framework/components/disclosure/segmented-control/",
+    "contains": ["@docs-sdk-dev/solid/content/choices"]
+  },
+  {
+    "id": "component-solid-2",
+    "group": "component-solid",
+    "question": "Solid code for a segmented control",
+    "context": {
+      "locale": "en",
+      "framework": "solid"
+    },
+    "route": "/framework/components/disclosure/segmented-control/",
+    "contains": ["@docs-sdk-dev/solid/content/choices"]
+  },
+  {
+    "id": "include-1",
+    "group": "include",
+    "question": "Include a reusable document",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/composition/",
+    "contains": ["<Include src=", "label"]
+  },
+  {
+    "id": "include-2",
+    "group": "include",
+    "question": "How do I pass a label to an included MDX fragment?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/composition/",
+    "contains": ["<Include src=", "label"]
+  },
+  {
+    "id": "value-1",
+    "group": "value",
+    "question": "Can I store a shared version once and reference it inside Markdown?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/authoring/",
+    "contains": ["value.json", "{{version}}"]
+  },
+  {
+    "id": "value-2",
+    "group": "value",
+    "question": "How do I use value.json in authored prose?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/authoring/",
+    "contains": ["value.json", "{{version}}"]
+  },
+  {
+    "id": "open-pinned-1",
+    "group": "open-pinned",
+    "question": "Open a Reader with a fixed artifact inventory hash",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/sdk/reader-storage/",
+    "contains": ["openDocs"]
+  },
+  {
+    "id": "no-match-1",
+    "group": "no-match",
+    "question": "qxvjzkxxxy abcdefghzzzz",
+    "context": {
+      "locale": "en"
+    },
+    "route": null,
+    "contains": []
+  },
+  {
+    "id": "no-match-2",
+    "group": "no-match",
+    "question": "zzzzqxvjzdzwvfbzz",
+    "context": {
+      "locale": "en"
+    },
+    "route": null,
+    "contains": []
+  }
+]

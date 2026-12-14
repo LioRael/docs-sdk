@@ -1,22 +1,14 @@
 ---
 name: docs-sdk
-description: Use Docs SDK libraries to read a pinned publication, compile content, build extensions or editors, compose sources and verify semantic evidence.
+description: Resolve versioned or edition-specific Docs SDK content, or compile publications, compose sources, generate references and write extensions. Skip this Skill for ordinary document lookups and Markdown edits.
 ---
 
-# Use the consumer’s installed package
+# Choose the shortest evidence path
 
-For one section, open just the first example in `@docs-sdk-dev/reader/docs/sdk/reader.md`. Give `openDocs` the trusted inventory revision and host `readBytes` and `sha256`. Adapt the ID and dimensions to the publication.
+- **Known public page:** request `Accept: text/markdown` with explicit `ctx.*` preferences. Check the variant; no install. A route-only reader takes the pathname; preserve the full anchor for citation.
+- **Unknown page:** use the narrowest `llms.txt` or local file search. Use Context only for edition or citation ambiguity. Pass the target locale (for official Chinese docs, `zh-CN`), even for English keywords. Stop on sufficient evidence. Expand only an incomplete hit with its unchanged citation.
+- **Installed dependency:** use its lockfile, docs and public types. For a declared docs export, use `docs context --package NAME --export EXPORT --from DIR`. Do not guess exports or use main-branch APIs.
+- **Programmatic reads:** [Reader and Linker](references/sdk.md), pinned to a trusted inventory revision. Verify one successful read and one missing lookup.
+- **Generate or publish:** [Sources, Collections, Views, Templates and Extensions](references/extension.md). For writes, see [storage and evidence](references/assurance.md).
 
-```ts
-const result = await docs
-  .withContext({ locale: "en" })
-  .read("get-started/installation", { section: "body" })
-if (result.status === "exact") return result.value.markdown
-throw new Error(result.status)
-```
-
-Test a real section and a missing one. Keep the revision for citations. Stop after a verified read. For a missing manual or unfamiliar API, check the installed public export and declaration.
-
-- [Reader, overlays and Linker](references/sdk.md) for multiple publications or package exports.
-- [Core, Node and extensions](references/extension.md) for generation and publication. Keep trusted authoring code and credentials out of Reader clients.
-- [Editing, storage and evidence](references/assurance.md) for writes, conflicts or claims.
+[Copyable Context and section reads](references/retrieval.md). Keep citation/revision and distinguish exact, fallback and missing. Stop when the requested evidence is verified.

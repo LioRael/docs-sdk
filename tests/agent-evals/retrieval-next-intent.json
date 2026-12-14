@@ -1,0 +1,112 @@
+[
+  {
+    "id": "en-existing-1",
+    "group": "existing",
+    "question": "How do I mount a prebuilt documentation publication in my existing Next.js App Router without replacing my routes?",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/hosts/",
+    "contains": [
+      "createDocs",
+      "publicPublication",
+      "@docs-sdk-dev/next/server"
+    ],
+    "excludes": [
+      "npm create"
+    ]
+  },
+  {
+    "id": "en-existing-2",
+    "group": "existing",
+    "question": "My App Router app is already running. How can a route I own serve compiled Docs SDK docs?",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/hosts/",
+    "contains": [
+      "createDocs",
+      "publicPublication",
+      "@docs-sdk-dev/next/server"
+    ],
+    "excludes": [
+      "npm create"
+    ]
+  },
+  {
+    "id": "en-fresh-3",
+    "group": "fresh",
+    "question": "How do I create a new documentation project for the Next.js App Router?",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/hosts/",
+    "contains": [
+      "npm create docs-sdk@latest handbook -- --framework next"
+    ],
+    "excludes": [
+      "publicPublication"
+    ]
+  },
+  {
+    "id": "zh-CN-existing-1",
+    "group": "existing",
+    "question": "现有 Next.js App Router 项目如何加载已编译的文档发布物，保留自己的路由？",
+    "context": {
+      "locale": "zh-CN",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/zh-CN/framework/hosts/",
+    "contains": [
+      "createDocs",
+      "publicPublication",
+      "@docs-sdk-dev/next/server"
+    ],
+    "excludes": [
+      "npm create"
+    ]
+  },
+  {
+    "id": "zh-CN-existing-2",
+    "group": "existing",
+    "question": "已有 App Router 应用，怎么让自己的服务端路由渲染 Docs SDK 编译好的文档？",
+    "context": {
+      "locale": "zh-CN",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/zh-CN/framework/hosts/",
+    "contains": [
+      "createDocs",
+      "publicPublication",
+      "@docs-sdk-dev/next/server"
+    ],
+    "excludes": [
+      "npm create"
+    ]
+  },
+  {
+    "id": "zh-CN-fresh-3",
+    "group": "fresh",
+    "question": "如何从零创建一个新的 Next.js App Router 文档项目？",
+    "context": {
+      "locale": "zh-CN",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/zh-CN/framework/hosts/",
+    "contains": [
+      "npm create docs-sdk@latest handbook -- --framework next"
+    ],
+    "excludes": [
+      "publicPublication"
+    ]
+  }
+]

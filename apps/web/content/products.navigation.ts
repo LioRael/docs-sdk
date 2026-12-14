@@ -83,6 +83,8 @@ export default defineNavigation([
           pages(
             "framework/overview",
             "framework/hosts",
+            "framework/hosts/starter",
+            "framework/hosts/next-existing",
             "framework/vite",
             "framework/hosts/next-native-preview",
             "framework/hosts/astro",

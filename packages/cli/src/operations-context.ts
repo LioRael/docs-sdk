@@ -2,7 +2,7 @@ import type { HostOperation } from "./operations-contracts.js"
 import { readContextExcerpt } from "@docs-sdk-dev/node/internal/mcp"
 import { retrievalHit } from "@docs-sdk-dev/reader/retrieval"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
-import { contextualSearch, projectReadingChoices } from "@docs-sdk-dev/reader"
+import { contextualSearch, localeDimension, projectReadingChoices } from "@docs-sdk-dev/reader"
 import { realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 import {
@@ -22,6 +22,38 @@ import { sharedPageContext, createReader } from "@docs-sdk-dev/reader"
 import { type Host } from "./operations-contracts.js"
 import { text, context, paths, documentIdentity } from "./operations-schemas.js"
 import { publicationFor, verifiedInventory, searchIndex } from "./operations-publication-reader.js"
+
+type LocaleEvidence = Pick<Manifest, "dimensionPolicy"> & {
+  documents: readonly { identity: Pick<Identity, "dimensions"> }[]
+}
+const publishedLocales = new WeakMap<LocaleEvidence, readonly string[]>()
+
+/** A conservative hint for local Agent discovery, not a new edition policy. */
+export function suggestAgentLocale(
+  manifest: LocaleEvidence,
+  query: string,
+  context: Context,
+): Context {
+  const axis = localeDimension(manifest.dimensionPolicy)
+  if (
+    Object.hasOwn(context, axis) ||
+    /英文|英语|日文|日语|in English|in Japanese|in Korean|[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/iu.test(
+      query,
+    ) ||
+    !/(?:怎么|如何|哪些|文档|设置|请|浏览器|读写|不会|是否)/u.test(query) ||
+    (query.match(/\p{Script=Han}/gu)?.length ?? 0) < 6
+  )
+    return context
+  let locales = publishedLocales.get(manifest)
+  if (!locales) {
+    locales = [
+      ...new Set(manifest.documents.flatMap(({ identity }) => identity.dimensions?.[axis] ?? [])),
+    ]
+    publishedLocales.set(manifest, locales)
+  }
+  const candidates = locales.filter((locale) => /^zh(?:-|_|$)/i.test(locale))
+  return candidates.length === 1 ? { ...context, [axis]: candidates[0]! } : context
+}
 
 interface InstalledQuery {
   package?: string
@@ -189,7 +221,13 @@ const limit: JsonSchema = {
   description: "Number of matching excerpts to read. Default 3.",
 }
 
-export const contextOperations: readonly HostOperation[] = [
+const view: JsonSchema = {
+  enum: ["full", "compact"],
+  description:
+    "Compact keeps excerpts, citations, selected context and fallbacks; omits duplicate metadata.",
+}
+
+export const contextOperations = [
   defineOperation({
     id: "docs.context",
     version: 1,
@@ -212,6 +250,7 @@ export const contextOperations: readonly HostOperation[] = [
           description: "Infer reading preferences from a local consumer directory.",
         },
         limit,
+        view,
         context,
         page: { ...text, description: "Shared Site URL or route in the local publication." },
         package: text,
@@ -231,17 +270,17 @@ export const contextOperations: readonly HostOperation[] = [
         {
           required: ["query"],
           additionalProperties: false,
-          properties: { query: text, context, limit },
+          properties: { query: text, context, limit, view },
         },
         {
           required: ["query", "project"],
           additionalProperties: false,
-          properties: { query: text, project: text, context, limit },
+          properties: { query: text, project: text, context, limit, view },
         },
         {
           required: ["query", "page"],
           additionalProperties: false,
-          properties: { query: text, page: text, limit },
+          properties: { query: text, page: text, limit, view },
         },
         {
           required: ["package", "export"],
@@ -258,11 +297,13 @@ export const contextOperations: readonly HostOperation[] = [
         query?: string
         project?: string
         limit?: number
+        view?: "full" | "compact"
         page?: string
         context?: Context
         package?: string
         export?: string
         from?: string
+        suggestLocale?: boolean
       },
       host: Host,
     ) {
@@ -321,16 +362,25 @@ export const contextOperations: readonly HostOperation[] = [
             projectReadingChoices(manifest.dimensionDeclarations),
           )
       }
+      if (input.suggestLocale && !from && !input.project)
+        requested = suggestAgentLocale(manifest, input.query!, requested)
       const scoped = contextualSearch(manifest, reader, requested, from, remembered)
       const documents = scoped.documents
       const gaps = new Map<string, { document: string; status: string; editions: Context[] }>()
       const matches = search.query(
         input.query!,
         manifest.dimensionDeclarations?.length
-          ? { ...scoped.options, limit: input.limit ?? 3 }
+          ? {
+              ...scoped.options,
+              limit: input.limit ?? 3,
+              preferFileReferences: true,
+              preferQueryIntent: true,
+            }
           : {
               context: requested,
               limit: input.limit ?? 3,
+              preferFileReferences: true,
+              preferQueryIntent: true,
               acceptDocument(variant) {
                 const document = documents.get(variant)
                 if (!document) return false
@@ -404,17 +454,21 @@ export const contextOperations: readonly HostOperation[] = [
             position + 1,
             receipt.inventoryRevision,
           )
-          return {
-            title: match.title,
+          const excerptResult = {
             route,
-            rank,
             citation,
-            document: match.document,
-            section: match.section,
-            context: match.context,
             markdown: excerpt.markdown,
             truncated: excerpt.truncated,
             ...(resolution?.status === "fallback" && { fallback: resolution.reasons }),
+          }
+          if (input.view === "compact") return excerptResult
+          return {
+            ...excerptResult,
+            title: match.title,
+            rank,
+            document: match.document,
+            section: match.section,
+            context: match.context,
             provenance: section.provenance,
           }
         }),
@@ -424,9 +478,11 @@ export const contextOperations: readonly HostOperation[] = [
         ...receipt,
         context: requested,
         results,
-        gaps: [...gaps.values()].slice(0, 3),
+        ...(input.view !== "compact" || !results.length
+          ? { gaps: [...gaps.values()].slice(0, 3) }
+          : {}),
         totalGaps: gaps.size,
       }
     },
   }),
-]
+] as const satisfies readonly HostOperation[]

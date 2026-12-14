@@ -1,0 +1,82 @@
+[
+  {
+    "id": "value-en-1",
+    "group": "value-en",
+    "route": "/site/authoring/",
+    "contains": ["value.json", "{{version}}"],
+    "context": {
+      "locale": "en"
+    },
+    "question": "I need the same release version on three docs pages without copying it. How?"
+  },
+  {
+    "id": "value-en-2",
+    "group": "value-en",
+    "route": "/site/authoring/",
+    "contains": ["value.json", "{{version}}"],
+    "context": {
+      "locale": "en"
+    },
+    "question": "Can one JSON field populate text across all of my guides?"
+  },
+  {
+    "id": "value-zh-1",
+    "group": "value-zh",
+    "route": "/zh-CN/site/authoring/",
+    "contains": ["value.json", "{{version}}"],
+    "context": {
+      "locale": "zh-CN"
+    },
+    "question": "多篇文档共用一个版本号，只改一处，应该怎么写？"
+  },
+  {
+    "id": "value-zh-2",
+    "group": "value-zh",
+    "route": "/zh-CN/site/authoring/",
+    "contains": ["value.json", "{{version}}"],
+    "context": {
+      "locale": "zh-CN"
+    },
+    "question": "如何从共享 JSON 文件在 Markdown 里引用版本？"
+  },
+  {
+    "id": "include-en-1",
+    "group": "include-en",
+    "route": "/site/composition/",
+    "contains": ["<Include src=", "label"],
+    "context": {
+      "locale": "en"
+    },
+    "question": "Can each page pass its own label into the same MDX block?"
+  },
+  {
+    "id": "include-en-2",
+    "group": "include-en",
+    "route": "/site/composition/",
+    "contains": ["<Include src=", "label"],
+    "context": {
+      "locale": "en"
+    },
+    "question": "Reuse a local MDX passage with a different label on each page"
+  },
+  {
+    "id": "include-zh-1",
+    "group": "include-zh",
+    "route": "/zh-CN/site/composition/",
+    "contains": ["<Include src=", "label"],
+    "context": {
+      "locale": "zh-CN"
+    },
+    "question": "怎么把同一段 MDX 插到不同页面，再给它们各自的 label？"
+  },
+  {
+    "id": "include-zh-2",
+    "group": "include-zh",
+    "route": "/zh-CN/site/composition/",
+    "contains": ["<Include src=", "label"],
+    "context": {
+      "locale": "zh-CN"
+    },
+    "question": "共用一段说明，但每个调用页面要传不同参数，具体怎么做？"
+  }
+]

@@ -1,0 +1,56 @@
+---
+description: "用 npm 为 Solid、React 或 Next.js App Router 从零创建 Docs SDK 文档项目。"
+---
+
+# 创建文档入门项目
+
+<ContextContent>
+<When framework="solid">
+
+### Solid 入门项目 [#solid-starter]
+
+在空目录中创建一个新的 Solid 文档站。运行下面的命令初始化项目。
+
+```sh
+npm create docs-sdk@latest handbook -- --framework solid
+cd handbook
+npm install
+npm run dev
+```
+
+</When>
+<When framework="react" integration="react">
+
+### React 入门项目 [#react-starter]
+
+在空目录中新建 React 文档项目。
+
+```sh
+npm create docs-sdk@latest handbook -- --framework react
+cd handbook
+npm install
+npm run typecheck
+npm run build
+npm run start
+```
+
+</When>
+<When framework="react" integration="next">
+
+### Next.js 入门项目 [#next-starter]
+
+要从零新建 Next.js 文档站，在空目录运行下面的 npm 命令，生成 App Router 项目。
+
+```sh
+npm create docs-sdk@latest handbook -- --framework next
+cd handbook
+npm install
+npm run typecheck
+npm run build
+npm run start
+```
+
+</When>
+</ContextContent>
+
+已有项目请看[接入现有应用](/zh-CN/framework/hosts/#existing-host)，不用重新创建项目。

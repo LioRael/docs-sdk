@@ -56,6 +56,16 @@ function clip(markdown: string, offset: number) {
   return { markdown: markdown.slice(start, end), truncated: start > 0 || end < markdown.length }
 }
 
+/** A code-style name in the query is stronger evidence than its word pieces elsewhere. */
+function namesSymbol(title: string, query: string) {
+  if (!/^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(title)) return false
+  if (query.includes("`" + title + "`")) return true
+  return (
+    /[\p{Ll}\p{N}][\p{Lu}]/u.test(title) &&
+    (query.match(/[\p{L}\p{N}_$]+/gu)?.includes(title) ?? false)
+  )
+}
+
 /** Use the same selected projection for scoring, reading and the returned citation. */
 export async function readContextExcerpt(
   reader: ReturnType<typeof createReader>,
@@ -66,12 +76,16 @@ export async function readContextExcerpt(
   locale?: string,
 ) {
   const index = section.headings?.findIndex(({ id }) => id === hint) ?? -1
-  // Use the smaller verified heading file when its title covers the whole query.
-  // A partial heading match can hide an exact symbol elsewhere in the section.
+  // Exact symbols and exact heading queries should stay on the matching heading whether it
+  // is stored as its own file or as a validated range in the section. Partial matches can
+  // still search other passages for stronger evidence.
   let direct = !!hint && (!section.headingRanges || index < 0)
-  if (!direct && section.headingFiles?.[index]) {
-    const title = new Set(tokenize(section.headings![index]!.text, locale))
-    direct = queryTerms(query, locale).every((term) => title.has(term))
+  const heading = section.headings?.[index]?.text
+  if (!direct && heading) {
+    const title = new Set(tokenize(heading, locale))
+    const terms = queryTerms(query, locale)
+    direct =
+      namesSymbol(heading, query) || (terms.length > 0 && terms.every((term) => title.has(term)))
   }
   const read = await reader.read(page, section.id, direct ? hint : undefined)
   if (!read) return null

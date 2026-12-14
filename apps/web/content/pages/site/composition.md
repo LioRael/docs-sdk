@@ -5,7 +5,11 @@ description: "Reuse document structure, surface a filtered collection, and keep 
 
 # Reuse content across a site
 
-Give shared instructions a stable page or section. Include them when readers need them inline, preserving their source and access policy.
+Include a reusable document or MDX fragment when readers need the same instructions inline. Pass a per-page label through the Include’s `with` prop; the shared fragment declares `props.label` and keeps its source and access policy.
+
+```mdx
+<Include src="./_shared/note.mdx" with={{ label: "Maintainers" }} />
+```
 
 Templates share structure. Collections group or generate pages. Views sort or filter pages.
 
@@ -17,17 +21,36 @@ Templates share structure. Collections group or generate pages. Views sort or fi
 | Where readers find a guide                         | Folder metadata, a navigation placement or a View |
 | A rendering rule in one native host                | The host's View or theme renderer                 |
 
-## Include a reusable document
+Use [Value](/site/authoring/#share-build-time-values) for one shared value, such as a support window used in several pages. Use Include for a paragraph, a set of steps, an interactive fragment or a passage that takes inputs. Keep ordinary one-off prose in its page.
 
-In `_shared/demo.mdx`, add frontmatter for inputs and instance state.
+## Pass a label to an included MDX fragment [#include-a-reusable-document]
 
-```yaml
-props: { label: { type: string } }
-state: { count: 0 }
-derivedState: { total: state.count }
+Put the reusable MDX block in `_shared/note.mdx`. Declare `label` under `props` and render it as `{{props.label}}`. The underscore folder keeps the shared file from becoming its own page.
+
+```mdx title="content/pages/guide/_shared/note.mdx"
+---
+title: Shared instructions
+props:
+  label:
+    type: string
+---
+
+Finish setup for {{props.label}}.
 ```
 
-Use `<Include src="./_shared/demo.mdx" with={{ label: "Demo" }} key="demo" />`. Published pages need defaults for required props. Use `bind:value="state.count"` on a registered control. Derived fields are read-only. Use [Context](/sdk/context/) for shared values.
+In sibling pages `guide/start.mdx` and `guide/admin.mdx`, include the same relative file. Pass a different `label` in each page's `with` object:
+
+```mdx title="content/pages/guide/start.mdx"
+<Include src="./_shared/note.mdx" with={{ label: "Readers" }} />
+```
+
+```mdx title="content/pages/guide/admin.mdx"
+<Include src="./_shared/note.mdx" with={{ label: "Admins" }} />
+```
+
+Editing the shared passage updates both pages. If the shared file is also published as a standalone page, provide a default for each required prop. Use an explicit `key` when an Include's anchor prefix must remain stable.
+
+Local State is separate from inputs. Declare `state: { count: 0 }` and `derivedState: { total: state.count }` in frontmatter, then use `bind:value="state.count"` on a registered control. Derived fields are read-only. Use [Context](/sdk/context/) for shared values.
 
 Pinned package Includes accept `with` on exports with `component: true` or `component: { file }` for a shared MDX source. Register its controls in the consumer. Island mounts expose `snapshot()` and `restore(snapshot)` for local State.
 

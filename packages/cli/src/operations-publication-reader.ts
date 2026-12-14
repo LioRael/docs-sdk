@@ -14,6 +14,17 @@ import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 import { type Host } from "./operations-contracts.js"
 import { type SemanticPins } from "./operations-schemas.js"
 
+// Compare the actual bytes on each read. A rebuild or an edit in place must not
+// reuse a manifest merely because its path or its claimed revision matches.
+let localManifest: { bytes: Buffer; manifest: Manifest } | undefined
+async function readLocalManifest(readBytes: (path: string) => Promise<Buffer>) {
+  const bytes = await readBytes("manifest.json")
+  if (localManifest?.bytes.equals(bytes)) return localManifest.manifest
+  const manifest = JSON.parse(bytes.toString("utf8")) as Manifest
+  localManifest = { bytes, manifest }
+  return manifest
+}
+
 export async function published(
   root: string,
   expectedBuildRevision?: string,
@@ -45,7 +56,7 @@ export async function published(
   const readText = async (file: string) => (await readBytes(file)).toString("utf8")
   const publication =
     expectedInventoryRevision === undefined
-      ? { manifest: JSON.parse(await readText("manifest.json")) as Manifest, readText, readBytes }
+      ? { manifest: await readLocalManifest(readBytes), readText, readBytes }
       : await openPinnedReader(expectedInventoryRevision, { sha256: digest, readBytes })
   const { manifest } = publication
   if (expectedBuildRevision !== undefined && manifest.buildRevision !== expectedBuildRevision)

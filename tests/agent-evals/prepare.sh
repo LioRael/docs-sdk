@@ -22,3 +22,13 @@ printf '# Harbor credentials\n\n## Renewal\n\nReview with Harbor support.\n' > "
   ./node_modules/.bin/docs build > receipt.json
   ./node_modules/.bin/docs prepare-web
 )
+
+# Read-only journey fixture: same headings in different editions, plus a plausible decoy.
+mkdir -p "$output/retrieval/content/manual/@version=v1" "$output/retrieval/content/manual/@version=v2"
+printf '# Harbor credentials\n\n## Renewal\n\nAsk Harbor support for a renewal form.\n\n## Revocation\n\nNotify the security queue.\n' > "$output/retrieval/content/manual/@version=v1/keys.md"
+printf '# Harbor credentials\n\n## Renewal\n\nOpen a rotation request in the Harbor console.\n\n## Revocation\n\nDisable the key in the Harbor console.\n' > "$output/retrieval/content/manual/@version=v2/keys.md"
+(
+  cd "$output/retrieval"
+  ln -s "$output/current/node_modules" node_modules
+  ./node_modules/.bin/docs build > receipt.json
+)

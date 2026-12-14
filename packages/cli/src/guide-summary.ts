@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs"
+import { guideTopicNames } from "./guide-topics.js"
 
 const { version } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -8,6 +9,8 @@ export function shortAgentGuide() {
   return (
     [
       `# Docs SDK agent guide (@docs-sdk-dev/cli ${version})`,
+      "",
+      `Choose one workflow with \`docs guide --topic <topic>\`: ${guideTopicNames}. Use \`docs guide --operation <id>\` for exact input, effects and CLI usage.`,
       "",
       "For manuals, use `npx skills@latest add LioRael/docs-sdk --skill product-docs`. Check installed types. Add titled Markdown to content/. Trace with `docs explain TARGET`.",
       "",
@@ -23,7 +26,7 @@ export function shortAgentGuide() {
       "",
       "Read installed docs with `docs context --package <name> --export <name> --from <dir>`. Compare via `--batch <json>` or `docs upgrade-guide <name> --before <dir> --after <dir>`.",
       "",
-      "Start `docs mcp --root <project>`. Add `--no-project-code` for data-only reads, `--advanced` for all operations or `--allow read,write` for writes. List operations with `docs guide --advanced`.",
+      "Start `docs mcp --root <project>`. Add `--no-project-code` for data-only reads, `--topic <topic>` for a focused tool set, `--advanced` for all operations or `--allow read,write` for writes. List operations with `docs guide --advanced`.",
       "",
     ]
       .join("\n")

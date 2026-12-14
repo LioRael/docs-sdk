@@ -85,11 +85,109 @@ Run the same task set against B (guides only), C (candidate) and D (previous Ski
 
 ```sh
 python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/repeat-1" \
-  --tasks copy-edit section-lookup reader-only migration next-render-only recover-extension site-access \
+  --tasks section-lookup-v1 section-lookup-v2 reader-only migration next-render-only recover-extension site-access \
   --arms B C D --legacy-skill "$previous/skills" --skill-mode auto --jobs 1
 python3 tests/agent-evals/costs.py "$run_dir"/repeat-*
 ```
 
-`--skill-mode auto` gives B, C and D identical prompts. `discover` (default) points C and D at the Skill directory. `explicit` asks both to open the matching file. Keep discovery results separate from forced reads. The two lightweight tasks grade the exact answer or edit without requiring a build.
+`--skill-mode auto` gives B, C and D identical prompts. `discover` (default) points C and D at the Skill directory. `explicit` asks both to open the matching file. Keep discovery results separate from forced reads. The two read-only tasks grade the exact edition, renewal instruction and anchored citation from a frozen publication without requiring an agent build.
 
 Read `costs.json` by task. Compare passes, timeouts and observed first builds before comparing median and range. `perSuccess` divides costs for all attempts, including failures, by the success count. It stays null for incomplete measurements or zero successes. Command totals count completed shell invocations. Inspect their traces to distinguish exploratory probes from retries.
+
+## Compare two installed Docs SDK experiences
+
+Use E for the installed baseline and F for the installed candidate. Prepare each runtime at its own commit (see above), keep the baseline Skill from the baseline checkout, and run both from this harness. Both arms use the same consumer task fixtures and grader, get the same prompt, and discover Skills normally. Neither gets an injected docs snapshot. The publication fixtures for Reader and Framework tasks are frozen to the baseline to isolate the differences. The old-version jobs deliberately keep their installed old runtime in both arms.
+
+```sh
+python3 tests/agent-evals/run.py --runtime "$baseline_runtime" \
+  --candidate-runtime "$candidate_runtime" --baseline-skill "$baseline_checkout/skills" \
+  --out "$run_dir/forward" --arms E F --skill-mode auto --jobs 1 \
+  --tasks section-lookup-v1 section-lookup-v2 editions reader-only react-render-only compose-extension recover-extension move-with-identity skill-publication
+python3 tests/agent-evals/run.py --runtime "$baseline_runtime" \
+  --candidate-runtime "$candidate_runtime" --baseline-skill "$baseline_checkout/skills" \
+  --out "$run_dir/reverse" --arms E F --skill-mode auto --jobs 1 --pair-order reverse \
+  --tasks section-lookup-v1 section-lookup-v2 editions reader-only react-render-only compose-extension recover-extension move-with-identity skill-publication
+python3 tests/agent-evals/costs.py "$run_dir/forward" "$run_dir/reverse"
+```
+
+Supply `--setup-only` with a fresh output path to verify both installations without running models. The real run uses the same Codex model, reasoning effort, Standard service tier and time budget for each arm; run both orders for cold/warm bias. Record the package archives, Skill digests, fixture hashes and task prompts. Read paired deltas only when both arms passed; a failure or absent usage cannot count as saved tokens. The arm-level cost per success still includes costs of observed failed attempts and stays unknown when any usage is unavailable.
+
+One-shot means an independent pass after exactly one completed turn, zero recorded failed/unfinished tools, zero exact repeated shell commands, and a successful recorded first build where required. This strict operational definition does not prove there were no exploratory calls or semantically equivalent retries. Review the saved trace for those; tool counts never include the independent grader. Recorded command/usage smoke tests are not evidence of performance in a model run.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/agent-evals -p 'test_journeys.py'
+```
+
+## Measure CLI evidence size separately from agent usage
+
+After building the official Site, run:
+
+```sh
+node --import tsx scripts/bench-agent-context.ts > /tmp/docs-sdk-context-evidence.json
+```
+
+This exercises the official retrieval questions plus the same component in Solid and Next.js. It pairs full and compact CLI responses with the same result limit, asserts identical excerpts and citations, and reports rank, output bytes and process wall time. It does not estimate model tokens or end-to-end task success. Keep it separate from the installed E/F model comparison.
+
+## Measure first-pass evidence over MCP
+
+Build the official site, then run the frozen question corpus against the focused local profile:
+
+```sh
+python3 tests/agent-evals/retrieval-mcp.py --root apps/web --rounds 3 > retrieval.json
+```
+
+Compare on separate, immutable built roots. Keep the query corpus fixed; report unique questions
+for correctness and repeated calls only for timing. Check the requested edition, answer evidence
+and citation expansion, not just the returned route. Warm-process round trips and response bytes
+measure local retrieval, not model tokens or end-to-end agent behavior.
+
+Use `--cases tests/agent-evals/retrieval-composition-journeys.json` for the separate bilingual
+shared Value and parameterized Include workload.
+
+## Next.js retrieval intent regression
+
+After building the official publication, check that requests to attach compiled docs to an existing Next.js App Router return the server integration, while requests for a fresh site still return the scaffold. This test uses the real local read-only MCP server without a model.
+
+```sh
+python3 tests/agent-evals/retrieval-mcp.py --root "$PWD/apps/web" \
+  --cases tests/agent-evals/retrieval-next-intent.json --rounds 3 --require-first-pass
+```
+
+To catch missing answer text (not just a matching page title), run the fixed
+retrieval journeys and the separately worded feature probes with
+`--require-top-three`. Both validate that returned citations can be reopened.
+
+```sh
+python3 tests/agent-evals/retrieval-mcp.py --root "$PWD/apps/web" --require-top-three
+python3 tests/agent-evals/retrieval-mcp.py --root "$PWD/apps/web" \
+  --cases tests/agent-evals/retrieval-feature-evidence.json --require-top-three
+```
+
+The paraphrase fixture adds independent wording in English and Chinese for
+shared Values, local Includes and pinned Reader releases. Compare it against
+the same frozen publication and CLI before interpreting any ranking change.
+
+```sh
+python3 tests/agent-evals/retrieval-mcp.py --root "$PWD/apps/web" \
+  --cases tests/agent-evals/retrieval-paraphrases.json --rounds 3 --require-top-three
+```
+
+The Reader intent fixture pairs normal setup questions with exact diagnostic
+codes and error descriptions in both locales. It checks the answer text as well
+as routing to make sure preferring guides does not bury troubleshooting.
+
+```sh
+python3 tests/agent-evals/retrieval-mcp.py --root "$PWD/apps/web" \
+  --cases tests/agent-evals/retrieval-reader-intent.json --rounds 3 --require-first-pass
+```
+
+For the Skill's Chinese Tabs recipe, build the official publication and run
+the exact MCP request copied from the Skill. The check compares it with a
+Chinese request without a locale and confirms an explicit English choice
+still wins. The bilingual authoring test compiles the recipe from the
+documentation fences without a model.
+
+```sh
+python3 tests/agent-evals/check-tabs-skill.py --root "$PWD/apps/web"
+node --import tsx --test tests/agent-skills-routing.test.ts tests/composition-docs.test.ts
+```

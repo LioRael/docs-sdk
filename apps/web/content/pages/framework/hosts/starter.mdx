@@ -1,0 +1,57 @@
+---
+dimensions: { locale: en }
+description: "Scaffold a fresh Docs SDK documentation site for Solid, React, or the Next.js App Router."
+---
+
+# Create a documentation starter project
+
+<ContextContent>
+<When framework="solid">
+
+### Solid starter [#solid-starter]
+
+Create a new Solid documentation site in an empty directory. Use this command to set up the project.
+
+```sh
+npm create docs-sdk@latest handbook -- --framework solid
+cd handbook
+npm install
+npm run dev
+```
+
+</When>
+<When framework="react" integration="react">
+
+### React starter [#react-starter]
+
+Create a fresh React documentation host in an empty directory.
+
+```sh
+npm create docs-sdk@latest handbook -- --framework react
+cd handbook
+npm install
+npm run typecheck
+npm run build
+npm run start
+```
+
+</When>
+<When framework="react" integration="next">
+
+### Next.js starter [#next-starter]
+
+Scaffold a new Next.js documentation project for the App Router. Run this npm command in an empty directory.
+
+```sh
+npm create docs-sdk@latest handbook -- --framework next
+cd handbook
+npm install
+npm run typecheck
+npm run build
+npm run start
+```
+
+</When>
+</ContextContent>
+
+Already have an app? [Connect the host adapter](/framework/hosts/#existing-host) instead.

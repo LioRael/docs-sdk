@@ -21,6 +21,8 @@ import {
   type Host,
 } from "./operations.js"
 import { digest } from "@docs-sdk-dev/node/internal/artifacts"
+import { contextOperations } from "./operations-context.js"
+import { getGuideTopic } from "./guide-topics.js"
 import { openRemoteSite, type RemoteSiteOptions } from "./remote-site.js"
 
 /**
@@ -51,7 +53,7 @@ export function createMcpServer(
   return { handle: (message: Message) => server.handle(message), tools }
 }
 
-function projectMcpServer(options: McpOptions, registry: typeof operations) {
+function projectMcpServer(options: McpOptions, registry: typeof operations, topic?: string) {
   const reads = options.allow.includes("read")
   const writes = options.allow.includes("write")
   const enabled = options.advanced
@@ -73,12 +75,16 @@ function projectMcpServer(options: McpOptions, registry: typeof operations) {
       instructions: () =>
         [
           available.some((operation) => operation.id === "docs.context") &&
-            "Use docs_context for applicable published knowledge and cited sources.",
+            (topic === "agent"
+              ? "Read known pages in Markdown directly. Use docs_context only when you need discovery in a particular edition or a cited excerpt. Give the known context. If the excerpt answers the question, stop; if you need its complete section or heading, pass its citation unchanged to docs_read."
+              : 'Use docs_context to find and read applicable published excerpts in one call. Pass the known context and use view="compact" for smaller cited results.'),
           available.some((operation) => operation.id === "contracts.check") &&
             "Use contracts_check with changed=true to check local edits.",
           "Edit ordinary Markdown with your native file tools.",
-          options.advanced &&
-            "Advanced operations are enabled. Inspect each tool's inputs and effects before use.",
+          topic
+            ? `Selected operation topic: ${topic}. Only granted operations are available.`
+            : options.advanced &&
+              "Advanced operations are enabled. Inspect each tool's inputs and effects before use.",
         ]
           .filter(Boolean)
           .join(" "),
@@ -219,9 +225,9 @@ function remoteMcpServer(options: RemoteMcpOptions) {
         [
           `Read-only documentation published at ${site.url}.`,
           tools.some((operation) => operation.id === "docs.search") &&
-            "Use docs_search to find sections, then docs_read for a document, section or heading.",
+            "Use docs_search for ranked discovery or docs_read when you know the document, section or heading.",
           tools.some((operation) => operation.id === "docs.context") &&
-            "Use docs_context for applicable knowledge with cited sources.",
+            'If plain Markdown is insufficient, use docs_context for a cited excerpt in the known context. Use view="compact" for a smaller result and stop when the excerpt answers the question.',
           tools.some((operation) => operation.id === "semantic.trace") &&
             "Use semantic_entity and semantic_trace for facts and their sources.",
           "Every result is verified against the site's published inventory; inventoryRevision identifies it.",
@@ -332,6 +338,64 @@ export async function serveMcp(options: McpOptions) {
     options.allowProjectCode !== false,
   )
   const { server } = projectMcpServer(options, registry)
+  await serveStdio(server)
+}
+
+/** The agent topic exposes two unambiguous read paths, not a second operation API. */
+function focusedAgentOperation(operation: (typeof operations)[number]) {
+  const properties = operation.input.properties!
+  if (operation.id === "docs.context")
+    return {
+      ...operation,
+      summary:
+        "Find a cited excerpt. Pass the requested locale and framework in context; read known Markdown directly.",
+      reads: ["output"] as const,
+      input: {
+        type: "object",
+        required: ["query"],
+        additionalProperties: false,
+        properties: {
+          query: properties.query!,
+          context: {
+            ...properties.context!,
+            description:
+              'Use the publication’s locale key; for Chinese Docs SDK guides pass {"locale":"zh-CN"}, even when the search terms are English.',
+          },
+          limit: {
+            ...properties.limit!,
+            description: "Default 1. Widen to 3 once if the hit is off.",
+          },
+        },
+      } satisfies JsonSchema,
+      run: (
+        input: { query: string; context?: Record<string, string>; limit?: number },
+        host: Host,
+      ) =>
+        contextOperations[0].run(
+          { ...input, view: "compact", limit: input.limit ?? 1, suggestLocale: true },
+          host,
+        ),
+    }
+  if (operation.id === "docs.read")
+    return {
+      ...operation,
+      summary: "Expand an incomplete excerpt using its citation. Do not change the citation.",
+      input: {
+        type: "object",
+        required: ["citation"],
+        additionalProperties: false,
+        properties: { citation: properties.citation! },
+      } satisfies JsonSchema,
+    }
+  return operation
+}
+
+/** Serve a focused, built-in operation set with the same permission gate as the full registry. */
+export async function serveTopicMcp(options: McpOptions, topic: string) {
+  const ids = new Set<string>(getGuideTopic(topic).operations)
+  const selected = operations.filter(({ id }) => ids.has(id))
+  const registry = topic === "agent" ? selected.map(focusedAgentOperation) : selected
+  const { server } = projectMcpServer({ ...options, advanced: true }, registry, topic)
   await serveStdio(server)
 }
 

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "next-client-import",
+    "group": "preview",
+    "question": "Where do I import SegmentedControl for a client-side Next.js page?",
+    "context": {
+      "locale": "en",
+      "framework": "react",
+      "integration": "next"
+    },
+    "route": "/framework/components/disclosure/segmented-control/",
+    "contains": [
+      "@docs-sdk-dev/react/content/client",
+      "\"use client\""
+    ]
+  },
+  {
+    "id": "mdx-input",
+    "group": "include",
+    "question": "How can two pages show the same reusable MDX snippet with different labels?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/composition/",
+    "contains": [
+      "<Include src=",
+      "label"
+    ]
+  },
+  {
+    "id": "prose-value",
+    "group": "value",
+    "question": "Display a value from content/value.json inside a paragraph",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/site/authoring/",
+    "contains": [
+      "value.json",
+      "{{version}}"
+    ]
+  },
+  {
+    "id": "digest-reader",
+    "group": "reader",
+    "question": "How do I pin the Reader to a known SHA-256 inventory digest?",
+    "context": {
+      "locale": "en"
+    },
+    "route": "/sdk/reader-storage/",
+    "contains": [
+      "openDocs",
+      "inventoryRevision"
+    ]
+  }
+]

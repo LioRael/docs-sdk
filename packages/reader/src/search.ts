@@ -239,12 +239,37 @@ export interface SearchQueryOptions {
   locale?: string
   limit?: number
   offset?: number
+  /** Prefer an exact config/document filename in titles and visible previews. */
+  preferFileReferences?: boolean
+  /** Distinguish direct how-to questions from diagnostic lookups. */
+  preferQueryIntent?: boolean
   acceptDocument?: (variant: string) => boolean
 }
 
 /** Words this long also match indexed words that start with them ("install" finds "installation"), at reduced weight. */
 const prefixLength = 4
 const prefixWeight = 0.5
+
+// Keep config/content paths intact for intent such as content/value.json. Ordinary prose,
+// package names and JS product names (Next.js) continue through the existing word ranking.
+function fileReferences(text: string) {
+  const matches = text.match(
+    /(?<![\p{L}\p{N}_.@/-])(?:[\p{L}\p{N}_@.-]+\/)*[\p{L}\p{N}_@-][\p{L}\p{N}_@.-]*\.(?:jsonc?|ya?ml|toml|mdx?)(?![\p{L}\p{N}_@/-]|\.[\p{L}\p{N}_@-])/giu,
+  )
+  return matches
+    ? [...new Set(matches.map((match) => match.toLowerCase().replace(/^\.\//, "")))]
+    : []
+}
+
+const diagnosticHeading = /^DOCS_[A-Z0-9_]+$/
+
+function retrievalIntent(text: string) {
+  const codes = new Set(text.toUpperCase().match(/\bDOCS_[A-Z0-9_]+\b/g))
+  const asksHow = /\bhow\s+(?:(?:do|can|should)\s+(?:i|we|you)|to)\b|如何|怎么|怎样/iu
+  const hasFault =
+    /\b(?:errors?|fail(?:s|ed|ing|ure)?|invalid|mismatch(?:ed)?|reject(?:ed|s|ion)?|troubleshoot(?:ing)?|fix|recover(?:y)?|missing|broken|cannot|can't)\b|报错|错误|失败|不匹配|无效|拒绝|排查|修复|出错|无法|不能|缺失|不是有效|怎么修|如何修/iu
+  return { codes, howTo: !codes.size && asksHow.test(text) && !hasFault.test(text) }
+}
 
 /** The subheading sharing the most weight with the expanded query terms; the first wins ties, and none if nothing is shared. */
 function closest(
@@ -343,17 +368,44 @@ export function createSearch(index: SearchIndex) {
           for (const [position, score] of best)
             scores.set(position, (scores.get(position) ?? 0) + score)
       }
+      const files = options.preferFileReferences ? fileReferences(text) : []
+      const intent = options.preferQueryIntent ? retrievalIntent(text) : undefined
       const accepts = searchEntryFilter(options)
-      const scored: { entry: SearchEntry; score: number }[] = []
+      const scored: { entry: SearchEntry; score: number; exactDiagnostic: boolean }[] = []
       for (const position of [...scores.keys()].sort((left, right) => left - right)) {
         const entry = entries[position]!
         if (!accepts(entry)) continue
-        const score = scores.get(position)!
-        if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)) })
+        let score = scores.get(position)!
+        if (files.length) {
+          const preview = `${entry.title} ${entry.heading ?? ""} ${entry.snippet}`.toLowerCase()
+          // Most candidates share the words but not the literal path. Avoid parsing those previews.
+          const observed = files.some((file) => preview.includes(file))
+            ? fileReferences(preview)
+            : []
+          // One bounded bonus, even when a query repeats the same path or a hit names multiple files.
+          if (
+            files.some((file) =>
+              observed.some((target) => target === file || target.endsWith(`/${file}`)),
+            )
+          )
+            score += 4
+        }
+        const heading = entry.heading
+        const diagnostic = !!(intent && heading && diagnosticHeading.test(heading))
+        // A diagnostic remains available even when a direct how-to favors procedure text.
+        if (diagnostic && intent?.howTo) score *= 0.45
+        if (score > 0)
+          scored.push({
+            entry,
+            score: Number(score.toFixed(4)),
+            exactDiagnostic: !!(diagnostic && heading && intent?.codes.has(heading)),
+          })
       }
       scored.sort(
         (left, right) =>
-          right.score - left.score || (left.entry.section < right.entry.section ? -1 : 1),
+          Number(right.exactDiagnostic) - Number(left.exactDiagnostic) ||
+          right.score - left.score ||
+          (left.entry.section < right.entry.section ? -1 : 1),
       )
       // Only the returned results need their subheading chosen and their fields copied.
       const offset = options.offset ?? 0
