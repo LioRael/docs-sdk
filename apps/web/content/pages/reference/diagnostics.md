@@ -305,6 +305,7 @@ Run `docs error DOCS_VALUE_CYCLE` for the recovery text bundled with your CLI re
 | Code                       | Cause and recovery                                                                                                                                        |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DOCS_NATIVE_PAGE_CLIENT`  | An interactive native page imports Node-only code or a source outside its client graph. Move the import behind a server boundary or make the view static. |
+| `DOCS_NATIVE_PAGE_CONTENT` | A native page projected content that is not a semantic block, block array or content group. Return one of those shapes from the projection.               |
 | `DOCS_NATIVE_PAGE_INVALID` | The native page is missing a supported project-relative TypeScript module or has invalid config. Check its declared module and owning renderer.           |
 | `DOCS_NATIVE_VIEW_CONTENT` | The native renderer omits or repeats the published semantic body or changes its heading order. Render that body once and preserve its visible anchors.    |
 | `DOCS_NATIVE_VIEW_STALE`   | The rendered source differs from the prepared Web publication. Regenerate the publication from the current native source before rendering.                |

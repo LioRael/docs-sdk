@@ -1,4 +1,4 @@
-export function navigationHoverEnabled(root: HTMLElement) {
+function navigationHoverEnabled(root: HTMLElement) {
   return (
     !root.hasAttribute("data-docs-ui-motion-off") &&
     root.matches(

@@ -4,6 +4,7 @@ import { DocsError, type Template } from "./model.js"
 import { markdownText } from "./skill-docs.js"
 import { defineSource } from "./source.js"
 import { inlineCode, type PageInput, type TemplateDefinition } from "./template.js"
+import { isRecord } from "./is-record.js"
 
 /** One documented setting: a configuration field or an environment variable. */
 export interface ReferenceField {
@@ -52,8 +53,6 @@ export interface ReferenceDocsOptions {
 
 const templateSource = "@docs-sdk-dev/core/presets"
 const scopePattern = /^[a-z0-9]+(?:[.-][a-z0-9]+)*(?:\/[a-z0-9]+(?:[.-][a-z0-9]+)*)*$/
-const object = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value)
 const cell = (value: string) => markdownText(value).replace(/\|/g, "\\|")
 const code = (value: string) => inlineCode(value.replace(/\s+/g, " ")).replace(/\|/g, "\\|")
 const fail = (message: string, source: string, field?: string): never => {
@@ -74,13 +73,13 @@ function checkEnvironmentSource(path: string) {
 function schemaType(schema: Record<string, unknown>): string | undefined {
   const type = schema.type
   if (typeof type === "string")
-    return type === "array" && object(schema.items) && typeof schema.items.type === "string"
+    return type === "array" && isRecord(schema.items) && typeof schema.items.type === "string"
       ? schema.items.type + "[]"
       : type
   if (Array.isArray(type) && type.every((item) => typeof item === "string")) return type.join(" | ")
   const variants = (schema.anyOf ?? schema.oneOf) as unknown
   if (Array.isArray(variants)) {
-    const types = variants.flatMap((item) => (object(item) ? (schemaType(item) ?? []) : []))
+    const types = variants.flatMap((item) => (isRecord(item) ? (schemaType(item) ?? []) : []))
     return types.length === variants.length ? [...new Set(types)].join(" | ") : undefined
   }
 }
@@ -101,15 +100,15 @@ const limits = [
 
 /** Flatten JSON Schema properties into dotted fields. Local references resolve once per path, so cycles stop. */
 export function schemaFields(root: unknown, source: string): ReferenceField[] {
-  if (!object(root) || !object(root.properties))
+  if (!isRecord(root) || !isRecord(root.properties))
     fail("Expected a JSON Schema with a properties object.", source, "properties")
   const resolveRef = (schema: Record<string, unknown>, seen: ReadonlySet<string>) => {
     const ref = schema.$ref
     if (typeof ref !== "string" || !ref.startsWith("#/") || seen.has(ref)) return { schema, seen }
     let target: unknown = root
     for (const part of ref.slice(2).split("/"))
-      target = object(target) ? target[part.replace(/~1/g, "/").replace(/~0/g, "~")] : undefined
-    return object(target)
+      target = isRecord(target) ? target[part.replace(/~1/g, "/").replace(/~0/g, "~")] : undefined
+    return isRecord(target)
       ? { schema: { ...target, ...schema, $ref: undefined }, seen: new Set([...seen, ref]) }
       : { schema, seen }
   }
@@ -122,7 +121,7 @@ export function schemaFields(root: unknown, source: string): ReferenceField[] {
   ) => {
     const requiredNames = Array.isArray(required) ? required : []
     for (const [key, value] of Object.entries(properties)) {
-      if (!object(value)) continue
+      if (!isRecord(value)) continue
       const name = prefix + key
       const resolved = resolveRef(value, seen)
       const schema = resolved.schema
@@ -145,7 +144,7 @@ export function schemaFields(root: unknown, source: string): ReferenceField[] {
         ...(constraints.length && { constraints }),
         ...(schema.deprecated === true && { deprecated: true }),
       })
-      if (object(schema.properties))
+      if (isRecord(schema.properties))
         visit(schema.properties, schema.required, name + ".", resolved.seen)
     }
   }

@@ -87,6 +87,7 @@ import {
   validateMetadataDisplay,
   validateMetadataInput,
 } from "./metadata-authoring.js"
+import { isRecord } from "./is-record.js"
 
 function availabilityRequirements(input: unknown, source: string): Context {
   if (
@@ -361,7 +362,7 @@ export function resolveTemplateDefinition<Data>(
       field: "motion",
     })
   if (info.presentation !== undefined) {
-    const problem = !object(info.presentation)
+    const problem = !isRecord(info.presentation)
       ? "presentation must be an object with items."
       : Object.keys(info.presentation).some((key) => key !== "items")
         ? "A template presentation only sets items."
@@ -449,8 +450,6 @@ export function extendTemplate<Data>(
 
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
 const dimensionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
-const object = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
 
 function invalid(message: string, source: string, field?: string): never {
   throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", message, { source, field })
@@ -458,7 +457,7 @@ function invalid(message: string, source: string, field?: string): never {
 
 function validateTemplateContract(contract: unknown, source: string) {
   if (contract === undefined) return
-  if (!object(contract)) invalid("Expected a template contract object.", source, "contract")
+  if (!isRecord(contract)) invalid("Expected a template contract object.", source, "contract")
   if (
     contract.entityType !== undefined &&
     (typeof contract.entityType !== "string" || !contract.entityType.trim())
@@ -479,13 +478,13 @@ function validateTemplateContract(contract: unknown, source: string) {
 }
 
 function checkContent(value: unknown) {
-  if (object(value)) accessRules(value.access)
-  if (object(value) && ("include" in value || "reference" in value)) {
+  if (isRecord(value)) accessRules(value.access)
+  if (isRecord(value) && ("include" in value || "reference" in value)) {
     if (value.source !== undefined && typeof value.source !== "string") return false
     const kind = "include" in value ? "include" : "reference"
     const target = value[kind]
     if (
-      !object(target) ||
+      !isRecord(target) ||
       Object.keys(value).some((key) => key !== kind && key !== "source" && key !== "access")
     )
       return false
@@ -517,7 +516,7 @@ function checkContent(value: unknown) {
     )
   }
   return (
-    object(value) &&
+    isRecord(value) &&
     (isContentTree(value) ||
       (typeof value.file === "string" &&
         value.file.length > 0 &&
@@ -574,15 +573,15 @@ export function validateConfig(
   value: unknown,
   source: string,
 ): TemplateConfig {
-  if (!object(value) || Object.keys(value).some((key) => key !== "order" && key !== "sections"))
+  if (!isRecord(value) || Object.keys(value).some((key) => key !== "order" && key !== "sections"))
     invalid("Expected a template configuration with order and/or sections.", source)
   if (value.order !== undefined) resolveOrder(ids, value.order, source)
   if (value.sections !== undefined) {
-    if (!object(value.sections))
+    if (!isRecord(value.sections))
       invalid("Expected an object of section overrides.", source, "sections")
     const valid = new Set(ids)
     for (const [id, patch] of Object.entries(value.sections)) {
-      if (!object(patch)) invalid("Expected a section override.", source, `sections.${id}`)
+      if (!isRecord(patch)) invalid("Expected a section override.", source, `sections.${id}`)
       const position = patch.position
       if (position === undefined && !valid.has(id))
         throw new DocsError("DOCS_SECTION_UNKNOWN", `Unknown section ${id}.`, {
@@ -591,7 +590,7 @@ export function validateConfig(
         })
       if (position !== undefined) {
         const field = `sections.${id}.position`
-        if (valid.has(id) || !identifier.test(id) || !object(position))
+        if (valid.has(id) || !identifier.test(id) || !isRecord(position))
           invalid("Only a new section may declare its position.", source, field)
         const fields = Object.keys(position)
         const anchor = position.before ?? position.after
@@ -754,7 +753,7 @@ function array(contents: Contents | null | undefined): readonly Content[] {
 function checkWidget(widget: Widget, markdown: string, source: string, section?: string) {
   const location = { source, section }
   if (
-    !object(widget) ||
+    !isRecord(widget) ||
     typeof widget.name !== "string" ||
     !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(widget.name)
   )
@@ -763,7 +762,11 @@ function checkWidget(widget: Widget, markdown: string, source: string, section?:
       "A widget name is lowercase words joined by hyphens, such as api-request.",
       location,
     )
-  if (!object(widget.props) || typeof widget.description !== "string" || !widget.description.trim())
+  if (
+    !isRecord(widget.props) ||
+    typeof widget.description !== "string" ||
+    !widget.description.trim()
+  )
     throw new DocsError(
       "DOCS_TEMPLATE_INVALID_CONFIG",
       `The ${widget.name} widget needs props and a description.`,

@@ -4,6 +4,7 @@ import { defineCollection, defineTemplate } from "./authoring.js"
 import { DocsError } from "./model.js"
 import { inlineCode } from "./template.js"
 import type { SourceInstance } from "./source.js"
+import { isRecord } from "./is-record.js"
 
 export interface StorybookEntry {
   id: string
@@ -16,13 +17,9 @@ export interface StorybookEntry {
   exportName?: string
 }
 
-function object(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
 function storybookEntry(value: unknown): value is StorybookEntry {
   return (
-    object(value) &&
+    isRecord(value) &&
     (value.type === "story" || value.type === "docs") &&
     typeof value.id === "string" &&
     /^[a-z0-9]+(?:-+[a-z0-9]+)*$/.test(value.id) &&
@@ -46,7 +43,7 @@ function entries(text: string, source: string): StorybookEntry[] {
   } catch {
     throw new DocsError("DOCS_STORYBOOK_INDEX", "Invalid Storybook index JSON.", { source })
   }
-  if (!object(index) || (index.v !== 4 && index.v !== 5) || !object(index.entries))
+  if (!isRecord(index) || (index.v !== 4 && index.v !== 5) || !isRecord(index.entries))
     throw new DocsError(
       "DOCS_STORYBOOK_INDEX",
       "Expected a Storybook v4 or v5 index with entries.",

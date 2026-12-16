@@ -135,3 +135,26 @@ test("each CLI link points to the corresponding heading in both official edition
     entries.map((entry) => "https://docs-sdk.dev" + entry.path),
   )
 })
+
+test("every diagnostic code the packages raise has an entry in the official reference", async () => {
+  const documented = new Set(
+    readErrorTable(
+      await readFile("apps/web/content/pages/reference/diagnostics.md", "utf8"),
+      "diagnostics.md",
+    ).flatMap((group) => group.errors.map((entry) => entry.code)),
+  )
+  const sources = execFileSync(
+    "git",
+    ["ls-files", "--", ":(glob)packages/*/src/**", ":(glob)packages/*/assets/**"],
+    { encoding: "utf8" },
+  )
+    .split("\n")
+    .filter((path) => /\.[cm]?tsx?$/.test(path) && !path.endsWith(".d.ts"))
+  const raised = new Set<string>()
+  for (const path of sources)
+    for (const [, code] of (await readFile(path, "utf8")).matchAll(/["'`](DOCS_[A-Z0-9_]+)["'`]/g))
+      // Environment variables share the prefix; a trailing underscore marks a code prefix.
+      if (!code!.startsWith("DOCS_SDK_") && !code!.endsWith("_")) raised.add(code!)
+  assert.ok(raised.size > 200)
+  assert.deepEqual([...raised].filter((code) => !documented.has(code)).sort(), [])
+})

@@ -109,7 +109,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)")
 
 export type PreviewEffect = "fade" | "blur"
 
-export function canSnapshotPreview() {
+function canSnapshotPreview() {
   return (
     !reducedMotion.matches &&
     typeof document.startViewTransition === "function" &&

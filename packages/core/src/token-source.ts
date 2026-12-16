@@ -4,6 +4,7 @@ import { defineCollection, defineTemplate } from "./authoring.js"
 import { DocsError } from "./model.js"
 import { inlineCode } from "./template.js"
 import type { SourceInstance } from "./source.js"
+import { isRecord } from "./is-record.js"
 
 interface Token {
   source: string
@@ -24,13 +25,9 @@ export interface TokenFact {
   resolved: unknown
 }
 
-function object(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
 function tokenFact(value: unknown): value is TokenFact {
   return (
-    object(value) &&
+    isRecord(value) &&
     typeof value.path === "string" &&
     typeof value.group === "string" &&
     typeof value.type === "string" &&
@@ -95,7 +92,7 @@ function addTokens(
 
   function walk(value: unknown, segments: readonly string[], inheritedType?: string) {
     const path = segments.join(".")
-    if (!object(value)) fail(path, "Expected a token or group object.")
+    if (!isRecord(value)) fail(path, "Expected a token or group object.")
     const type = optionalText(value.$type, path, "$type")
     const ref = Object.hasOwn(value, "$ref") ? pointer(value.$ref, path, source) : undefined
     const direct = Object.hasOwn(value, "$value")
@@ -231,7 +228,7 @@ export function readTokenFiles(files: readonly { text: string; source: string }[
     const reference = (value: unknown) => {
       const name = alias(value)
       if (name !== undefined) return { name, keys: [] }
-      if (!object(value) || !Object.hasOwn(value, "$ref")) return
+      if (!isRecord(value) || !Object.hasOwn(value, "$ref")) return
       if (Object.keys(value).length !== 1) fail(path, "A reference value must contain only $ref.")
       const parts = pointer(value.$ref, path, token.source)
       const marker = parts.indexOf("$value")
@@ -256,13 +253,13 @@ export function readTokenFiles(files: readonly { text: string; source: string }[
         for (const key of ref.keys) {
           if (Array.isArray(result) && /^(0|[1-9][0-9]*)$/.test(key) && Object.hasOwn(result, key))
             result = result[Number(key)]
-          else if (object(result) && Object.hasOwn(result, key)) result = result[key]
+          else if (isRecord(result) && Object.hasOwn(result, key)) result = result[key]
           else fail(path, "Unknown JSON Pointer member " + key + ".")
         }
         return result
       }
       if (Array.isArray(value)) return value.map(resolveValue)
-      if (!object(value)) return value
+      if (!isRecord(value)) return value
       return Object.fromEntries(
         Object.entries(value).map(([key, item]) => [key, resolveValue(item)]),
       )
