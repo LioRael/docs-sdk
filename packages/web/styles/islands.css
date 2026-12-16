@@ -4358,8 +4358,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   /* docs:end-repository */
 
   :scope {
-    :is(.sidebar, .outline, .docs-composition) a[aria-current],
-    .article-body a:not([class]) {
+    :is(.sidebar, .outline, .docs-composition) a[aria-current] {
       color: var(--accent);
     }
     :focus-visible {
