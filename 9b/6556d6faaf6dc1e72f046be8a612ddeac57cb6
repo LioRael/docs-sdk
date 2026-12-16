@@ -1,0 +1,141 @@
+packages/typescript/src/module-reference.ts
+  s_3880d444530985::t_50d711e501903c 412-416
+packages/next/src/dev-refresh.ts
+  s_3880d444530985::t_50d711e501903c 34
+  s_3880d444530985::t_5892e8e3cddd58 33
+packages/site/src/style-graph.ts
+  s_3880d444530985::t_850a2b30d99234 46
+packages/cli/src/mcp.ts
+  s_3880d444530985::t_4192eff9b17a83 166
+  s_3880d444530985::t_d719e8d3242a26 164-165,167
+packages/reader/src/context-store.ts
+  s_3880d444530985::t_2a397ab3c2144b 429-430
+  s_3880d444530985::t_6a2d066578d467 449,515
+packages/cli/src/operations-retrieval.ts
+  s_3880d444530985::t_86489cc3f62cff 459,463
+packages/site/assets/virtual.d.ts
+  s_3880d444530985::t_ec7be3f7729891 84
+packages/react/src/content.ts
+  s_3880d444530985::t_5892e8e3cddd58 391,491
+packages/web/src/resource-preview.ts
+  s_3880d444530985::t_c01e0f4187fe92 112
+  s_3880d444530985::t_be8edf23e1ad6b 114
+packages/cli/src/templates.ts
+  s_3880d444530985::t_7a2db9d588c3fb 358
+packages/site/assets/scoped-context.ts
+  s_3880d444530985::t_7a2db9d588c3fb 18
+packages/reader/src/collection-view.ts
+  s_3880d444530985::t_6a2d066578d467 212
+packages/site/src/build-profile.ts
+  s_3880d444530985::t_7a2db9d588c3fb 101
+packages/cli/src/derivation-migration.ts
+  s_3880d444530985::t_7a2db9d588c3fb 15
+packages/cli/src/operations-publication-reader.ts
+  s_3880d444530985::t_86489cc3f62cff 163
+packages/site/assets/package-manager.ts
+  s_3880d444530985::t_ec7be3f7729891 57-59,67
+packages/site/assets/search-morph.ts
+  s_3880d444530985::t_ec7be3f7729891 65,67
+packages/cli/src/lenso-migration.ts
+  s_3880d444530985::t_86489cc3f62cff 89-90
+packages/reader/src/document-reader.ts
+  s_3880d444530985::t_6a2d066578d467 614,617
+packages/reader/src/ask.ts
+  s_3880d444530985::t_6a2d066578d467 76
+packages/reader/src/evidence.ts
+  s_3880d444530985::t_6a2d066578d467 187
+packages/reader/src/content-schema.ts
+  s_3880d444530985::t_6a2d066578d467 472
+packages/site/assets/workbench.tsx
+  s_3880d444530985::t_ec7be3f7729891 54,59-66,71,82-85
+packages/web/src/api-request.ts
+  s_3880d444530985::t_be8edf23e1ad6b 129-131
+  s_3880d444530985::t_c01e0f4187fe92 132
+packages/site/src/dev-inspector.ts
+  s_3880d444530985::t_95cee26b5afa87 140-141,146-147,169,176
+  s_3880d444530985::t_850a2b30d99234 323-324,327-328
+packages/site/src/dev-builder.ts
+  s_3880d444530985::t_7a2db9d588c3fb 74
+packages/next/src/build-profile.ts
+  s_3880d444530985::t_5892e8e3cddd58 136
+packages/site/src/web.ts
+  s_3880d444530985::t_850a2b30d99234 468
+packages/typescript/src/upgrade.ts
+  s_3880d444530985::t_5892e8e3cddd58 50
+packages/web/src/content-anchors.ts
+  s_3880d444530985::t_c01e0f4187fe92 62-67,77
+packages/web/src/islands.ts
+  s_3880d444530985::t_f07da674986c4c 416-418
+  s_3880d444530985::t_c01e0f4187fe92 414-415,419
+packages/site/src/server-renderer.ts
+  s_3880d444530985::t_850a2b30d99234 243,245
+packages/reader/src/artifacts.ts
+  s_3880d444530985::t_6a2d066578d467 50
+packages/site/src/adapter.ts
+  s_3880d444530985::t_ec7be3f7729891 560-562,567,572-574
+  s_3880d444530985::t_7a2db9d588c3fb 500
+  s_3880d444530985::t_850a2b30d99234 481,483,544,675,677
+packages/site/src/site-server.ts
+  s_3880d444530985::t_7a2db9d588c3fb 32
+packages/next/src/publication.ts
+  s_3880d444530985::t_5892e8e3cddd58 29
+packages/site/src/site-access.ts
+  s_3880d444530985::t_850a2b30d99234 77,79
+packages/cli/src/framework-migration.ts
+  s_3880d444530985::t_86489cc3f62cff 382
+  s_3880d444530985::t_d719e8d3242a26 408-410,498
+packages/solid/src/twoslash.ts
+  s_3880d444530985::t_5892e8e3cddd58 21
+  s_3880d444530985::t_31653f377fd5c3 23
+packages/react/src/reference.ts
+  s_3880d444530985::t_5892e8e3cddd58 11-12
+packages/cli/src/git-baseline.ts
+  s_3880d444530985::t_7a2db9d588c3fb 51
+packages/cli/src/verify-example.ts
+  s_3880d444530985::t_6a0cd6924f33e3 13
+  s_3880d444530985::t_2dc626ca832472 413
+  s_3880d444530985::t_d719e8d3242a26 148
+  s_3880d444530985::t_7a2db9d588c3fb 364
+  s_3880d444530985::t_86489cc3f62cff 12,14,55,65-66,146-147,296-299,356-358,406
+packages/site/assets/browser-persistence.ts
+  s_3880d444530985::t_ec7be3f7729891 9
+packages/site/src/workbench-http.ts
+  s_3880d444530985::t_850a2b30d99234 256,258
+packages/site/assets/context-bridge.ts
+  s_3880d444530985::t_ec7be3f7729891 17
+packages/reader/src/reader.ts
+  s_3880d444530985::t_6a2d066578d467 459
+packages/typescript/src/components.ts
+  s_3880d444530985::t_5892e8e3cddd58 273-274,301
+packages/reader/src/node.ts
+  s_3880d444530985::t_2a397ab3c2144b 30
+  s_3880d444530985::t_6a2d066578d467 24
+packages/cli/src/dependency.ts
+  s_3880d444530985::t_86489cc3f62cff 61-64
+packages/web/src/theme-labels.ts
+  s_3880d444530985::t_c01e0f4187fe92 108-109
+packages/site/assets/island-plan.ts
+  s_3880d444530985::t_7a2db9d588c3fb 52-53
+packages/cli/src/dependency-adapter.ts
+  s_3880d444530985::t_7a2db9d588c3fb 38-39
+packages/reader/src/semantic.ts
+  s_3880d444530985::t_6a2d066578d467 239
+scripts/unsafe-types.json
+  s_3880d444530985::t_c5a06d32fff941 21,26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b6556d6faaf6dc1e72f046be8a612ddeac57cb6",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
