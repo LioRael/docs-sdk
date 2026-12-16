@@ -7,6 +7,7 @@
     "@docs-sdk-dev/reader": "0.12.0",
     "@docs-sdk-dev/core": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
+    "@solidjs/vite-plugin": "3.0.1",
     "@solidjs/web": "2.0.5",
     "solid-js": "2.0.5",
     "@ui-sdk/solid": "0.1.0-beta.24"

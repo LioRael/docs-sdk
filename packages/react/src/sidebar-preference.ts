@@ -38,7 +38,7 @@ type PreferenceSelect = typeof import("./sidebar-preference-select.js").SidebarP
  * A reading preference in the sidebar controls area or the mobile menu. The server renders the current value in a
  * trigger, and the selector loads when a reader points at, focuses or presses it.
  */
-export function SidebarPreference({
+function SidebarPreference({
   name,
   contextKey,
   label,

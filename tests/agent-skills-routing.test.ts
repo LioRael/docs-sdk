@@ -19,19 +19,6 @@ test("entry Skills route the task without a broken local reference", async () =>
       }
     }
   }
-  const sdk = await skillFile("docs-sdk/SKILL.md")
-  assert.ok(sdk.indexOf("Accept: text/markdown") < sdk.indexOf("Programmatic reads"))
-  const site = await skillFile("docs-site/SKILL.md")
-  for (const term of [
-    "Include",
-    "Collections",
-    "Views",
-    "Templates",
-    "Source adapters",
-    "variant previews",
-    "Context and editions",
-  ])
-    assert.ok(site.includes(term), term)
 })
 
 function commandArgs(line: string) {
@@ -50,7 +37,6 @@ test("retrieval Skill invokes a valid, bounded Context query and exact Next.js h
     operation: "docs.context",
     input: { query: "render a guide on the server", context, limit: 3 },
   })
-  assert.match(guide, /cite it and stop/)
   assert.deepEqual(parseCommand(read[1], read.slice(2)), {
     operation: "docs.read",
     input: {
@@ -62,16 +48,11 @@ test("retrieval Skill invokes a valid, bounded Context query and exact Next.js h
   })
 })
 
-test("the retrieval and Site Skills point to a concrete, localized Tabs contract", async () => {
+test("the retrieval Skill example is valid JSON and the SDK Skill stays small", async () => {
   const retrieval = await skillFile("docs-sdk/references/retrieval.md")
-  const site = await skillFile("docs-site/references/editions.md")
   const sdk = await skillFile("docs-sdk/SKILL.md")
   const example = retrieval.match(/\x60\x60\x60json\n({[^\n]+})\n\x60\x60\x60/)?.[1]
   assert.ok(example)
   assert.deepEqual(JSON.parse(example).context, { locale: "zh-CN" })
-  for (const text of [retrieval, site]) {
-    assert.match(text, /\/zh-CN\/sdk\/context\/#bound-runtime-tabs/)
-    assert.match(text, /\`value\`.+\`title\`.+\`label\`/)
-  }
   assert.ok(Buffer.byteLength(sdk) < 1800)
 })

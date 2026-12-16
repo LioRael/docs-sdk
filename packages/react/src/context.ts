@@ -219,14 +219,6 @@ export function useVariantSelection(
   }
 }
 
-export function useVariantContext(
-  variants: readonly { context: Context }[],
-  initial?: Context,
-  scope?: ContentScope,
-) {
-  return useVariantSelection(variants, initial, scope).context
-}
-
 export function useBoundContext(
   name: string | undefined,
   scope?: ContentScope,

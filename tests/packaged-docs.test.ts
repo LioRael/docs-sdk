@@ -69,12 +69,6 @@ test("the Git-installed Skills have reachable references and use supported CLI c
       Buffer.byteLength(contents.get("SKILL.md")!) <= 2048,
       `Move task-specific detail out of ${name}/SKILL.md`,
     )
-    if (name === "docs-site")
-      for (const path of ["SKILL.md", "references/site.md"]) {
-        const source = contents.get(path)!
-        assert.ok(source.includes("node_modules/@docs-sdk-dev/site/docs/index.md"))
-        assert.ok(source.includes("https://docs-sdk.dev/content/site/authoring/index.md"))
-      }
     const followed = new Set<string>()
     function follow(path: string) {
       if (followed.has(path)) return

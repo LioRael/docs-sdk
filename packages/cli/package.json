@@ -62,7 +62,6 @@
     "@docs-sdk-dev/reader": "0.12.0",
     "acorn": "8.19.0",
     "create-docs-sdk": "0.12.0",
-    "esbuild": "0.28.2",
     "parse5": "8.1.1",
     "tsx": "4.23.15",
     "vscode-languageserver": "11.0.2",

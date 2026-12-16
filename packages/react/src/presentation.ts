@@ -77,7 +77,7 @@ function value(item: PresentationValue, options: PresentationRenderOptions): Rea
 }
 
 /** The built-in rendering of one item, shared markup with the Solid renderer. */
-export function presentationContent(
+function presentationContent(
   item: ResolvedPresentationItem,
   options: PresentationRenderOptions,
 ): ReactNode {
@@ -122,7 +122,7 @@ export function presentationContent(
   }
 }
 
-export function PresentationItem({
+function PresentationItem({
   item,
   options,
 }: {

@@ -19,7 +19,7 @@ function sample(start: Pose, goal: Box, period: number, ms: number): Pose {
   return { box, speed }
 }
 
-export function movingBox(element: HTMLElement, period: number) {
+function movingBox(element: HTMLElement, period: number) {
   let target: Box | undefined
   let flight: { animation: Animation; start: Pose } | undefined
 
@@ -155,7 +155,7 @@ export function movingCaret(element: HTMLElement, period: number) {
 
 // Browser selection endpoints at a paragraph boundary may point to the
 // paragraph itself. Resolve the adjacent text without rewriting the Selection.
-export function textPoint(node: Node, offset: number) {
+function textPoint(node: Node, offset: number) {
   if (node instanceof Text) return { node, offset }
   const next = node.childNodes.item(offset)
   let edge: Node | null = next ?? node.lastChild
