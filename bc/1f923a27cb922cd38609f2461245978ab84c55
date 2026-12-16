@@ -1,0 +1,30 @@
+packages/core/src/theme.ts
+  s_3880d444530985::t_030faaa93e8169 623-624
+scripts/lint.mjs
+  s_3880d444530985::t_46f3edf8520b8f 26-31,33,36,47-50,52,70-72
+packages/node/config-format.mjs
+  s_3880d444530985::t_d160e992315571 2,28
+packages/node/config-inputs.mjs
+  s_3880d444530985::t_d160e992315571 6-16,19,24,29,32-33,35,44,67,76,81-85,131-132
+  s_3880d444530985::t_d4ae2ded3734ff 30-31
+packages/node/island-runtimes/svelte.mjs
+  s_3880d444530985::t_f09f26df33359c 28-31
+scripts/unsafe-types.json
+  s_3880d444530985::t_aed3181606e6ca 8-9,13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bc1f923a27cb922cd38609f2461245978ab84c55",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
