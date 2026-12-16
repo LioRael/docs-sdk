@@ -184,7 +184,7 @@ export function createEvidenceReader(
     let findings: FactFinding[] | undefined
     if (options.contracts && manifest.contracts) {
       report ??= readText(manifest.contracts.path)
-        .then((text) => JSON.parse(text))
+        .then((text) => JSON.parse(text) as { findings: FactFinding[] })
         .catch((error) => {
           report = undefined
           throw error

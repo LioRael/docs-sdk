@@ -26,7 +26,7 @@ export async function openPublication(
   file: string,
   nativeViews?: NativeViews,
 ): Promise<DocsPublication> {
-  const publication: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  const publication = JSON.parse(await readFile(file, "utf8")) as WebPublication
   return {
     ...docsPublication(publication, nativeViews),
     ...(publication.og && { readOgResource: createOgResourceHandler(publication.og) }),

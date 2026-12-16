@@ -9,6 +9,9 @@ import { DocsError, exampleModuleKey, type ExampleModule } from "@docs-sdk-dev/c
 import { servePreview } from "./dev.js"
 import type { Interaction } from "./guide-interactions.js"
 
+/** The fields read from an installed package's `package.json`. */
+type InstalledPackage = { version: string; bin?: string | Record<string, string> }
+
 type Check = "types" | "build" | "render"
 type Outcome = { status: "passed" | "failed" | "skipped"; detail: string }
 interface Options {
@@ -49,7 +52,7 @@ async function checkTypes(
       : "typescript"
   const metadata = packageFile(project, checker + "/package.json")
   if (!metadata) return skipped("Install " + checker + " in the project to run its type checker.")
-  const manifest = JSON.parse(await readFile(metadata, "utf8"))
+  const manifest = JSON.parse(await readFile(metadata, "utf8")) as InstalledPackage
   const bin =
     typeof manifest.bin === "string"
       ? manifest.bin
@@ -59,7 +62,8 @@ async function checkTypes(
   env[checker] = manifest.version
   if (checker !== "typescript") {
     const typescript = packageFile(createRequire(executable), "typescript/package.json")
-    if (typescript) env.typescript = JSON.parse(await readFile(typescript, "utf8")).version
+    if (typescript)
+      env.typescript = (JSON.parse(await readFile(typescript, "utf8")) as InstalledPackage).version
   }
   const config = join(root, "tsconfig.json")
   const probe = join(stage, "verify.ts")
@@ -139,9 +143,9 @@ async function bundle(
   const entry = packageFile(host, "@docs-sdk-dev/site/adapter")
   if (!entry) return skipped("Install the Site adapter to build examples.")
   const adapter = createRequire(entry)
-  env.vite = adapter("vite/package.json").version
-  env.siteAdapter = JSON.parse(
-    await readFile(join(dirname(entry), "../package.json"), "utf8"),
+  env.vite = (adapter("vite/package.json") as InstalledPackage).version
+  env.siteAdapter = (
+    JSON.parse(await readFile(join(dirname(entry), "../package.json"), "utf8")) as InstalledPackage
   ).version
   const { buildSiteAssets } = await import("@docs-sdk-dev/site/adapter")
   // The normal host selects an export dynamically. A static re-export also makes a missing
@@ -289,8 +293,10 @@ async function checkRender(
   if (!packageFile(project, "playwright"))
     return skipped("Install Playwright and Chromium to verify rendering.")
   const { chromium } = project("playwright") as typeof import("playwright")
-  env.playwright = project("playwright/package.json").version
-  const manifest = JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8"))
+  env.playwright = (project("playwright/package.json") as InstalledPackage).version
+  const manifest = JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8")) as {
+    basePath?: string
+  }
   const preview = await servePreview(root, { port: 0 })
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
   const cancel = () => {
@@ -347,13 +353,15 @@ async function checkRender(
             ).find((node) => {
               const scope = node.closest<HTMLElement>("[data-docs-example-scope]")?.dataset
                 .docsExampleScope
-              const fixed = scope ? (JSON.parse(scope).values ?? {}) : {}
+              const fixed = scope
+                ? ((JSON.parse(scope) as { values?: Record<string, string> }).values ?? {})
+                : {}
               const variants = node.closest("[data-docs-example-variants]")
               const selected =
                 node.dataset.docsExampleVariantContext ??
                 (!variants ? (node.dataset.docsExampleContext ?? "{}") : undefined)
               if (!selected || (node.dataset.docsExampleIsland ?? "") !== island) return false
-              const actual: Record<string, string> = JSON.parse(selected)
+              const actual = JSON.parse(selected) as Record<string, string>
               if (
                 Object.keys(actual).length !== Object.keys(variant).length ||
                 !Object.entries(variant).every(([k, v]) => actual[k] === v)
@@ -395,14 +403,14 @@ async function checkRender(
           const text = body?.textContent?.trim()
           const labels = JSON.parse(
             document.head.querySelector("script[data-docs-labels]")?.textContent ?? "{}",
-          )
+          ) as Record<string, string | undefined>
           return (
             !!body &&
             (!!body.firstElementChild || !!text) &&
             ![
               labels.exampleFailed ?? "Example could not load. Close and reopen to retry.",
               labels.retryExample ?? "Retry preview",
-            ].includes(text)
+            ].includes(text ?? "")
           )
         },
         { node: host, foreign: !!example.framework || !!example.resource },

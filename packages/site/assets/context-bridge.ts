@@ -14,7 +14,7 @@ export async function createPageBridge(signal: AbortSignal) {
   if (!element || !contract) return
   const page = scoped?.current()
   const identity: Identity | undefined = element.dataset.docsContextIdentity
-    ? JSON.parse(element.dataset.docsContextIdentity)
+    ? (JSON.parse(element.dataset.docsContextIdentity) as Identity)
     : page?.identity
   const axes = page?.state.definitions ?? []
   const bindings = contextDimensionBindings(contract, axes)

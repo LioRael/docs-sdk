@@ -98,7 +98,7 @@ export function viteBuildProfile(
       })
       const files = []
       const compiled: Record<string, BuildEntry> = {}
-      const chunks: Record<string, StaticChunk> = Object.create(null)
+      const chunks = Object.create(null) as Record<string, StaticChunk>
       const emittedEntries = new Map<string, string>()
       for (const bundle of Array.isArray(result) ? result : [result]) {
         if (!("output" in bundle)) throw new Error("Resource builds must return emitted files.")

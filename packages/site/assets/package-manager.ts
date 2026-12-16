@@ -54,7 +54,9 @@ export function pageContextContract(): PublishedContext | undefined {
   )
   if (script !== lastContractScript) {
     lastContractScript = script
-    lastContract = script?.textContent ? JSON.parse(script.textContent) : undefined
+    lastContract = script?.textContent
+      ? (JSON.parse(script.textContent) as PublishedContext)
+      : undefined
   }
   return lastContract
 }
@@ -62,7 +64,7 @@ export function pageContextContract(): PublishedContext | undefined {
 function policy(): import("@docs-sdk-dev/reader").PreferenceChoices | undefined {
   const raw =
     document.querySelector<HTMLElement>("[data-docs-preferences]")?.dataset.docsPreferences
-  if (raw) return JSON.parse(raw)
+  if (raw) return JSON.parse(raw) as import("@docs-sdk-dev/reader").PreferenceChoices
   const selection = pageContextContract()?.dimensionSelection?.policy
   return selection
     ? projectReadingChoices([

@@ -160,7 +160,7 @@ export async function searchIndex(
   if (rankedIndex?.revision !== revision) {
     let index: SearchIndex
     try {
-      index = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(payload))
+      index = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(payload)) as SearchIndex
     } catch {
       throw invalid("Invalid published search index JSON.")
     }

@@ -133,7 +133,7 @@ export function esbuildBuildProfile({
       const artifacts = new Map(
         Object.entries(output.metafile.outputs).map(([file, entry]) => [resolve(file), entry]),
       )
-      const result: Record<string, BuildEntry> = Object.create(null)
+      const result = Object.create(null) as Record<string, BuildEntry>
       for (const [file, entry] of artifacts) {
         const resource = entry.entryPoint && entries.get(entry.entryPoint.replace(/^profile:/, ""))
         if (!resource || !file.endsWith(".js")) continue

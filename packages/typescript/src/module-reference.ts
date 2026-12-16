@@ -409,11 +409,11 @@ export function moduleReference(options: SdkModuleReferenceOptions | SdkPackageR
         descriptions: Object.fromEntries(
           originals.flatMap(({ facts }) =>
             facts.flatMap(({ id, data }) => [
-              [id, data.description ?? ""],
-              ...(data.members ?? []).map((member) => [
-                id + "::" + member.kind + ":" + member.path,
-                member.description ?? "",
-              ]),
+              [id, data.description ?? ""] as const,
+              ...(data.members ?? []).map(
+                (member) =>
+                  [id + "::" + member.kind + ":" + member.path, member.description ?? ""] as const,
+              ),
             ]),
           ),
         ),

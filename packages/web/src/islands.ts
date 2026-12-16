@@ -411,7 +411,12 @@ export function mountContentIslands(
     if (policy === "manual") {
       wrapper.addEventListener(
         "docs-activate-island",
-        (event) => (event as CustomEvent).detail?.respondWith?.(activate()),
+        (event) =>
+          (
+            event as CustomEvent<
+              { respondWith?(promise: Promise<void> | undefined): void } | undefined
+            >
+          ).detail?.respondWith?.(activate()),
         { signal },
       )
       continue

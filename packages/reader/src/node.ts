@@ -21,13 +21,13 @@ export async function findInstalledPackage(
     try {
       const path = await realpath(join(directory, "package.json"))
       if (boundary) within(boundary, path)
-      return JSON.parse(await readFile(path, "utf8"))
+      return JSON.parse(await readFile(path, "utf8")) as Software | null
     } catch (error) {
       if (missing(error)) return
       throw error
     }
   }
-  async function location(directory: string, manifest: Software) {
+  async function location(directory: string, manifest: Software | null) {
     if (manifest?.name !== name || typeof manifest.version !== "string" || !manifest.version)
       throw new Error(
         `Installed package does not identify ${name} and an exact version at ${directory}.`,

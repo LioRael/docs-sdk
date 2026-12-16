@@ -58,7 +58,10 @@ export async function publishDocumentation(options: {
   )
     throw new Error("Place releases in dist/, .docs-sdk/, or outside the source project.")
   const snapshot = await captureExpected(root, options.expectedSnapshot)
-  const { name, version } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
+  const { name, version } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}") as {
+    name?: unknown
+    version?: unknown
+  }
   const { definition: projectDefinition, model } = await prepareProjectAnalysis(root, snapshot, {
     includeModule: options.exports === undefined,
   })

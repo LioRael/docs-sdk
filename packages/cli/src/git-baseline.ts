@@ -48,7 +48,7 @@ export async function gitBaseline(
   )
     return unavailable
 
-  const files: Record<string, string> = Object.create(null)
+  const files = Object.create(null) as Record<string, string>
   try {
     const selection = await snapshotSelection(root)
     const tree = (await git("ls-tree", "-rz", commit, "--", ".")).toString("utf8")

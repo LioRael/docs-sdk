@@ -74,9 +74,9 @@ export async function openSiteRequestAccess(
   published: Manifest,
   render: Renderer,
 ) {
-  const stored: StoredSiteAccess = JSON.parse(
+  const stored = JSON.parse(
     await readFile(join(directory, siteAccessFile), "utf8"),
-  )
+  ) as StoredSiteAccess
   if (stored.format !== 1 || stored.revision !== published.buildRevision)
     throw new Error("The access publication does not match the selected Site revision.")
   const { auth, documents, plan } = stored

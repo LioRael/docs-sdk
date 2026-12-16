@@ -253,9 +253,9 @@ export function workbenchHandler(
         case "/sidebar-edit-draft":
         case "/inline-source":
         case "/pages": {
-          const manifest: Manifest = JSON.parse(
+          const manifest = JSON.parse(
             await readFile(join(directory, "manifest.json"), "utf8"),
-          )
+          ) as Manifest
           const pages = manifest.documents.map((doc) => ({
             key: doc.key,
             title: doc.title,

@@ -456,7 +456,7 @@ export function createSemanticLoader(
           !(text.endsWith("\n") && options.digest(text.slice(0, -1)) === shard.revision)
         )
           throw new DocsError("DOCS_SHARD_INVALID", `Shard revision differs for ${subject}.`)
-        const data: SemanticShard = JSON.parse(text)
+        const data = JSON.parse(text) as SemanticShard
         if (
           data.schemaVersion !== 1 ||
           data.subject !== subject ||

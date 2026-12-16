@@ -379,7 +379,7 @@ export async function frameworkNavigation(
         break
       }
       if (framework === "mintlify") {
-        const config = JSON.parse(text)
+        const config = JSON.parse(text) as { navigation?: unknown }
         const root = posix.dirname(path)
         function walk(item: unknown, group: readonly string[]) {
           if (typeof item === "string") {
@@ -405,7 +405,9 @@ export async function frameworkNavigation(
         }
         walk(config.navigation, [])
       } else if (framework === "nextra") {
-        const config = path.endsWith(".json") ? JSON.parse(text) : await configValue(text)
+        const config = path.endsWith(".json")
+          ? (JSON.parse(text) as unknown)
+          : await configValue(text)
         if (!object(config)) throw Error()
         function walk(item: Obj, prefix: string, group: string) {
           for (const [key, data] of Object.entries(item)) {
@@ -493,7 +495,7 @@ export async function frameworkNavigation(
       const text = await read(category)
       if (text)
         try {
-          label = JSON.parse(text).label ?? label
+          label = (JSON.parse(text) as { label?: string }).label ?? label
         } catch {
           warn(category, "Invalid Docusaurus category metadata.")
         }

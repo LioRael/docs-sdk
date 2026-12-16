@@ -59,7 +59,12 @@ export function checkRenderedDocumentAnchors(html: string) {
     hidden ||= hiddenMarkup(node) && findAttribute(node, "role") !== "tabpanel"
     const nativeContract = findAttribute(node, nativeViewAnchorContractAttribute)
     if (nativeContract !== undefined) {
-      view = { ...JSON.parse(nativeContract), seen: [], visible: !hidden, bodies: 0 }
+      view = {
+        ...(JSON.parse(nativeContract) as Pick<NativeScope, "source" | "headings" | "anchors">),
+        seen: [],
+        visible: !hidden,
+        bodies: 0,
+      }
       native.push(view!)
     }
     if (view && !hidden && findAttribute(node, nativeBodyAttribute) !== undefined) {
@@ -69,7 +74,7 @@ export function checkRenderedDocumentAnchors(html: string) {
     const contract = findAttribute(node, anchorContractAttribute)
     if (contract !== undefined) {
       local = new Map()
-      scopes.push({ anchors: JSON.parse(contract), local })
+      scopes.push({ anchors: JSON.parse(contract) as (typeof scopes)[number]["anchors"], local })
     }
     const id = findAttribute(node, "id")
     if (id) {

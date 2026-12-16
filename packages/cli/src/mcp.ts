@@ -161,7 +161,10 @@ function remoteContext(operation: Operation): Operation {
       type: "object",
       additionalProperties: false,
       oneOf: questions,
-      properties: Object.assign({}, ...questions.map((variant) => variant.properties)),
+      properties: Object.assign({}, ...questions.map((variant) => variant.properties)) as Record<
+        string,
+        JsonSchema
+      >,
     },
   }
 }

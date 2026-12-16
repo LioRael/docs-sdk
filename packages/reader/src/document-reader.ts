@@ -611,10 +611,10 @@ export async function* readPublicationArtifacts(inventoryRevision: string, host:
 }
 
 function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
-  const manifest = JSON.parse(decodePublicationText(bytes))
+  const manifest = JSON.parse(decodePublicationText(bytes)) as Manifest | null
   if (manifest?.buildRevision !== buildRevision)
     throw artifactIntegrity("Manifest build revision mismatch.", "manifest.json")
-  return manifest
+  return manifest!
 }
 
 /** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */

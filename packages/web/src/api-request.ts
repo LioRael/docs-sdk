@@ -126,8 +126,10 @@ export function buildRequest(
 /** The starting value of every field: parameter examples and the body example. Credentials always start empty. */
 export function initialValues(props: PanelProps): Record<string, string> {
   return Object.fromEntries([
-    ...props.parameters.map((parameter) => [parameterKey(parameter), parameter.value ?? ""]),
-    ...(props.body ? [["body", props.body.value]] : []),
+    ...props.parameters.map(
+      (parameter) => [parameterKey(parameter), parameter.value ?? ""] as const,
+    ),
+    ...(props.body ? [["body", props.body.value] as const] : []),
   ])
 }
 

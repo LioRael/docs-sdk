@@ -8,7 +8,7 @@ type PreviewLoader = (endpoint: string, signal: AbortSignal) => Promise<string |
 async function loadReference(endpoint: string, signal: AbortSignal) {
   const result = await fetch(endpoint, { signal, credentials: "same-origin" })
   if (!result.ok) return
-  const value: { markdown?: unknown } = await result.json()
+  const value = (await result.json()) as { markdown?: unknown }
   return typeof value.markdown === "string" ? value.markdown : undefined
 }
 

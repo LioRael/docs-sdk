@@ -388,7 +388,7 @@ export function renderArtifact(
     if (!resources || !("tagName" in node)) return undefined
     const attributes = properties(node)
     if (typeof attributes["data-docs-example-variants"] !== "string") return undefined
-    const variants: ExampleVariant[] = JSON.parse(attributes["data-docs-example-variants"])
+    const variants = JSON.parse(attributes["data-docs-example-variants"]) as ExampleVariant[]
     if (!variants.some((variant) => variant.resource)) return undefined
     const initial = attributes["data-docs-example-context"]
     const scope = attributes["data-docs-example-scope"]
@@ -488,7 +488,7 @@ export function renderArtifact(
         scope,
         identity: { section: context.section.id },
         grant: String(attrs["data-docs-bound-grant"] ?? "Tabs"),
-        when: JSON.parse(attrs["data-docs-bound-case"]),
+        when: JSON.parse(attrs["data-docs-bound-case"]) as Record<string, string>,
         children: renderChildren(childNodes),
       })
     if (

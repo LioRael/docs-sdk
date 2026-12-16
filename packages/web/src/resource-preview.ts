@@ -109,9 +109,9 @@ export function resourceIsland(
 ): IslandLoader {
   const loader: IslandLoader = async () => {
     const entry = assetUrl(resource.entry)
-    const module: Record<string, unknown> = await import(
+    const module = (await import(
       /* @vite-ignore */ /* webpackIgnore: true */ /* turbopackIgnore: true */ entry
-    )
+    )) as Record<string, unknown>
     const mount = module[resource.export]
     if (typeof mount !== "function")
       throw new Error("Missing resource preview export " + resource.export)
