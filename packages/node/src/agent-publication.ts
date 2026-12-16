@@ -10,7 +10,7 @@ const skillRoot = ".well-known/agent-skills/"
 const skillsIndex = skillRoot + "index.json"
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n"
 
-export function vercelApiQuota(profile: unknown): ApiQuota | undefined {
+function vercelApiQuota(profile: unknown): ApiQuota | undefined {
   if (!record(profile) || !Object.hasOwn(profile, "vercelApiQuota")) return
   const quota = profile.vercelApiQuota
   if (

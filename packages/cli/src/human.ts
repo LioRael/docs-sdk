@@ -17,7 +17,7 @@ export const plain: Style = {
   dim: (text) => text,
   bold: (text) => text,
 }
-export const colors: Style = {
+const colors: Style = {
   red: paint(31),
   yellow: paint(33),
   green: paint(32),
