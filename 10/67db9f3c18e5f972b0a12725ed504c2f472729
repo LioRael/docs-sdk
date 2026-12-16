@@ -1,0 +1,39 @@
+tests/agent-skills-routing.test.ts
+  s_3880d444530985::t_87366dafec86e0 51
+scripts/unsafe-types.json
+  s_3880d444530985::t_d0e822b12b3463 35,49
+packages/react/src/sidebar-preference.ts
+  s_3880d444530985::t_500c708ee93ecd 41
+packages/node/src/agent-publication.ts
+  s_3880d444530985::t_500c708ee93ecd 13
+packages/editor/src/selection-motion.ts
+  s_3880d444530985::t_500c708ee93ecd 22,158
+packages/cli/src/human.ts
+  s_3880d444530985::t_500c708ee93ecd 20
+packages/react/src/presentation.ts
+  s_3880d444530985::t_500c708ee93ecd 80,125
+examples/editor/package.json
+  s_3880d444530985::t_09c1861d164687 19
+examples/embedded-solid/package.json
+  s_3880d444530985::t_09c1861d164687 10
+.changeset/cli-drop-esbuild.md
+  s_3880d444530985::t_c88cef85a42433 1-5
+bun.lock
+  s_3880d444530985::t_a0becf61a8f811 146,169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1067db9f3c18e5f972b0a12725ed504c2f472729",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
