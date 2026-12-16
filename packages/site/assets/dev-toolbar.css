@@ -756,10 +756,6 @@
   padding-block: 12px 16px;
   overflow-wrap: anywhere;
 }
-.docs-dev-inspection .docs-dev-inspection-document {
-  margin: 0 0 4px;
-  font-weight: 600;
-}
 .docs-dev-inspection small {
   display: block;
   color: var(--dev-muted);
