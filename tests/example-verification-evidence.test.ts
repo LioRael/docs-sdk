@@ -71,7 +71,9 @@ test("saved example verification requires the captured environment, inputs, decl
     software,
     validator: {
       id: "docs-sdk/verify-examples",
-      version: createRequire(import.meta.url)("../packages/cli/package.json").version,
+      version: (
+        createRequire(import.meta.url)("../packages/cli/package.json") as { version: string }
+      ).version,
     },
     environmentDigest: digest(
       canonicalJson({
@@ -143,7 +145,11 @@ test("an authored claim and development inspector consume checks from the saved 
     const result = await execute(root, { operation: "docs.build", input: {} })
     assert.equal(result.status, "ok", JSON.stringify(result.diagnostics))
     const directory = await realpath(resolve(root, "dist/site"))
-    const { findings } = JSON.parse(await readFile(resolve(directory, "contracts.json"), "utf8"))
+    const { findings } = JSON.parse(
+      await readFile(resolve(directory, "contracts.json"), "utf8"),
+    ) as {
+      findings: { contract: string }[]
+    }
     return {
       findings: findings.filter((row: { contract: string }) => row.contract === "example-passed"),
       html: await inspectPage(root, directory, "/guide/status/"),

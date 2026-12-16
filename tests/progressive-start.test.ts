@@ -23,7 +23,10 @@ test("a plain Markdown directory builds without initialization and keeps relativ
   await writeFile(join(root, "AGENTS.md"), "Editing instructions")
   const result = await execute(root, { operation: "docs.build" })
   assert.equal(result.status, "ok", JSON.stringify(result.diagnostics))
-  const manifest = JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8")) as {
+    documents: { route: string }[]
+    navigationTitles: Record<string, string>
+  }
   assert.deepEqual(manifest.documents.map((p: { route: string }) => p.route).sort(), [
     "/guide/",
     "/guide/tutorials/first-steps/",
@@ -62,7 +65,7 @@ test("a plain Markdown directory builds without initialization and keeps relativ
       [cli, "init", initialized, "--renderer", "react", "--components"],
       { encoding: "utf8" },
     ),
-  )
+  ) as { files: string[] }
   assert.ok(receipt.files.includes("package.json"))
   assert.match(
     await readFile(join(initialized, "docs.config.ts"), "utf8"),

@@ -21,9 +21,9 @@ export function createPrivateKnowledgeHandler(
     if (url.pathname === "/search" && publication.manifest.search) {
       let search = searches.get(publication)
       if (!search) {
-        const index: SearchIndex = JSON.parse(
+        const index = JSON.parse(
           await publication.readText(publication.manifest.search.path),
-        )
+        ) as SearchIndex
         search = createSearch(index)
         searches.set(publication, search)
       }

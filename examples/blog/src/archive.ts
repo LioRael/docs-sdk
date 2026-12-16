@@ -106,7 +106,7 @@ export async function blogArchive(root = new URL("../", import.meta.url), base?:
       typeof author !== "string" ||
       (published !== undefined && !isPublicationDate(published)) ||
       !Array.isArray(tags) ||
-      !tags.every((tag) => typeof tag === "string" && tag.trim()) ||
+      !tags.every((tag): tag is string => typeof tag === "string" && tag.trim() !== "") ||
       (draft !== undefined && typeof draft !== "boolean") ||
       (fieldNote !== undefined && typeof fieldNote !== "boolean")
     )

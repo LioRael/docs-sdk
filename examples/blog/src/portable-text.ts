@@ -7,9 +7,9 @@ export function readPortablePost(text: string, source: string, articleUrl: (id: 
   const fail = (message: string, field: string): never => {
     throw new DocsError("BLOG_PORTABLE_TEXT", message, { source, field })
   }
-  let post
+  let post: Record<string, unknown> | null
   try {
-    post = JSON.parse(text)
+    post = JSON.parse(text) as Record<string, unknown> | null
   } catch (error) {
     return fail(String(error), "document")
   }
@@ -99,13 +99,13 @@ export function readPortablePost(text: string, source: string, articleUrl: (id: 
         return fail("Invalid or repeated annotation definition.", field + ".markDefs")
       keys.add(def._key)
       if (def._type === "postReference") {
-        const id = def.post?._ref
+        const id: unknown = def.post?._ref
         const location = `${field}.markDefs[${index}].post._ref`
         if (def.post?._type !== "reference" || typeof id !== "string" || !/^[\w-][\w.-]*$/.test(id))
           return fail("Expected a referenced post ID.", location)
         if (used.has(def._key)) references.push({ id, field: location })
         // Normalize the in-memory export before the serializer groups adjacent spans and escapes their labels.
-        block.markDefs[index] = { _key: def._key, _type: "link", href: articleUrl(id) }
+        block.markDefs[index] = { _key: def._key as string, _type: "link", href: articleUrl(id) }
       }
       if (block.markDefs[index]._type === "link") linkKeys.add(def._key)
     }

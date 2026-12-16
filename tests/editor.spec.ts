@@ -11,6 +11,17 @@ import {
 import { platform } from "node:os"
 import { resolve } from "node:path"
 
+type DraftState = {
+  epoch: string
+  version: number
+  content: { blocks: { losses?: unknown }[] }
+}
+type PublishedGuide = {
+  view: Parameters<typeof composeView>[0]
+  index: Parameters<typeof createSemanticReader>[0]
+  release: { revision: string; documents: Record<string, string> }
+}
+
 const endOfLine = platform() === "darwin" ? "Meta+ArrowRight" : "End"
 
 let server: ViteDevServer
@@ -358,7 +369,7 @@ test("independent browsers rebase offline edits and recover a lost acknowledgeme
   try {
     const peer = await other.newPage()
     const endpoint = new URL("/draft", url).href
-    const opening = await (await page.request.get(endpoint)).json()
+    const opening = (await (await page.request.get(endpoint)).json()) as DraftState
     const { losses } = parseContentMdx(
       "# Visitor notice\n\n<Callout>\n\nThe garden is open.\n\n</Callout>",
       { file: "visitor.mdx" },
@@ -408,7 +419,7 @@ test("independent browsers rebase offline edits and recover a lost acknowledgeme
     const merged = "The garden is open. Come early. Bring water."
     for (const editor of [first, second])
       await expect(editor.locator('[data-block-id="notice"]')).toHaveText(merged)
-    const confirmed = await (await page.request.get(endpoint)).json()
+    const confirmed = (await (await page.request.get(endpoint)).json()) as DraftState
     expect(confirmed.content.blocks[0].losses).toEqual(losses)
     const send = (epoch: string, steps: unknown[]) =>
       page.request.post(endpoint, {
@@ -660,7 +671,7 @@ test("read a published guide outside the editor with its fallback and pinned sou
     await link.click()
     const download = await pending
     expect(download.suggestedFilename()).toBe("visitor-guide.json")
-    return JSON.parse(await readFile((await download.path())!, "utf8"))
+    return JSON.parse(await readFile((await download.path())!, "utf8")) as PublishedGuide
   }
   await expect(link).toHaveCount(0)
   await publish.click()
@@ -758,7 +769,9 @@ test("insert and revise a body recording, then reopen its published content in a
   await page.getByRole("button", { name: "Publish", exact: true }).click()
   const download = page.waitForEvent("download")
   await page.getByRole("link", { name: "Download published guide" }).click()
-  const file = JSON.parse(await readFile((await (await download).path())!, "utf8"))
+  const file = JSON.parse(
+    await readFile((await (await download).path())!, "utf8"),
+  ) as PublishedGuide
   const content = composeView(file.view, createSemanticReader(file.index)).content
   expect(content.blocks.filter((block) => block.type === "media")).toEqual([
     { type: "media", kind: "audio", title: label, url: audio },

@@ -61,7 +61,12 @@ test("contract checks pin their source snapshot and compare a verified older pub
       ],
       { encoding: "utf8" },
     ),
-  )
+  ) as {
+    snapshotRevision: string
+    baseline: unknown
+    scope: { mode: string }
+    findings: { contract: string }[]
+  }
   assert.equal(report.snapshotRevision, current.snapshotRevision)
   assert.deepEqual(report.baseline, {
     snapshot: before.snapshotRevision,
@@ -76,7 +81,7 @@ test("contract checks pin their source snapshot and compare a verified older pub
       [cli, "context", "--changed", "--base", "main", "--root", root],
       { encoding: "utf8" },
     ),
-  )
+  ) as { baseCommit: string; baseline: unknown; findings: unknown[] }
   assert.equal(gitReport.baseCommit, git("rev-parse", "HEAD"))
   assert.deepEqual(gitReport.baseline, report.baseline)
   assert.deepEqual(gitReport.findings, report.findings)
@@ -158,7 +163,16 @@ test("CLI and MCP page through one findings report and reject drift in live resu
   })
   assert.equal(first.status, 1)
   assert.ok(first.stdout, first.stderr)
-  const page = JSON.parse(first.stdout)
+  const page = JSON.parse(first.stdout) as {
+    status: string
+    checked: number
+    total: number
+    summary: unknown
+    findings: { waived?: string; evidence?: unknown }[]
+    snapshotRevision: string
+    reportRevision: string
+    nextCursor?: string
+  }
   assert.equal(page.status, "fail")
   assert.equal(page.checked, 3)
   assert.equal(page.total, 3)
@@ -310,7 +324,7 @@ test("project graph contracts inspect outgoing relation types and gate the candi
   assert.equal((await check(root)).status, "pass")
   const article = resolve(root, "content/sources/help.json")
   const original = await readFile(article, "utf8")
-  const tree = JSON.parse(original)
+  const tree = JSON.parse(original) as { blocks: { blockId?: string }[] }
   tree.blocks = tree.blocks.filter((block: { blockId?: string }) => block.blockId !== "endpoint")
   await writeFile(article, JSON.stringify(tree))
   const report = await check(root, { changed: true })
@@ -360,7 +374,9 @@ export default { collections: Object.values(collections()), sources, contracts }
     [["field-has-description", "field:items/Item#name"]],
   )
   assert.equal((await check(root, { changed: true })).status, "pass")
-  const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8")) as {
+    buildRevision: string
+  }
   assert.equal(manifest.buildRevision, baseline.buildRevision)
 })
 

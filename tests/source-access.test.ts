@@ -128,17 +128,17 @@ import { defineSource } from "@docs-sdk-dev/core/sources"
   await settings(["articles"], 150)
   await assert.rejects(
     cli("build"),
-    (error: any) =>
-      JSON.parse(error.stderr.trim().split("\n").at(-1)).diagnostics[0].code ===
+    (error: { stderr: string }) =>
+      JSON.parse(error.stderr.trim().split("\n").at(-1)!).diagnostics[0].code ===
       "DOCS_SOURCE_CANCELLED",
   )
   assert.equal(await current(), previous)
   assert.ok((await counts()).includes("cancelled"))
   await settings([])
-  await assert.rejects(cli("sources", "sync", "articles"), (error: any) =>
+  await assert.rejects(cli("sources", "sync", "articles"), (error: { stderr: string }) =>
     error.stderr.includes("DOCS_SOURCE_PERMISSION"),
   )
-  await assert.rejects(cli("sources", "inspect"), (error: any) =>
+  await assert.rejects(cli("sources", "inspect"), (error: { stderr: string }) =>
     error.stderr.includes("DOCS_SOURCE_PERMISSION"),
   )
   assert.equal(requests, 4)
@@ -166,9 +166,11 @@ import { defineSource } from "@docs-sdk-dev/core/sources"
   hold = undefined
   payload = "recovered"
   await cli("sources", "sync", "articles")
-  const inspected = JSON.parse((await cli("sources", "inspect")).stdout)
+  const inspected = JSON.parse((await cli("sources", "inspect")).stdout) as {
+    sources: { adapter: string; reads: { revision: string }[] }[]
+  }
   assert.equal(
-    inspected.sources.find((row: any) => row.adapter === "summaries").reads[0].revision,
+    inspected.sources.find((row) => row.adapter === "summaries")!.reads[0].revision,
     JSON.parse(await readFile(lockfile, "utf8")).sha256,
   )
   assert.equal(requests, 6)

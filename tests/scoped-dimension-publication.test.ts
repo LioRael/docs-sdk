@@ -55,9 +55,9 @@ test("Markdown, source views and generated editions publish their inherited cont
       cli: { scope: "commands", id: "cli" },
     },
   })
-  const manifest: Manifest = JSON.parse(
+  const manifest = JSON.parse(
     await readFile(resolve(release.directory, "manifest.json"), "utf8"),
-  )
+  ) as Manifest
   assert.equal(manifest.documents.length, 6)
   const runtime = createDimensionRuntime(manifest)
   for (const [id, scope, key, expected] of [

@@ -7,7 +7,7 @@ const articles = defineSource({
   id: "articles",
   async discover({ read }) {
     const source = "sources/articles/snapshot.json"
-    const rows: Article[] = JSON.parse((await read(source)).text)
+    const rows = JSON.parse((await read(source)).text) as Article[]
     return rows.filter((row) => row.published).map((row) => ({ ...row, source }))
   },
   extract(row) {

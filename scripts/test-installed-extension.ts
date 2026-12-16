@@ -191,7 +191,8 @@ import { env, type SourceContext } from "@docs-sdk-dev/core/sources"
   await writeFile(page, starter)
   const command = join(consumer, "node_modules/.bin/docs")
   const output = (...segments: string[]) => join(consumer, "dist/site", ...segments)
-  const build = () => JSON.parse(run(command, ["build"], consumer))
+  type SkillsResult = { skills: { trust: string; version: string; markdown: string }[] }
+  const build = () => JSON.parse(run(command, ["build"], consumer)) as { documents: number }
   const serverProof = "producer-secret-should-never-be-published"
   process.env.DOCS_PACK_EXTENSION_MARKER = marker
   process.env.DOCS_PACK_EXTENSION_SERVER_PROOF = serverProof
@@ -226,9 +227,11 @@ import { env, type SourceContext } from "@docs-sdk-dev/core/sources"
       await readFile(output("content", "releases", "stable", "index.md"), "utf8"),
       /Release stable/,
     )
-    const manifest = JSON.parse(await readFile(output("manifest.json"), "utf8"))
+    const manifest = JSON.parse(await readFile(output("manifest.json"), "utf8")) as {
+      extensions: { instance: string }[]
+    }
     assert.deepEqual(
-      manifest.extensions.map((extension: { instance: string }) => extension.instance),
+      manifest.extensions.map((extension) => extension.instance),
       ["beta", "stable"],
     )
     const chunkNames = await readdir(output("assets"))
@@ -245,15 +248,17 @@ import { env, type SourceContext } from "@docs-sdk-dev/core/sources"
       /DOCS_PACK_EXTENSION_SERVER_PROOF|producer-secret-should-never-be-published/,
     )
     assert.doesNotMatch(JSON.stringify(manifest), /producer-secret-should-never-be-published/)
-    const skill = JSON.parse(
-      run(command, ["skills", "fixtures/release-notes#stable", "--read"], consumer),
+    const skill = (
+      JSON.parse(
+        run(command, ["skills", "fixtures/release-notes#stable", "--read"], consumer),
+      ) as SkillsResult
     ).skills[0]
     assert.equal(skill.trust, "third-party-reference")
     assert.equal(skill.version, "1.2.0")
     assert.match(skill.markdown, /Use releaseNotes/)
     const explained = JSON.parse(
       run(command, ["explain", "extension:fixtures/release-notes#stable"], consumer),
-    )
+    ) as { enabledBy: string; source: string }
     assert.equal(explained.enabledBy, "activation-file")
     assert.equal(explained.source, "content/extensions/stable.extension.ts")
     assert.equal(
@@ -294,8 +299,10 @@ import { env, type SourceContext } from "@docs-sdk-dev/core/sources"
       "# Publish release notes\nUse the upgraded package.\n",
     )
     await installRelease("1.3.0")
-    const upgraded = JSON.parse(
-      run(command, ["skills", "fixtures/release-notes#stable", "--read"], consumer),
+    const upgraded = (
+      JSON.parse(
+        run(command, ["skills", "fixtures/release-notes#stable", "--read"], consumer),
+      ) as SkillsResult
     ).skills[0]
     assert.equal(upgraded.version, "1.3.0")
     assert.match(upgraded.markdown, /upgraded package/)

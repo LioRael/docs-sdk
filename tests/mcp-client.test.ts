@@ -89,7 +89,7 @@ test(
           ],
           { encoding: "utf8" },
         ),
-      )
+      ) as { status: string; markdown: string; revision: string; nextCursor?: string }
       assert.equal(first.status, "found")
       let cursor = first.nextCursor
       assert.ok(cursor)
@@ -157,11 +157,11 @@ test(
           ],
           { encoding: "utf8" },
         ),
-      )
+      ) as { inventoryRevision: string; markdown: string; nextCursor?: string }
       assert.equal(verifiedFirst.inventoryRevision, expectedInventoryRevision)
       assert.ok(verifiedFirst.nextCursor)
       let verifiedMarkdown = verifiedFirst.markdown
-      for (let next = verifiedFirst.nextCursor; next;) {
+      for (let next: string | undefined = verifiedFirst.nextCursor; next;) {
         const verified = await chunk({ ...verifiedChunk, cursor: next })
         assert.equal(verified.isError, false)
         const page = verified.structuredContent as {
@@ -181,7 +181,11 @@ test(
       const pinnedRead = () => read("docs_read", { expectedInventoryRevision, section: "body" })
       const pinned = await pinnedRead()
       assert.equal(pinned.isError, false)
-      const pinnedBody = JSON.parse((pinned.content as { text: string }[])[0]!.text)
+      const pinnedBody = JSON.parse((pinned.content as { text: string }[])[0]!.text) as {
+        inventoryRevision: string
+        buildRevision: string
+        markdown: string
+      }
       assert.equal(pinnedBody.inventoryRevision, expectedInventoryRevision)
       assert.equal(pinnedBody.buildRevision, expectedBuildRevision)
       assert.equal(pinnedBody.markdown, section.markdown)
@@ -203,12 +207,16 @@ test(
           ],
           { encoding: "utf8" },
         ),
-      )
+      ) as { status: string; result: unknown }
       assert.equal(cliPinned.status, "ok")
       assert.deepEqual(cliPinned.result, pinnedBody)
       const manifestFile = resolve(root, "dist/site/manifest.json")
       const manifestText = await readFile(manifestFile, "utf8")
-      const document = JSON.parse(manifestText).documents[0]
+      const document = (
+        JSON.parse(manifestText) as {
+          documents: { markdown: string; sections: { markdown: string }[] }[]
+        }
+      ).documents[0]
       const wholeFile = resolve(root, "dist/site", document.markdown)
       const wholeBytes = await readFile(wholeFile)
       await writeFile(wholeFile, Buffer.concat([wholeBytes, Buffer.from("\n")]))
@@ -270,7 +278,14 @@ test(
           [resolve("packages/cli/dist/cli.js"), "eval", dataset, "--root", root],
           { encoding: "utf8" },
         ),
-      )
+      ) as {
+        status: string
+        datasetRevision: string
+        indexRevision: string
+        buildRevision: string
+        citations: unknown
+        questions: unknown[]
+      }
       const pins = {
         expectedDatasetRevision: score.datasetRevision,
         expectedIndexRevision: score.indexRevision,
@@ -382,7 +397,9 @@ test(
         { encoding: "utf8" },
       )
       assert.equal(evaluation.status, 1)
-      const diagnostic = JSON.parse(evaluation.stdout).diagnostics[0]
+      const diagnostic = (
+        JSON.parse(evaluation.stdout) as { diagnostics: { code: string; source: string }[] }
+      ).diagnostics[0]
       assert.equal(diagnostic.code, "DOCS_SEARCH_INVALID")
       assert.equal(diagnostic.source, "search.json")
       await writeFile(searchFile, currentIndex)
@@ -393,7 +410,9 @@ test(
       assert.ok(!recovered.isError)
       assert.match(JSON.stringify(recovered.structuredContent), /section:guide\/orchard#body/)
 
-      const manifest = JSON.parse(await readFile(manifestFile, "utf8"))
+      const manifest = JSON.parse(await readFile(manifestFile, "utf8")) as {
+        search: { entries: number }
+      }
       manifest.search.entries += 1
       await writeFile(manifestFile, JSON.stringify(manifest))
       const wrongCount = await client.callTool({
@@ -428,6 +447,12 @@ test("CLI and MCP pin the active build from ranked search through document reads
   const cli = resolve("packages/cli/dist/cli.js")
   const context = { locale: "en", version: "v1" }
   const query = "orchard"
+  type SearchPage = {
+    results: { section: string; document: string; citation: { revision: string } }[]
+    nextCursor?: string
+    buildRevision: string
+    indexRevision: string
+  }
   const run = (...flags: string[]) =>
     JSON.parse(
       execFileSync(
@@ -435,7 +460,7 @@ test("CLI and MCP pin the active build from ranked search through document reads
         [cli, "search", query, JSON.stringify(context), ...flags, "--root", root],
         { encoding: "utf8" },
       ),
-    )
+    ) as SearchPage
   const all = run()
   assert.equal(all.results.length, 4)
   const first = run("--limit", "1")
@@ -475,7 +500,7 @@ test("CLI and MCP pin the active build from ranked search through document reads
         ],
         { encoding: "utf8" },
       ),
-    )
+    ) as { status: string; result: { revision: string; value: { entity: string }[] } }
     assert.equal(trace.status, "ok")
     assert.equal(trace.result.value[0].entity, hit.section)
     const expectedRevision: string = trace.result.revision
@@ -495,7 +520,7 @@ test("CLI and MCP pin the active build from ranked search through document reads
         ],
         { encoding: "utf8" },
       ),
-    )
+    ) as { status: string; result: SearchPage & { inventoryRevision: string } }
     assert.equal(verifiedSearch.status, "ok")
     const verifiedFirst = verifiedSearch.result
     assert.equal(verifiedFirst.inventoryRevision, expectedInventoryRevision)
@@ -645,7 +670,13 @@ export default { collections: Object.values(collections()), sources }
       [cli, "relations", id, JSON.stringify(options), "--root", root],
       { encoding: "utf8" },
     ),
-  )
+  ) as {
+    status: string
+    total: number
+    revision: string
+    relations: { order: number }[]
+    nextCursor?: string
+  }
   assert.equal(first.status, "found")
   assert.equal(first.total, 27)
   assert.deepEqual(
@@ -680,7 +711,7 @@ export default { collections: Object.values(collections()), sources }
       execFileSync(process.execPath, [cli, "entities", JSON.stringify(discovery), "--root", root], {
         encoding: "utf8",
       }),
-    )
+    ) as { entities: unknown[]; nextCursor?: string }
     const discover = (args: Record<string, unknown>) =>
       client.callTool({
         name: "semantic_entities",
@@ -756,7 +787,7 @@ export default { collections: Object.values(collections()), sources }
       execFileSync(process.execPath, [cli, "entity", id, "--no-relations", "--root", root], {
         encoding: "utf8",
       }),
-    )
+    ) as Omit<typeof legacy, "relations">
     const { relations: _relations, ...fact } = legacy
     assert.deepEqual(compact, fact)
     assert.deepEqual(compact.resolution.value.data, { title: "Catalog" })
@@ -802,7 +833,7 @@ export default { collections: Object.values(collections()), sources }
         ],
         { encoding: "utf8" },
       ),
-    )
+    ) as { inventoryRevision: string; entities: unknown[]; nextCursor?: string }
     assert.equal(pinnedList.inventoryRevision, expectedInventoryRevision)
     assert.deepEqual(pinnedList.entities, listed.entities)
     const pinnedRest = await discover({ cursor: pinnedList.nextCursor, expectedInventoryRevision })
@@ -833,7 +864,9 @@ export default { collections: Object.values(collections()), sources }
       /DOCS_RELATION_CURSOR/,
     )
 
-    const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+    const manifest = JSON.parse(
+      await readFile(resolve(root, "dist/site/manifest.json"), "utf8"),
+    ) as { semantic: { shards: Record<string, { path: string }> } }
     const shard = resolve(root, "dist/site", manifest.semantic.shards.catalog.path)
     const originalShard = await readFile(shard, "utf8")
     assert.ok(!originalShard.endsWith("\n"))
@@ -949,7 +982,15 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
     assert.equal(mimeType, "application/json")
     const [content] = (await client.readResource({ uri })).contents
     assert.ok(content && "text" in content)
-    const graph = JSON.parse(content.text)
+    const graph = JSON.parse(content.text) as {
+      subject: string
+      revision: string
+      entities: {
+        id: string
+        variants: { data: unknown; context: unknown; provenance: { source: string }[] }[]
+      }[]
+      relations: { target: string }[]
+    }
     assert.equal(graph.subject, "catalog/0")
     assert.equal(graph.entities[0].id, "record:catalog/0")
     const variant = graph.entities[0].variants[0]
@@ -970,7 +1011,9 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
       client.readResource({ uri: "docs://semantic/missing?inventoryRevision=" + inventory }),
       { code: -32002 },
     )
-    const { semantic } = JSON.parse(await readFile(resolve(site, "manifest.json"), "utf8"))
+    const { semantic } = JSON.parse(await readFile(resolve(site, "manifest.json"), "utf8")) as {
+      semantic: { revision: string; shards: Record<string, { path: string }> }
+    }
     assert.equal(graph.revision, semantic.revision)
     const graphFile = resolve(site, semantic.shards["catalog/0"].path)
     const graphText = await readFile(graphFile, "utf8")

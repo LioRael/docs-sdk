@@ -74,7 +74,9 @@ export default {collections:[defineCollection({id:"ui",from:documented,template}
       (origin) => origin.source === "notes/alert-dialog.md" && origin.symbol === "guide",
     ),
   )
-  const stories = JSON.parse(await readFile(join(root, "stories.json"), "utf8"))
+  const stories = JSON.parse(await readFile(join(root, "stories.json"), "utf8")) as {
+    entries: Record<string, unknown>
+  }
   delete stories.entries["components-overlays-alertdialog--statuses"]
   await writeFile(join(root, "stories.json"), JSON.stringify(stories))
   const changed = await compile()
@@ -292,7 +294,7 @@ test("a cached Source revalidates the output of its registered upstream Source",
     )
     const [record] = await sources.select(collection)
     await transaction.commit()
-    return record!.data
+    return record!.data as unknown
   }
   assert.equal(await build(), "original")
   assert.equal(await build(), "original")

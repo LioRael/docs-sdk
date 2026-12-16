@@ -11,6 +11,15 @@ import {
 } from "@docs-sdk-dev/core/edit"
 import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
 
+type MdxListing = {
+  total: number
+  nextOffset?: number
+  ownership: string
+  revision: string
+  elements: { offset: number; attributes: { start: number; end: number }[] }[]
+  diagnostics: { code: string }[]
+}
+
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const store = () => createMemoryContentStore(digest)
 test("Markdown drafts preserve surrounding source, compare revisions and publish selected documents atomically", async () => {
@@ -358,7 +367,10 @@ test("local MDX edits apply reviewed bytes once and reject a stale or different 
       method: "tools/call",
       params: { name: "content_mdx_apply", arguments: args },
     })) as { result: { isError: boolean; content: { text: string }[] } }
-    return JSON.parse(response.result.content[0]!.text)
+    return JSON.parse(response.result.content[0]!.text) as {
+      status?: string
+      diagnostics: { code: string }[]
+    }
   }
   assert.equal((await call(["read"])).status, "denied")
   assert.equal(
@@ -413,7 +425,7 @@ test("CLI and read-only MCP page through MDX elements pinned to the inspected so
       [cli, "mdx-inspect", JSON.stringify({ file, limit: 1 }), "--root", root],
       { encoding: "utf8" },
     ),
-  )
+  ) as MdxListing
   assert.equal(listing.total, 2)
   assert.equal(listing.nextOffset, 1)
   assert.equal(listing.ownership, "local")
@@ -444,7 +456,7 @@ test("CLI and read-only MCP page through MDX elements pinned to the inspected so
         },
       },
     })) as { result: { isError: boolean; content: { text: string }[] } }
-    return JSON.parse(result.result.content[0]!.text)
+    return JSON.parse(result.result.content[0]!.text) as MdxListing
   }
   assert.equal((await call()).diagnostics[0].code, "DOCS_PLAN_STALE")
   const last = await call(listing.revision)

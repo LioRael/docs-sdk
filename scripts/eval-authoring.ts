@@ -159,7 +159,7 @@ export async function prepareAuthoringEval(task = "sign-in") {
           candidateRevision: reviewed.candidateRevision,
         },
       }
-      const document = JSON.parse(source)
+      const document = JSON.parse(source) as { blocks: unknown[] }
       document.blocks.splice(1, 0, {
         blockId: "expiry",
         type: "paragraph",
@@ -234,7 +234,7 @@ export async function prepareAuthoringEval(task = "sign-in") {
   )
   await buildSite(root)
   const spec = resolve(root, "content/sources/sessions.openapi.json")
-  const data = JSON.parse(await readFile(spec, "utf8"))
+  const data = JSON.parse(await readFile(spec, "utf8")) as { paths: Record<string, unknown> }
   data.paths["/v2/sessions"] = data.paths["/session"]
   delete data.paths["/session"]
   await writeFile(spec, JSON.stringify(data, null, 2) + "\n")
@@ -248,12 +248,21 @@ export async function gradeAuthoringEval(run: string) {
   )
   if (!task) throw new Error("Expected an authoring evaluation run ID.")
   const root = resolve(directory, run)
-  const record = JSON.parse(await readFile(root + ".json", "utf8"))
+  // Sign-in stores its immutable inputs directly; other tasks wrap them with their expectations.
+  const stored: unknown = JSON.parse(await readFile(root + ".json", "utf8"))
+  const record = stored as {
+    immutable: Record<string, string>
+    expectedSource: string
+    guide: string
+    upgradeBlockId?: string
+    metadata?: unknown
+    expected?: unknown
+  }
   const mdx = task === "mdx-property"
   const navigation = task === "navigation-order"
   const shared = task === "shared-header"
   const native = nativeTasks.includes(task)
-  const expected: Record<string, string> = task !== "sign-in" ? record.immutable : record
+  const expected = task !== "sign-in" ? record.immutable : (stored as Record<string, string>)
   const assigned = mdx
     ? mdxFile
     : navigation
@@ -313,7 +322,7 @@ async function gradeMdx(root: string, expectedSource: string) {
     failures.push("Replace the Callout title and preserve the surrounding MDX source bytes.")
   await buildSite(root)
   const output = resolve(root, "dist/site")
-  const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as Manifest
   const read = (path: string) => readFile(resolve(output, path), "utf8")
   const page = await createReader(manifest, read).read({
     scope: "tasks",
@@ -335,7 +344,7 @@ async function gradeMdx(root: string, expectedSource: string) {
 }
 
 async function gradeNavigation(root: string, expectedMetadata: unknown) {
-  let metadata
+  let metadata: unknown
   try {
     metadata = JSON.parse(await readFile(resolve(root, navigationFile), "utf8"))
   } catch (error) {
@@ -344,14 +353,14 @@ async function gradeNavigation(root: string, expectedMetadata: unknown) {
   }
   if (!metadata || typeof metadata !== "object" || Array.isArray(metadata))
     return { pass: false, failures: ["Expected an account navigation metadata object."] }
-  const { pages: _pages, ...rest } = metadata
+  const { pages: _pages, ...rest } = metadata as Record<string, unknown>
   const failures: string[] = []
   if (canonicalJson(rest) !== canonicalJson(expectedMetadata))
     failures.push("Preserve the localized account folder labels and other metadata.")
   await buildSite(root)
-  const manifest: Manifest = JSON.parse(
+  const manifest = JSON.parse(
     await readFile(resolve(root, "dist/site/manifest.json"), "utf8"),
-  )
+  ) as Manifest
   const account = manifest.documents.find((doc) => doc.identity.scope === navigationScope)
   const group =
     account &&
@@ -366,7 +375,7 @@ async function gradeNavigation(root: string, expectedMetadata: unknown) {
 
 async function publishedGuide(root: string) {
   const output = resolve(root, "dist/site")
-  const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as Manifest
   const reader = createReader(manifest, (path) => readFile(resolve(output, path), "utf8"))
   const guide = await reader.read({ scope: "guide", id: "help", dimensions: { locale: "en" } })
   if (!guide) throw new DocsError("DOCS_EVAL_INVALID", "Missing published English guide.")
@@ -453,7 +462,7 @@ async function gradeProject(root: string) {
     issues.push("The page has a stale semantic reference.")
   await buildSite(root)
   const output = resolve(root, "dist/site")
-  const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as Manifest
   const reader = createReader(manifest, (path) => readFile(resolve(output, path), "utf8"))
   const record = manifest.documents.find(
     (doc) => doc.identity.scope === "tasks" && doc.identity.id === "sign-in",

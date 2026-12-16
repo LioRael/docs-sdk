@@ -63,7 +63,7 @@ const { epoch, version, content }: Snapshot =
   pending ??
   (await fetch("/draft").then((response) => {
     if (!response.ok) throw new Error("Unable to open the shared draft.")
-    return response.json()
+    return response.json() as Promise<Snapshot>
   }))
 let confirmed = editorDocument(content)
 const store = createMemoryContentStore((text) => text)
@@ -92,7 +92,7 @@ const checkpoint = new Plugin({
               client,
               version: outgoing.version,
               content: portableDocument(confirmed),
-              steps: outgoing.steps.map((step) => step.toJSON()),
+              steps: outgoing.steps.map((step): unknown => step.toJSON()),
             } satisfies PendingDraft),
           )
         }
@@ -131,13 +131,13 @@ async function syncDraft() {
           epoch,
           version: getVersion(view.state),
           client,
-          steps: outgoing?.steps.map((step) => step.toJSON()) ?? [],
+          steps: outgoing?.steps.map((step): unknown => step.toJSON()) ?? [],
         }),
       })
       if (response.status === 409)
         throw new Error("The server restarted. Keep a copy of your local changes before reopening.")
       if (!response.ok) throw new Error("Draft update failed.")
-      const entries: { client: string; step: unknown }[] = await response.json()
+      const entries = (await response.json()) as { client: string; step: unknown }[]
       if (entries.length) {
         const steps = entries.map((entry) => Step.fromJSON(view.state.schema, entry.step))
         const next = applySteps(confirmed, steps)

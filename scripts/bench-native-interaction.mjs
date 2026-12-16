@@ -59,6 +59,7 @@ try {
         })
         await protocol.send("Emulation.setCPUThrottlingRate", { rate: 4 })
 
+        /** @type {Map<string, import("@playwright/test").Response>} */
         const scripts = new Map()
         const collect = (response) => {
           const path = new URL(response.url())
@@ -77,7 +78,9 @@ try {
           throw new Error("The copy control returned unexpected content.")
         const timing = await page.evaluate(() => {
           const navigation = performance.getEntriesByType("navigation")[0]
-          const { lcp, longestInteraction } = window.docsBenchmarkPaint
+          const { lcp, longestInteraction } = /** @type {Window & {
+            docsBenchmarkPaint: { lcp: number | null, longestInteraction: number }
+          }} */ (window).docsBenchmarkPaint
           return {
             dclMs: Math.round(navigation.domContentLoadedEventEnd),
             ttfbMs: Math.round(navigation.responseStart - navigation.requestStart),

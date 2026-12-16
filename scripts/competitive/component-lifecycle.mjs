@@ -8,6 +8,11 @@ import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
 import { createMcpServer } from "../../packages/cli/dist/mcp.js"
 import { createDevBuilder } from "../../packages/site/dist/dev-builder.js"
 
+/**
+ * @typedef {{ contract: string, entity: string, evidence: { source: string }[] }} Finding
+ * @typedef {{ findings: Finding[], snapshotRevision: string }} ContextReport
+ */
+
 const upstream = "794a87cef5cef0c130a207d64fcd0c79a1fd5516"
 const repo = resolve(process.argv[2])
 const cli = resolve("packages/cli/dist/cli.js")
@@ -23,6 +28,7 @@ const development = createDevBuilder(roots[0])
 const steps = []
 const write = (file, text) => Promise.all(roots.map((root) => writeFile(join(root, file), text)))
 const remove = (file) => Promise.all(roots.map((root) => rm(join(root, file))))
+/** @param {string} version */
 const edition = (version) =>
   JSON.stringify({ name: "fumadocs-toc-adoption", version, exports: { ".": "./index.ts" } })
 const aliases = (target) => JSON.stringify({ compilerOptions: { paths: { "@toc": [target] } } })
@@ -40,6 +46,10 @@ const schema = (
 ) => `export const schema = { "~standard": { version: 1, vendor: "fixture", validate(value) {
   return ${allow} && value.component ? { value } : { issues: [{ message: "Component schema rejected this entry." }] }
 } } }`
+/**
+ * @param {string} label
+ * @param {string[]} titles
+ */
 async function verify(label, titles) {
   const start = performance.now()
   const built = await development()
@@ -54,7 +64,9 @@ async function verify(label, titles) {
   const published = (root, file) => readFile(join(root, "dist/site", file))
   const inventories = await Promise.all(roots.map((root) => published(root, "artifacts.json")))
   assert.deepEqual(inventories[0], inventories[1], label + " inventory differs")
-  const manifest = JSON.parse(await published(roots[0], "manifest.json"))
+  const manifest = /** @type {import("@docs-sdk-dev/reader").Manifest} */ (
+    JSON.parse(await published(roots[0], "manifest.json"))
+  )
   assert.deepEqual(manifest.documents.map((d) => d.title).sort(), titles.toSorted(), label)
   steps.push({
     label,
@@ -99,9 +111,13 @@ try {
     "clerk.tsx",
     library("clerk").replace("function TOCEmpty()", "function TOCEmpty(props: { hint?: string })"),
   )
+  // Context and check report findings. The impact report is only serialized.
+  /** @param {...string} args */
   const command = (...args) =>
-    JSON.parse(
-      execFileSync(process.execPath, [cli, ...args, "--root", roots[0]], { encoding: "utf8" }),
+    /** @type {ContextReport} */ (
+      JSON.parse(
+        execFileSync(process.execPath, [cli, ...args, "--root", roots[0]], { encoding: "utf8" }),
+      )
     )
   const impact = command("impact")
   const context = command("context", "--changed")
@@ -121,7 +137,7 @@ try {
     method: "tools/call",
     params: { name: "contracts_check", arguments: { changed: true } },
   })
-  const checked = JSON.parse(response.result.content[0].text)
+  const checked = /** @type {ContextReport} */ (JSON.parse(response.result.content[0].text))
   assert.deepEqual(checked.findings, context.findings)
   assert.equal(checked.snapshotRevision, context.snapshotRevision)
   const changed = await verify("change component signature", ["TOCEmpty", "ClerkEmpty"])

@@ -42,9 +42,20 @@ if (!files.length) {
   files.push(...new Set(paths.split("\0").filter((file) => file.endsWith(".json"))))
 }
 
+/** @type {Map<string, { error: string, value: string }>} */
 const formatted = new Map()
 let checked = 0
+/**
+ * @param {string} path
+ * @param {string} key
+ */
 const pointer = (path, key) => path + "/" + key.replaceAll("~", "~0").replaceAll("/", "~1")
+/**
+ * Parsed JSON reaches this walk unvalidated; each branch checks the fields it reads.
+ * @param {Record<string, unknown> | null | undefined} node
+ * @param {string} file
+ * @param {string} [path]
+ */
 function visit(node, file, path = "") {
   if (!node || typeof node !== "object") return
   if (

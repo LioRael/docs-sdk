@@ -41,7 +41,7 @@ test("the same declared dimension policy drives Site, host and validation, keepi
   )
   await buildSite(root)
   const site = resolve(root, "dist/site")
-  const manifest: Manifest = JSON.parse(await readFile(resolve(site, "manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(resolve(site, "manifest.json"), "utf8")) as Manifest
   assert.equal(manifest.documents.length, 3)
   assert.deepEqual(projectReadingChoices(manifest.dimensionDeclarations)?.packageManager, {
     values: ["npm", "bun"],

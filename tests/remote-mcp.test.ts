@@ -12,9 +12,11 @@ import { createRemoteMcpServer } from "../packages/cli/src/mcp.ts"
 
 const sha256 = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex")
 const cli = resolve("packages/cli/dist/cli.js")
+type ToolCall = { isError: boolean; content: { text: string }[] }
+type Ok = { result: ToolCall }
 type Result =
-  | { result: any; error?: never }
-  | { error: { code: number; message: string; data?: any }; result?: never }
+  | { result: unknown; error?: never }
+  | { error: { code: number; message: string; data: { code: string } }; result?: never }
 const request = (id: number, method: string, params?: Record<string, unknown>) => ({
   jsonrpc: "2.0",
   id,
@@ -314,7 +316,7 @@ test(
           name: "docs_read",
           arguments: { identity: { scope: "guide", id: "planting" }, ...(section && { section }) },
         }),
-      ) as Promise<Result>
+      ) as Promise<Ok>
     assert.equal((await read(2)).result.isError, false)
     const before = pinned.site.stats().requests
     assert.equal((await read(3)).result.isError, false)
@@ -336,7 +338,7 @@ test(
           name: "docs_read",
           arguments: { identity: { scope: "guide", id: "orchard" }, section: "body" },
         }),
-      )) as Result
+      )) as Ok
     ).result
     assert.equal(tampered.isError, true)
     assert.equal(

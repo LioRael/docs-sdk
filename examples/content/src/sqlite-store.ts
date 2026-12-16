@@ -42,7 +42,7 @@ export function sqlitePublicationStore(db: DatabaseSync) {
     return db.prepare("SELECT revision FROM content_live WHERE singleton = 1").get()?.revision as
       string | undefined
   }
-  function verified(json: unknown, revision: string) {
+  function verified(json: unknown, revision: string): unknown {
     if (typeof json !== "string" || digest(json) !== revision)
       throw new DocsError("DOCS_STORE_INTEGRITY", `Stored bytes differ from revision ${revision}.`)
     return JSON.parse(json)
@@ -64,7 +64,9 @@ export function sqlitePublicationStore(db: DatabaseSync) {
     const row = db.prepare("SELECT json FROM content_releases WHERE revision = ?").get(revision)
     if (!row && pinned === undefined)
       throw new DocsError("DOCS_STORE_INTEGRITY", "Missing live release " + revision + ".")
-    return row ? { revision, documents: verified(row.json, revision) } : null
+    return row
+      ? { revision, documents: verified(row.json, revision) as ContentRelease["documents"] }
+      : null
   }
   function readPublishedBatch(ids: readonly string[], pinned?: string) {
     const selected = release(pinned)

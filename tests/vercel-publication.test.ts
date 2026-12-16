@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { createServer } from "node:http"
+import { createServer, type RequestListener } from "node:http"
 import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -38,16 +38,19 @@ export default { collections: Object.values(collections()), site, redirects }
       .digest("hex")
   async function startReader(output: string, pin: string) {
     const fn = resolve(output, "functions/api/document.func")
-    const config = JSON.parse(await readFile(resolve(fn, ".vc-config.json"), "utf8"))
+    const config = JSON.parse(await readFile(resolve(fn, ".vc-config.json"), "utf8")) as {
+      handler: string
+      environment: { INVENTORY_SHA256: string }
+    }
     assert.equal(config.environment.INVENTORY_SHA256, pin)
     const previousPin = process.env.INVENTORY_SHA256
     process.env.INVENTORY_SHA256 = config.environment.INVENTORY_SHA256
-    const { default: handler } = await import(
+    const { default: handler } = (await import(
       pathToFileURL(resolve(fn, config.handler)).href
     ).finally(() => {
       if (previousPin === undefined) delete process.env.INVENTORY_SHA256
       else process.env.INVENTORY_SHA256 = previousPin
-    })
+    })) as { default: RequestListener }
     const server = createServer(handler)
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done))
     t.after(() => new Promise<void>((done) => server.close(() => done())))
@@ -60,9 +63,13 @@ export default { collections: Object.values(collections()), site, redirects }
   const firstPin = await inventoryDigest()
   const output = resolve(root, "output")
   execFileSync(process.execPath, [buildScript, site, output, firstPin])
-  const routes = JSON.parse(await readFile(resolve(output, "config.json"), "utf8")).routes
+  const routes = (
+    JSON.parse(await readFile(resolve(output, "config.json"), "utf8")) as {
+      routes: { src?: string; headers?: unknown }[]
+    }
+  ).routes
   const redirectHeaders = (path: string) =>
-    routes.find((r: { src?: string }) => r.src && new RegExp(r.src).test(path)).headers
+    routes.find((r: { src?: string }) => r.src && new RegExp(r.src).test(path))!.headers
   assert.deepEqual(redirectHeaders("/docs/old/"), { Location: "/docs" + destination })
   assert.deepEqual(redirectHeaders("/docs/external/"), { Location: external })
   const staticRoot = resolve(output, "static/docs")
@@ -90,7 +97,10 @@ export default { collections: Object.values(collections()), site, redirects }
   const [page, nextPage] = await Promise.all([fetch(endpoint + route), fetch(nextEndpoint + route)])
   assert.equal(page.status, 200)
   assert.equal(page.headers.get("content-type"), "text/markdown; charset=utf-8")
-  const manifest = JSON.parse(await readFile(resolve(staticRoot, "manifest.json"), "utf8"))
+  type Manifest = { buildRevision: string; documents: { markdown: string }[] }
+  const manifest = JSON.parse(
+    await readFile(resolve(staticRoot, "manifest.json"), "utf8"),
+  ) as Manifest
   assert.equal(page.headers.get("x-docs-build-revision"), manifest.buildRevision)
   const markdown = await page.text()
   assert.match(markdown, /Open the gate/)
@@ -101,7 +111,7 @@ export default { collections: Object.values(collections()), site, redirects }
   assert.equal(nextPage.status, 200)
   const nextManifest = JSON.parse(
     await readFile(resolve(nextOutput, "static/docs/manifest.json"), "utf8"),
-  )
+  ) as Manifest
   assert.notEqual(nextManifest.buildRevision, manifest.buildRevision)
   assert.equal(nextPage.headers.get("x-docs-build-revision"), nextManifest.buildRevision)
   assert.match(await nextPage.text(), /Close the gate/)

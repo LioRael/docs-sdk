@@ -483,9 +483,9 @@ async function verifyGeneratedImage(origin: string, project: string) {
   const path = new URL(url!).pathname
   const publication = JSON.parse(
     await readFile(join(project, ".docs-sdk/web-publication.json"), "utf8"),
-  )
+  ) as { og: { entries: { path: string }[] }; resources: Record<string, unknown> }
   const relative = path.slice(mounted.length + 1)
-  assert.ok(publication.og.entries.some((entry: { path: string }) => entry.path === relative))
+  assert.ok(publication.og.entries.some((entry) => entry.path === relative))
   assert.ok(!Object.hasOwn(publication.resources, relative))
   const images = await Promise.all([
     fetch(origin + path, { redirect: "manual" }),
@@ -517,7 +517,9 @@ try {
   const fieldNotes = join(scratch, "field-notes-extension")
   await cp(join(root, "tests/fixtures/content-extension"), fieldNotes, { recursive: true })
   const fieldNotesManifest = join(fieldNotes, "package.json")
-  const fieldNotesPackage = JSON.parse(await readFile(fieldNotesManifest, "utf8"))
+  const fieldNotesPackage = JSON.parse(await readFile(fieldNotesManifest, "utf8")) as {
+    peerDependencies: Record<string, string>
+  }
   const sdkVersion = packed.find(({ name }) => name === "@docs-sdk-dev/core")!.version
   fieldNotesPackage.peerDependencies["@docs-sdk-dev/core"] = sdkVersion
   await writeFile(fieldNotesManifest, JSON.stringify(fieldNotesPackage))
@@ -1159,7 +1161,7 @@ Record field notes.
           ["node_modules/@docs-sdk-dev/cli/dist/cli.js", "derivations", ...args, "--json"],
           project,
         ),
-      )
+      ) as { rows: { status: string }[]; sourceReview: string; review: string; status: string }
     const selection = ["--document", "guide/localized"]
     const beforeReview = derivations(selection)
     assert.deepEqual(
@@ -1305,7 +1307,9 @@ Record field notes.
               assert.equal(response?.headers()["cache-control"], "private, no-store")
               await expect(page.locator("[data-packed-density]")).toHaveText("compact")
               await expect
-                .poll(() => page.evaluate(() => Reflect.get(window, "firstContextValue")))
+                .poll(() =>
+                  page.evaluate(() => Reflect.get(window, "firstContextValue") as unknown),
+                )
                 .toBe("compact")
               assert.deepEqual(errors, [])
             } finally {
@@ -1340,10 +1344,8 @@ Record field notes.
       assert.match(home, /<h1>Introduction<\/h1>/)
       const { redirects } = JSON.parse(
         await readFile(join(project, ".next/routes-manifest.json"), "utf8"),
-      )
-      const redirect = redirects.find(
-        (entry: { source: string }) => entry.source === mounted + "/old-guide",
-      )
+      ) as { redirects: { source: string; destination: string; statusCode: number }[] }
+      const redirect = redirects.find((entry) => entry.source === mounted + "/old-guide")
       assert.equal(redirect?.statusCode, 308)
       assert.equal(redirect?.destination, mounted + "/guide/introduction/")
       await withHost(
@@ -1374,7 +1376,13 @@ Record field notes.
             headers: crawler,
           })
           assert.equal(queries.status, 200)
-          const { publicRoutes, requestRoutes, publicStatus, requestStatus } = await queries.json()
+          const { publicRoutes, requestRoutes, publicStatus, requestStatus } =
+            (await queries.json()) as {
+              publicRoutes: string[]
+              requestRoutes: string[]
+              publicStatus: string
+              requestStatus: string
+            }
           assert.ok(
             publicRoutes.some((route: string) =>
               route.split("#", 1)[0]?.endsWith("/guide/capability/"),

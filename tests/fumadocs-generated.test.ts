@@ -10,6 +10,15 @@ import { promisify } from "node:util"
 const run = promisify(execFile)
 const example = resolve("examples/fumadocs")
 
+type GeneratedPage = {
+  url: string
+  title: string
+  html: string
+  markdown: string
+  losses: { source: string }[]
+  release: { content: { blocks: unknown[] }; sources: { provenance: unknown }[] }
+}
+
 test("a generated Fumadocs collection renders the host component and projects the same MDX into portable help", async (t) => {
   const cwd = await mkdtemp(join(example, ".collection-"))
   t.after(() => rm(cwd, { recursive: true, force: true }))
@@ -29,7 +38,7 @@ test("a generated Fumadocs collection renders the host component and projects th
       ],
       { cwd },
     )
-    return JSON.parse(stdout)
+    return JSON.parse(stdout) as GeneratedPage[]
   }
   const [page] = await generate()
   assert.equal(page.url, "/support/licensing")
@@ -105,7 +114,7 @@ test("a source edit after Fumadocs compiles leaves both representations on the c
     ],
     { cwd },
   )
-  const [page] = JSON.parse(stdout)
+  const [page] = JSON.parse(stdout) as GeneratedPage[]
   assert.equal(await readFile(source, "utf8"), edited)
   assert.match(page.html, /<strong>receipt<\/strong>/)
   assert.match(page.markdown, /\*\*receipt\*\*/)

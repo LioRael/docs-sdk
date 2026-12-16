@@ -17,9 +17,9 @@ test("package dependency edges preserve the standalone and framework boundaries"
   const entries = await readdir("packages", { withFileTypes: true })
   const packages = new Map<string, Package>()
   for (const entry of entries.filter((item) => item.isDirectory())) {
-    const manifest: Package = JSON.parse(
+    const manifest = JSON.parse(
       await readFile("packages/" + entry.name + "/package.json", "utf8"),
-    )
+    ) as Package
     packages.set(manifest.name, manifest)
   }
 
@@ -59,9 +59,9 @@ test("package dependency edges preserve the standalone and framework boundaries"
 })
 
 test("Node exposes only named workspace host capabilities", async () => {
-  const { exports }: { exports: Record<string, unknown> } = JSON.parse(
-    await readFile("packages/node/package.json", "utf8"),
-  )
+  const { exports } = JSON.parse(await readFile("packages/node/package.json", "utf8")) as {
+    exports: Record<string, unknown>
+  }
   assert.deepEqual(
     Object.keys(exports)
       .filter((key) => key.startsWith("./internal/"))

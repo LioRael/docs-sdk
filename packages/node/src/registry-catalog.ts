@@ -15,7 +15,10 @@ const localPath = (value: unknown): value is string =>
   /^[\w.-]+(?:\/[\w.-]+)*$/.test(value) &&
   value.split("/").every((part) => part !== "." && part !== "..")
 
-async function resolveRegistry(root: string, input: RegistryLocation) {
+async function resolveRegistry(
+  root: string,
+  input: RegistryLocation,
+): Promise<{ directory: string; manifest: Record<string, unknown> } | undefined> {
   if (input.registry !== undefined) {
     if (
       input.package !== undefined ||
@@ -30,7 +33,7 @@ async function resolveRegistry(root: string, input: RegistryLocation) {
     const file = await realpath(resolve(base, input.registry))
     if (!file.startsWith(base + sep))
       throw new DocsError("DOCS_REGISTRY_RESOURCE", "Registry manifest escapes the project.")
-    const manifest = JSON.parse(await readFile(file, "utf8"))
+    const manifest = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown> | null
     if (
       !manifest ||
       typeof manifest.name !== "string" ||

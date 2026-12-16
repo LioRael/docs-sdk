@@ -31,7 +31,7 @@ function readDirectory(text: string, source: string) {
   function table(value: unknown, key: string): Record<string, unknown> {
     if (typeof value !== "object" || value === null || Array.isArray(value))
       fail(key, "Expected a TOML table.")
-    const prototype = Object.getPrototypeOf(value)
+    const prototype: unknown = Object.getPrototypeOf(value)
     if (prototype !== null && prototype !== Object.prototype) fail(key, "Expected a TOML table.")
     return Object.fromEntries(Object.entries(value))
   }

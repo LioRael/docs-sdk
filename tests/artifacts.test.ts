@@ -11,6 +11,18 @@ import {
   verifySite,
 } from "../packages/node/src/artifacts.ts"
 
+type DiffReply = {
+  total: number
+  items: unknown[]
+  nextCursor?: string
+  navigation: boolean
+  baseline: { inventoryRevision: string }
+  current: { inventoryRevision: string }
+  removedRoutes: string[]
+  routes: Record<string, unknown[]> & { pages: { before: string; after: string }[] }
+  semantic: { documents: unknown[]; navigation: boolean }
+}
+
 test("a verified artifact range can span stream chunks while checking the rest of the file", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "docs-artifact-range-"))
   t.after(() => rm(directory, { recursive: true, force: true }))
@@ -255,7 +267,7 @@ test("publication diff ties byte and route changes to semantic consumer changes 
       execFileSync(process.execPath, [cli, "diff-page", JSON.stringify(input), "--root", root], {
         encoding: "utf8",
       }),
-    )
+    ) as DiffReply
   const request = { against: "old", section: "artifacts", limit: 1 }
   const first = cliPage(request)
   const expectedArtifacts = (["added", "modified", "removed"] as const).flatMap((change) =>
@@ -393,7 +405,7 @@ test("a verified publication diff reports a pure page reorder in whole and paged
         [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--no-project-code"],
         { encoding: "utf8" },
       ),
-    )
+    ) as DiffReply
   const result = cli("diff", baseline, "--baseline-pin", baselinePin, "--current-pin", currentPin)
   assert.deepEqual(result.routes.pages, [])
   assert.deepEqual(result.semantic.documents, [])
@@ -440,7 +452,7 @@ export default { collections: Object.values(collections()), site, redirects }
         [resolve("packages/cli/dist/cli.js"), ...args, "--root", root],
         { encoding: "utf8" },
       ),
-    )
+    ) as DiffReply
   const impact = cli("impact", "--against", baseline, "--baseline-pin", baselinePin)
   assert.deepEqual(impact.removedRoutes, [
     "/original/external/",
@@ -798,7 +810,10 @@ test("mixed delivery resolves aliases, renders verified Markdown on demand and d
     recursive: true,
     filter: (path) => path !== join(root, "artifacts.json"),
   })
-  const manifest = JSON.parse(await readFile(join(mountedRoot, "manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(mountedRoot, "manifest.json"), "utf8")) as Record<
+    string,
+    unknown
+  >
   await writeFile(
     join(mountedRoot, "manifest.json"),
     JSON.stringify({ ...manifest, basePath: "/products/docs" }),

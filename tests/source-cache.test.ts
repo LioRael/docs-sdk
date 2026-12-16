@@ -174,7 +174,9 @@ export default { publication: { targets: ["markdown"] }, collections: [{ id: "wi
   assert.equal(changed.snapshotRevision, first.snapshotRevision)
   assert.notEqual(changed.inventoryRevision, first.inventoryRevision)
   const directory = join(root, changed.directory)
-  const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8")) as {
+    documents: { markdown: string }[]
+  }
   assert.match(await readFile(join(directory, manifest.documents[0].markdown), "utf8"), /caption/)
   assert.deepEqual(cache.sources!.stats(), { hits: 1, loads: 2 })
 })

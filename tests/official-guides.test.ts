@@ -97,7 +97,9 @@ test("the official schema and agent skill publication examples build verbatim", 
   const prefix = "delivery/skills/garden-guide/"
   const reference = await pinned.readText(prefix + "references/watering.md")
   assert.match(reference, /Water when dry/)
-  const receipt = JSON.parse(await pinned.readText(prefix + "receipt.json"))
+  const receipt = JSON.parse(await pinned.readText(prefix + "receipt.json")) as {
+    references: { sha256: string }[]
+  }
   assert.equal(receipt.references[0].sha256, digest(reference))
 })
 
@@ -108,7 +110,10 @@ test("the official editor example commits a draft and publishes the selected rev
   const [editor] = await snippets("sdk/reader-storage.md", "edit-drafts")
   const fixture = join(directory, "edit.mts")
   await writeFile(fixture, editor + "\nexport { store, draft }\n")
-  const { store, draft } = await import(pathToFileURL(fixture).href)
+  const { store, draft } = (await import(pathToFileURL(fixture).href)) as {
+    store: { readPublished(id: string): Promise<unknown> }
+    draft: { id: string; value: unknown }
+  }
   assert.deepEqual(draft.value, { format: "markdown", source: "Sixty days." })
   assert.deepEqual(await store.readPublished(draft.id), draft)
 })

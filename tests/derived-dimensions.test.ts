@@ -60,7 +60,7 @@ test("a discovered navigation view supplies stable published choices and removed
   )
   await buildSite(root)
   const manifest = async (): Promise<Manifest> =>
-    JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8"))
+    JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8")) as Manifest
   const before = await manifest()
   assert.deepEqual(projectReadingChoices(before.dimensionDeclarations)?.product?.values, [
     "products/guide",

@@ -209,7 +209,9 @@ test("embedded documentation survives an offline npm pack/install with zero soft
     ],
     { cwd: consumer },
   )
-  const lock = JSON.parse(await readFile(join(consumer, "package-lock.json"), "utf8"))
+  const lock = JSON.parse(await readFile(join(consumer, "package-lock.json"), "utf8")) as {
+    packages: Record<string, unknown>
+  }
   assert.deepEqual(Object.keys(lock.packages), ["", "node_modules/fixture-embedded"])
   const opened = await discoverDocumentation(consumer, software.name)
   assert.equal(opened.status, "opened")
@@ -249,7 +251,9 @@ import { markdown } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/cor
     },
   }
   const release = await publishDocumentation(options)
-  const inventory = JSON.parse(await readFile(join(release.directory, "artifacts.json"), "utf8"))
+  const inventory = JSON.parse(
+    await readFile(join(release.directory, "artifacts.json"), "utf8"),
+  ) as { files: Record<string, unknown> }
   const contents = await Promise.all(
     Object.keys(inventory.files).map((path) => readFile(join(release.directory, path), "utf8")),
   )

@@ -5,9 +5,17 @@ import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
-import type { CodeAction, Diagnostic, TextDocumentEdit } from "vscode-languageserver"
+import type { CodeAction, Diagnostic, Location, TextDocumentEdit } from "vscode-languageserver"
 
 type EditorDiagnostic = Omit<Diagnostic, "message"> & { message: string }
+type PublishedDiagnostics = { uri: string; version: number; diagnostics: EditorDiagnostic[] }
+type RpcMessage = {
+  id?: number
+  method?: string
+  params: PublishedDiagnostics
+  result?: unknown
+  error?: { message: string }
+}
 
 /** A minimal LSP client: Content-Length framing, requests by ID and a log of published diagnostics. */
 function client(root: string) {
@@ -18,9 +26,12 @@ function client(root: string) {
   )
   let buffer = Buffer.alloc(0)
   let next = 0
-  const pending = new Map<number, (message: any) => void>()
-  const published: any[] = []
-  const waiters: { match: (params: any) => boolean; done: (params: any) => void }[] = []
+  const pending = new Map<number, (message: RpcMessage) => void>()
+  const published: PublishedDiagnostics[] = []
+  const waiters: {
+    match: (params: PublishedDiagnostics) => boolean
+    done: (params: PublishedDiagnostics) => void
+  }[] = []
   let stderr = ""
   child.stderr.on("data", (chunk) => {
     stderr += chunk
@@ -32,7 +43,9 @@ function client(root: string) {
       if (header === -1) return
       const length = Number(/Content-Length: (\d+)/.exec(buffer.subarray(0, header).toString())![1])
       if (buffer.length < header + 4 + length) return
-      const message = JSON.parse(buffer.subarray(header + 4, header + 4 + length).toString("utf8"))
+      const message = JSON.parse(
+        buffer.subarray(header + 4, header + 4 + length).toString("utf8"),
+      ) as RpcMessage
       buffer = buffer.subarray(header + 4 + length)
       if (message.method === "textDocument/publishDiagnostics") {
         published.push(message.params)
@@ -56,13 +69,13 @@ function client(root: string) {
     published,
     stderr: () => stderr,
     notify: (method: string, params?: object) => send({ method, params }),
-    request: (method: string, params?: object) =>
-      new Promise<any>((done, fail) => {
+    request: <T = unknown>(method: string, params?: object) =>
+      new Promise<T>((done, fail) => {
         const id = ++next
         const timer = setTimeout(() => fail(new Error(`${method} timed out. ${stderr}`)), 60_000)
         pending.set(id, (message) => {
           clearTimeout(timer)
-          message.error ? fail(new Error(message.error.message)) : done(message.result)
+          message.error ? fail(new Error(message.error.message)) : done(message.result as T)
         })
         send({ id, method, params })
       }),
@@ -110,7 +123,10 @@ test(
       if (lsp.child.exitCode === null) lsp.child.kill()
     })
 
-    const init = await lsp.request("initialize", {
+    const init = await lsp.request<{
+      serverInfo: { name: string }
+      capabilities: Record<string, unknown>
+    }>("initialize", {
       processId: null,
       rootUri: null,
       capabilities: { workspace: { workspaceEdit: { documentChanges: true } } },
@@ -290,7 +306,7 @@ test(
 
     const hover = async (line: number, character: number) =>
       (
-        await lsp.request("textDocument/hover", {
+        await lsp.request<{ contents: { value: string } } | null>("textDocument/hover", {
           textDocument: { uri },
           position: { line, character },
         })
@@ -302,15 +318,15 @@ test(
     assert.match(await hover(8, 3), /project component[^]*`version`: string, required/)
     assert.match(await hover(2, 8), /\*\*document:guide\/other\*\* · document/)
 
-    const definition = async (line: number, character: number) =>
-      lsp.request("textDocument/definition", {
+    const definition = async <T>(line: number, character: number) =>
+      lsp.request<T>("textDocument/definition", {
         textDocument: { uri },
         position: { line, character },
       })
-    const page = await definition(6, lines[6]!.indexOf("/guide/other/#setup") + 3)
+    const page = await definition<Location>(6, lines[6]!.indexOf("/guide/other/#setup") + 3)
     assert.equal(page.uri, pathToFileURL(resolve(root, "content/pages/guide/other.md")).href)
     assert.equal(page.range.start.line, 8, "the heading the fragment names")
-    const counter = (await definition(10, 3)) as any[]
+    const counter = await definition<Location[]>(10, 3)
     const config = (await readFile(resolve(root, "docs.config.ts"), "utf8")).split("\n")
     assert.deepEqual(
       counter.map((item) => item.uri),
@@ -436,7 +452,9 @@ test(
     t.after(() => {
       if (lsp.child.exitCode === null) lsp.child.kill()
     })
-    const init = await lsp.request("initialize", {
+    const init = await lsp.request<{
+      capabilities: { referencesProvider: unknown; renameProvider: { prepareProvider: unknown } }
+    }>("initialize", {
       capabilities: {
         workspace: {
           workspaceEdit: { documentChanges: true, resourceOperations: ["create", "delete"] },
@@ -451,8 +469,8 @@ test(
       lsp.notify("textDocument/didOpen", { textDocument: { uri, languageId, version: 1, text } })
       return uri
     }
-    const requestAt = (method: string, uri: string, line: number, character: number) =>
-      lsp.request("textDocument/" + method, {
+    const requestAt = <T>(method: string, uri: string, line: number, character: number) =>
+      lsp.request<T>("textDocument/" + method, {
         textDocument: { uri },
         position: { line, character },
         context: { includeDeclaration: true },
@@ -466,35 +484,63 @@ test(
       2,
       JSON.stringify(issues),
     )
-    const template = await requestAt("completion", startUri, 1, "template: wi".length)
+    const template = await requestAt<{ items: { label: string }[] }>(
+      "completion",
+      startUri,
+      1,
+      "template: wi".length,
+    )
     assert.ok(
       template.items.some((item: { label: string }) => item.label === "widget"),
       JSON.stringify(template),
     )
-    const origin = await requestAt("hover", startUri, 1, "template: wi".length)
+    const origin = await requestAt<{ contents: { value: string } }>(
+      "hover",
+      startUri,
+      1,
+      "template: wi".length,
+    )
     assert.match(origin.contents.value, /fixtures\/widgets/)
-    const declaration = await requestAt("definition", startUri, 1, "template: wi".length)
+    const declaration = await requestAt<{ uri: string }>(
+      "definition",
+      startUri,
+      1,
+      "template: wi".length,
+    )
     assert.equal(declaration.uri, pathToFileURL(extension).href)
     const position = code[1]!.indexOf("guide/other") + 2
-    const definitions = await requestAt("definition", tsUri, 1, position)
+    const definitions = await requestAt<{ uri: string }>("definition", tsUri, 1, position)
     assert.equal(definitions.uri, pathToFileURL(other).href)
-    const references = await requestAt("references", tsUri, 1, position)
+    const references = await requestAt<{ uri: string }[]>("references", tsUri, 1, position)
     assert.deepEqual(
       references.map((item: { uri: string }) => item.uri).sort(),
       [pathToFileURL(other).href, startUri, tsUri, tsUri].sort(),
     )
 
-    const route = await requestAt("definition", tsUri, 4, code[4]!.indexOf("/guide/other/") + 3)
+    const route = await requestAt<{ uri: string }>(
+      "definition",
+      tsUri,
+      4,
+      code[4]!.indexOf("/guide/other/") + 3,
+    )
     assert.equal(route.uri, pathToFileURL(other).href)
     const renameParams = {
       textDocument: { uri: tsUri },
       position: { line: 1, character: position },
     }
     assert.equal(
-      (await lsp.request("textDocument/prepareRename", renameParams)).placeholder,
+      (await lsp.request<{ placeholder: string }>("textDocument/prepareRename", renameParams))
+        .placeholder,
       "guide/other",
     )
-    const rename = await lsp.request("textDocument/rename", { ...renameParams, newName: "new" })
+    const rename = await lsp.request<{
+      documentChanges: {
+        kind?: string
+        uri?: string
+        textDocument?: { uri: string; version: number }
+        edits?: { newText: string }[]
+      }[]
+    }>("textDocument/rename", { ...renameParams, newName: "new" })
     assert.ok(
       rename.documentChanges.some(
         (change: { kind?: string; uri?: string }) =>
@@ -527,7 +573,12 @@ test(
     const jsonText =
       '{"schemaVersion":2,"kind":"document","title":"Data","template":"widget","blocks":[]}'
     const jsonUri = open(resolve(root, "content/guide/data.doc.json"), jsonText, "json")
-    const jsonOrigin = await requestAt("definition", jsonUri, 0, jsonText.indexOf("widget") + 2)
+    const jsonOrigin = await requestAt<{ uri: string }>(
+      "definition",
+      jsonUri,
+      0,
+      jsonText.indexOf("widget") + 2,
+    )
     assert.equal(jsonOrigin.uri, pathToFileURL(extension).href)
   },
 )

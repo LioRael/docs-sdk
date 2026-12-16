@@ -15,15 +15,19 @@ const queries = [
 const report = {}
 for (const scenario of scenarios) {
   const root = join(resolve(session), scenario + "-1-site-context")
+  /** @param {string[]} args */
   const call = (args) =>
     execFileSync(process.execPath, [cli, "context", ...args, "--root", root], { encoding: "utf8" })
+  /** @param {string} mode */
   function measure(mode) {
     const start = performance.now()
     let bytes = 0,
+      /** @type {unknown[]} */
       results = []
     if (mode === "batch") {
       const out = call(["--batch", JSON.stringify({ from, queries })])
-      const { consumers, evidence } = JSON.parse(out)
+      const { consumers, evidence } =
+        /** @type {{ consumers: { results: number[] }[], evidence: unknown[] }} */ (JSON.parse(out))
       bytes = Buffer.byteLength(out)
       results = consumers.flatMap((consumer) => consumer.results.map((i) => evidence[i]))
     } else {
@@ -37,8 +41,10 @@ for (const scenario of scenarios) {
     }
     return { results, ms: Math.round(performance.now() - start), bytes }
   }
+  /** @type {Record<string, { ms: number, bytes: number }[]>} */
   const samples = { single: [], batch: [] }
   for (let i = 0; i < 4; i++) {
+    /** @type {Record<string, unknown[]>} */
     const answers = {}
     for (const mode of i % 2 ? ["batch", "single"] : ["single", "batch"]) {
       const { results, ...metrics } = measure(mode)

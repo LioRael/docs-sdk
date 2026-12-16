@@ -110,8 +110,7 @@ export async function evalContentDx() {
     command(process.execPath, [cli, "build"], root)
   }
   const file = (path: string) => readFile(join(root, path), "utf8")
-  const manifest = async (): Promise<Manifest> =>
-    JSON.parse(await file(join(output, "manifest.json")))
+  const manifest = async () => JSON.parse(await file(join(output, "manifest.json"))) as Manifest
   const scripts = async () => {
     const bytes = await readFile(join(root, output, "artifacts.json"))
     return Object.fromEntries(
@@ -243,7 +242,9 @@ export default defineExtension({
     })
     assert.ifError(failure.error)
     assert.equal(failure.status, 1, failure.stdout + failure.stderr)
-    const { diagnostics } = JSON.parse(failure.stderr.trim().split("\n").at(-1)!)
+    const { diagnostics } = JSON.parse(failure.stderr.trim().split("\n").at(-1)!) as {
+      diagnostics: { code: string; source: string; message: string }[]
+    }
     assert.equal(diagnostics[0]?.code, "DOCS_EXTENSION_CONFLICT")
     assert.equal(diagnostics[0]?.source, dependent)
     assert.match(diagnostics[0]?.message, /requires notes at \^2.*Enabled version is 1\.0\.0/)
@@ -295,7 +296,11 @@ export default defineExtension({
       async (step) => {
         let review = ""
         await step("Preview the inferred file and route", () => {
-          const preview = JSON.parse(run("new", "guide/starting"))
+          const preview = JSON.parse(run("new", "guide/starting")) as {
+            file: string
+            route: string
+            review: string
+          }
           assert.equal(preview.file, created)
           assert.equal(preview.route, "/guide/starting/")
           review = preview.review
@@ -316,7 +321,11 @@ export default defineExtension({
       async (step) => {
         let review = ""
         await step("Preview a move and review affected routes", () => {
-          const preview = JSON.parse(run("move", "guide/starting", "guide/getting-ready"))
+          const preview = JSON.parse(run("move", "guide/starting", "guide/getting-ready")) as {
+            findings: unknown[]
+            redirects: unknown[]
+            review: string
+          }
           assert.equal(preview.findings.length, 0)
           assert.deepEqual(preview.redirects, [])
           review = preview.review
@@ -325,7 +334,11 @@ export default defineExtension({
           run("move", "guide/starting", "guide/getting-ready", "--apply", review),
         )
         await step("Explain the new route", () => {
-          const explanation = JSON.parse(run("explain", "/guide/getting-ready/"))
+          const explanation = JSON.parse(run("explain", "/guide/getting-ready/")) as {
+            source: string
+            identity: { id: string }
+            navigation: { directory: string }
+          }
           assert.equal(explanation.source, moved)
           assert.equal(explanation.identity.id, "starting")
           assert.equal(explanation.navigation.directory, "included")

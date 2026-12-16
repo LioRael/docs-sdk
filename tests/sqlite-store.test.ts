@@ -38,27 +38,31 @@ test("independent publish and rollback from the same live release select exactly
   t.after(() => rm(directory, { recursive: true, force: true }))
   const file = join(directory, "content.sqlite")
   const { stdout } = await run(process.execPath, [...args, file, "prepare-releases"])
-  const { first, second, latest } = JSON.parse(stdout)
+  const { first, second, latest } = JSON.parse(stdout) as {
+    first: string
+    second: string
+    latest: string
+  }
   const writers = [
     ["publish", latest],
     ["rollback", first],
   ].map(([action, target]) => {
     const child = fork(args[3]!, [file, action, second, target], { execArgv: args.slice(0, 3) })
     const exited = once(child, "exit")
-    const message = () =>
+    const message = <T>() =>
       Promise.race([
-        once(child, "message").then(([value]) => value),
+        once(child, "message").then(([value]) => value as T),
         exited.then(([code]) => {
           throw new Error("Writer exited before its reply: " + code)
         }),
       ])
-    return { child, ready: message(), message, exited }
+    return { child, ready: message<string>(), message, exited }
   })
   try {
     assert.deepEqual(await Promise.all(writers.map((writer) => writer.ready)), ["ready", "ready"])
     const results = await Promise.all(
       writers.map((writer) => {
-        const result = writer.message()
+        const result = writer.message<{ conflict?: true; revision?: string }>()
         writer.child.send("start")
         return result
       }),
@@ -69,7 +73,7 @@ test("independent publish and rollback from the same live release select exactly
       ...args,
       file,
       "verify-release",
-      winner.revision,
+      winner!.revision!,
       results[0].conflict ? "First" : "Third",
     ])
   } finally {

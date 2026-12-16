@@ -84,14 +84,18 @@ test("public/ is copied byte for byte, checked against generated output, and att
       "ok",
     )
     await writeFile(guide, text)
-    const inventory = JSON.parse(await readFile(resolve(root, "dist/site/artifacts.json"), "utf8"))
+    const inventory = JSON.parse(
+      await readFile(resolve(root, "dist/site/artifacts.json"), "utf8"),
+    ) as { files: Record<string, { bytes: number }> }
     assert.equal(inventory.files["images/logo.png"].bytes, image.length)
     assert.deepEqual(
       await readFile(resolve(root, "dist/site/images/logo.png")),
       image,
       "binary bytes survive",
     )
-    const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+    const manifest = JSON.parse(
+      await readFile(resolve(root, "dist/site/manifest.json"), "utf8"),
+    ) as { snapshot: { roles: Record<string, string> } }
     assert.equal(manifest.snapshot.roles["public/images/logo.png"], "projection")
     const second = await publish(root, snapshot, documents, {
       ...options,

@@ -11,6 +11,7 @@ import { chromium } from "@playwright/test"
 if (!process.argv[2]) throw new Error("Pass the directory printed by reading-setup.mjs")
 const root = resolve(process.argv[2])
 const staticRoot = join(root, "site/dist/site")
+/** @type {Record<string, string>} */
 const mime = {
   ".js": "application/javascript",
   ".css": "text/css",
@@ -49,16 +50,18 @@ const next = spawn(
 )
 let browser
 try {
-  const fuma = await new Promise((resolve, reject) => {
-    let text = ""
-    next.stdout.on("data", (buf) => {
-      text += buf.toString()
-      const url = text.match(/http:\/\/127\.0\.0\.1:\d+/)
-      if (url) resolve(url[0])
+  const fuma = await /** @type {Promise<string>} */ (
+    new Promise((resolve, reject) => {
+      let text = ""
+      next.stdout.on("data", (buf) => {
+        text += buf.toString()
+        const url = text.match(/http:\/\/127\.0\.0\.1:\d+/)
+        if (url) resolve(url[0])
+      })
+      next.once("error", reject)
+      next.once("exit", (code) => reject(new Error("Next exited " + code)))
     })
-    next.once("error", reject)
-    next.once("exit", (code) => reject(new Error("Next exited " + code)))
-  })
+  )
   for (let tries = 0; ; tries++) {
     try {
       const res = await fetch(fuma + "/docs/overview")
@@ -84,12 +87,20 @@ try {
         })
         const page = await context.newPage()
         page.setDefaultTimeout(5000)
+        /** @param {string} id */
         const path = (id) => base + prefix + id.toLowerCase() + (name === "site" ? "/" : "")
+        /** @type {{ task: string, passed: boolean, ms?: number, error?: string }[]} */
         const rows = []
+        /** @param {string} id */
         const go = async (id) => {
           await page.goto(path(id))
           await page.getByRole("heading", { name: id, exact: true }).waitFor()
         }
+        /**
+         * @param {string} label
+         * @param {string} initial
+         * @param {() => Promise<void>} work
+         */
         async function task(label, initial, work) {
           await go(initial)
           const start = performance.now()
@@ -107,6 +118,7 @@ try {
             )
           }
         }
+        /** @param {import("@playwright/test").Locator} loc */
         const visible = (loc) => loc.filter({ visible: true }).first()
         await task("navigate", "Overview", async () => {
           const entry = page.getByRole("link", { name: "Recovery", exact: true })
@@ -179,7 +191,7 @@ try {
     JSON.stringify(
       {
         chromium: browser.version(),
-        setup: JSON.parse(await readFile(join(root, "setup.json"))),
+        setup: /** @type {unknown} */ (JSON.parse(await readFile(join(root, "setup.json")))),
         measurements,
       },
       null,

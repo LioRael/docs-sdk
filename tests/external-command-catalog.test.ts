@@ -25,9 +25,12 @@ test("external CLI discovery publishes exact alias metadata and traces its workf
     readBytes: (path) => readFile(resolve(site, path)),
   })
   const original = await readFile(resolve(root, source), "utf8")
-  const acme = JSON.parse(original).commands[0]
-  const lenso = JSON.parse(await readFile(resolve(root, "content/sources/lenso.json"), "utf8"))
-    .commands[0]
+  const acme = (JSON.parse(original) as { commands: unknown[] }).commands[0]
+  const lenso = (
+    JSON.parse(await readFile(resolve(root, "content/sources/lenso.json"), "utf8")) as {
+      commands: unknown[]
+    }
+  ).commands[0]
   assert.equal(publication.manifest.documents.length, 16)
   assert.ok(publication.manifest.semantic)
   const semantic = createSemanticLoader(publication.manifest.semantic, publication.readText)
@@ -62,7 +65,7 @@ test("external CLI discovery publishes exact alias metadata and traces its workf
 test("the external catalog rejects malformed schemas and duplicate aliases with their source key", async () => {
   const { source: provider } = commandCatalog({ executable: "acme", scope: "acme", source })
   const text = await readFile(resolve(example, source), "utf8")
-  const original = JSON.parse(text)
+  const original = JSON.parse(text) as { commands: Record<string, unknown>[] }
   for (const [input, message] of [
     ["{", /Invalid command catalog JSON/],
     [

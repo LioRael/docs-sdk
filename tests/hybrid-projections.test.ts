@@ -17,7 +17,7 @@ test("changing a renderer dependency changes HTML while Reader, search, semantic
   )
   const text = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
   async function outputs() {
-    const manifest: Manifest = JSON.parse(await text("manifest.json"))
+    const manifest = JSON.parse(await text("manifest.json")) as Manifest
     const document = manifest.documents[0]!
     const paths = [
       document.markdown,

@@ -11,7 +11,7 @@ export const access = defineAccess({
     )?.[1]
     const store = process.env.DOCS_FIXTURE_SESSIONS_FILE
     if (!token || !store) return { session: undefined }
-    const sessions: Record<string, Session> = JSON.parse(await readFile(store, "utf8"))
+    const sessions = JSON.parse(await readFile(store, "utf8")) as Record<string, Session>
     return { session: Object.hasOwn(sessions, token) ? sessions[token] : undefined }
   },
   policies: {

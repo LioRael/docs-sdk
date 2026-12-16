@@ -48,19 +48,20 @@ type Data = Record<string, string>
 
 /** A registry template can ship Markdown and named data fields without a module loader. */
 export function dataTemplate(bytes: string, source: string): Template<Data> {
-  let value
+  let parsed: unknown
   try {
-    value = JSON.parse(bytes)
+    parsed = JSON.parse(bytes)
   } catch {
     throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Expected a JSON template.", { source })
   }
-  const problem = validateSchema(format, value, "template")[0]
+  const problem = validateSchema(format, parsed, "template")[0]
   if (problem)
     throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", problem.message, {
       source,
       field: problem.path,
     })
-  const sections: Section[] = value.sections
+  const value = parsed as { id: string; sections: Section[] }
+  const sections = value.sections
   const fields = sections.filter((section) => section.field !== undefined)
   const jsonSchema = {
     type: "object" as const,

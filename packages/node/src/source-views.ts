@@ -18,6 +18,12 @@ import { matchesFields } from "@docs-sdk-dev/reader/collection"
 import type { SourceView } from "./config.js"
 import type { sourceSession } from "./source-session.js"
 
+/** A collection's `where`: field values to match or a predicate over the record data. */
+type RecordFilter =
+  Readonly<Record<string, unknown>> | ((data: Record<string, unknown> | undefined) => boolean)
+const matchesFilter = (data: Record<string, unknown> | undefined, filter: RecordFilter) =>
+  typeof filter === "function" ? filter(data) : matchesFields(data, filter)
+
 export function isSourceView(value: unknown): value is SourceViewDefinition {
   return (
     typeof value === "object" &&
@@ -111,12 +117,11 @@ export function viewCollections(
       ? (parent.scope ?? parent.id)
       : (scopes.get(source!) ?? source!.documentScope ?? source!.sourceId ?? "docs")
     if (source) scopes.set(source, scope)
-    const base = parent?.where
+    const base: RecordFilter | undefined = parent?.where
     const where =
       base && view.where
         ? (data: Record<string, unknown>) =>
-            (typeof base === "function" ? base(data) : matchesFields(data, base)) &&
-            matchesFields(data, view.where!)
+            matchesFilter(data, base) && matchesFields(data, view.where!)
         : (view.where ?? base)
     return {
       ...parent,
@@ -190,11 +195,11 @@ export async function placeSourceViews(
         dimensions: context,
       }
       const ref = identity.scope + "/" + identity.id
-      const base = parent?.where
-      const inCollection =
-        !base || (typeof base === "function" ? base(record.data) : matchesFields(record.data, base))
-      const selected = inCollection && (!view.where || matchesFields(record.data, view.where))
-      const groups = selected && view.groupBy ? record.data?.[view.groupBy] : []
+      const base: RecordFilter | undefined = parent?.where
+      const data = record.data as Record<string, unknown> | undefined
+      const inCollection = !base || matchesFilter(data, base)
+      const selected = inCollection && (!view.where || matchesFields(data, view.where))
+      const groups: unknown = selected && view.groupBy ? data?.[view.groupBy] : []
       if (
         !(typeof groups === "string"
           ? groups.length
@@ -207,7 +212,7 @@ export async function placeSourceViews(
         })
       const custom =
         selected && view.link
-          ? view.link({ id: record.id, value: record.data, variant: variantId(record.id, context) })
+          ? view.link({ id: record.id, value: data, variant: variantId(record.id, context) })
           : undefined
       if (
         selected &&
@@ -235,7 +240,7 @@ export async function placeSourceViews(
                   page?.placementRoute,
                 ),
               label: custom?.title ?? page?.title ?? record.title,
-              groups: typeof groups === "string" ? [groups] : groups,
+              groups: typeof groups === "string" ? [groups] : (groups as string[]),
               ...(!custom && { document: ref }),
               order: placement.sortBy ? records.length : 0,
             }

@@ -44,6 +44,13 @@ interface ExampleResult {
   export: string
   framework: string
   checks: { kind: string; status: string; detail?: string }[]
+  environmentDigest?: string
+}
+
+interface ExampleReport {
+  status: string
+  snapshotRevision: string
+  examples: ExampleResult[]
 }
 
 test("verify-examples requires execution permission before importing the project", async ({
@@ -106,7 +113,7 @@ test("verify-examples identifies and builds each named framework variant and mou
   const verify = () => run(root, "verify-examples", "--example", "counter/basic", "--allow-execute")
   const result = verify()
   assert.equal(result.status, 0, result.stderr + result.stdout)
-  const report = JSON.parse(result.stdout)
+  const report = JSON.parse(result.stdout) as ExampleReport
   assert.equal(report.status, "pass")
   assert.ok(report.snapshotRevision)
   const examples: ExampleResult[] = report.examples
@@ -136,7 +143,7 @@ test("verify-examples identifies and builds each named framework variant and mou
   assert.equal(rebuilt.status, 0, rebuilt.stderr + rebuilt.stdout)
   const broken = verify()
   assert.notEqual(broken.status, 0)
-  const failed = JSON.parse(broken.stdout)
+  const failed = JSON.parse(broken.stdout) as ExampleReport
   assert.equal(failed.status, "fail")
   assert.notEqual(failed.snapshotRevision, report.snapshotRevision)
   const react = (failed.examples as ExampleResult[]).find(
@@ -213,7 +220,7 @@ test("verify-examples reports a type error on the selected source and omits unde
   }
   const result = run(root, "verify-examples", "--allow-execute", "--example", "broken")
   assert.notEqual(result.status, 0)
-  const report = JSON.parse(result.stdout)
+  const report = JSON.parse(result.stdout) as ExampleReport
   assert.equal(report.status, "fail")
   const examples: ExampleResult[] = report.examples
   assert.deepEqual(
@@ -243,7 +250,7 @@ test("verify-examples reports a type error on the selected source and omits unde
   assert.deepEqual(await publishedEvidence(), { status: "stale", checks: [] })
   const repaired = run(root, "verify-examples", "--allow-execute", "--example", "broken")
   assert.equal(repaired.status, 0, repaired.stderr + repaired.stdout)
-  const current = JSON.parse(repaired.stdout)
+  const current = JSON.parse(repaired.stdout) as ExampleReport
   assert.equal(current.status, "pass")
   assert.notEqual(current.snapshotRevision, report.snapshotRevision)
   assert.equal(current.examples[0].checks[0].status, "passed")
@@ -294,7 +301,7 @@ test("verification distinguishes locked-only and later scoped placements sharing
   assert.equal(built.status, 0, built.stderr + built.stdout)
   const result = run(root, "verify-examples", "--allow-execute")
   assert.notEqual(result.status, 0)
-  const report = JSON.parse(result.stdout)
+  const report = JSON.parse(result.stdout) as ExampleReport
   assert.equal(report.status, "fail")
   const examples: ExampleResult[] = report.examples
   assert.equal(examples.length, 4)

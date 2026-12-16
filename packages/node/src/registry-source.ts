@@ -80,26 +80,28 @@ async function sourceCandidate(root: string, input: SourceResource) {
     const mark = trailing
       ? /\n<!-- docs-sdk ([^\n]+) -->\n$/.exec(before)
       : /^\/\* docs-sdk (.+) \*\/\n/.exec(before)
+    let marked: { [Key in keyof typeof pin]?: unknown } | null | undefined
     if (mark) {
       try {
-        previous = JSON.parse(mark[1]!)
+        marked = JSON.parse(mark[1]!) as typeof marked
         previousSource = trailing ? before.slice(0, mark.index) : before.slice(mark[0].length)
       } catch {
         /* unmanaged */
       }
     }
     if (
-      previous?.name !== pin.name ||
-      previous.package !== pin.package ||
-      previous.registry !== pin.registry ||
+      marked?.name !== pin.name ||
+      marked.package !== pin.package ||
+      marked.registry !== pin.registry ||
       previousSource === undefined ||
-      previous.revision !== digest(previousSource)
+      marked.revision !== digest(previousSource)
     )
       throw new DocsError(
         "DOCS_WRITE_CONFLICT",
         "The target contains local edits or belongs to another resource.",
         { source: file },
       )
+    previous = marked as typeof pin
   }
   const review = digest(canonicalJson([file, before ?? null, after, item.dependencies ?? []]))
   return {
@@ -207,14 +209,21 @@ function bindingText(binding: PackageBinding) {
   return `${registryActivationHeader}${header} */\nexport { default } from ${JSON.stringify(binding.pin.module)}\n`
 }
 
+type LooseBinding = {
+  schemaVersion?: unknown
+  pin?: { [Key in keyof PackageBinding["pin"]]?: unknown } | null
+  pinDigest?: unknown
+  reviewedSource?: unknown
+} | null
+
 function parseBinding(text: string, file: string): PackageBinding {
   const activation = text.startsWith(registryActivationHeader)
   const commentEnd = activation ? text.indexOf("*/", registryActivationHeader.length) : -1
-  let binding
+  let binding: LooseBinding
   try {
     binding = JSON.parse(
       activation ? text.slice(registryActivationHeader.length, commentEnd) : text,
-    )
+    ) as LooseBinding
   } catch {
     throw bindingError(file)
   }
@@ -240,7 +249,7 @@ function parseBinding(text: string, file: string): PackageBinding {
     pin.revision !== digest(binding.reviewedSource)
   )
     throw bindingError(file)
-  return binding
+  return binding as PackageBinding
 }
 
 async function packageCandidate(root: string, input: SourceResource) {

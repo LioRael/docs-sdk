@@ -38,9 +38,11 @@ export const sources = [
     async load({ read }) {
       const source = "content/sources/related-help.json"
       const file = await read(source)
-      const entries: { operation: string; article: string; locale: string }[] = JSON.parse(
-        file.text,
-      )
+      const entries = JSON.parse(file.text) as {
+        operation: string
+        article: string
+        locale: string
+      }[]
       return {
         facts: [],
         relations: entries.map((row) => ({

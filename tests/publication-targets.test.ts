@@ -114,7 +114,12 @@ references:[{name:"watering",document:{scope:"guide",id:"water"},section:"body"}
       readBytes: (path) => readFile(resolve(release, path)),
     })
     const prefix = "delivery/skills/gardener/"
-    const receipt = JSON.parse(await pinned.readText(prefix + "receipt.json"))
+    const receipt = JSON.parse(await pinned.readText(prefix + "receipt.json")) as {
+      package: unknown
+      buildRevision: string
+      instructionsSha256: string
+      references: { sha256: string }[]
+    }
     assert.deepEqual(receipt.package, { name: "use-garden", version: "1.2.3" })
     assert.equal(receipt.buildRevision, result.buildRevision)
     assert.equal(receipt.instructionsSha256, digest(await pinned.readText(prefix + "SKILL.md")))

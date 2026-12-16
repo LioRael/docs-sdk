@@ -21,7 +21,9 @@ test("publish and diff all supported root lockfiles with a compatible single-fil
   assert.equal(toolchainState((await capture(root)).files).toolchain, digest("yarn-one"))
   await writeFile(resolve(root, "pnpm-lock.yaml"), "pnpm-one")
   await buildSite(root)
-  const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8")) as {
+    snapshot: { lockfiles: Record<string, string>; toolchain: string }
+  }
   assert.deepEqual(manifest.snapshot.lockfiles, {
     "pnpm-lock.yaml": digest("pnpm-one"),
     "yarn.lock": digest("yarn-one"),

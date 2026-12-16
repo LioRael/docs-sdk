@@ -56,7 +56,7 @@ export async function readArtifactRange(
   const hash = createHash("sha256")
   const mismatch = () => invalid("Artifact bytes differ from the pinned publication.", path)
   let position = 0
-  for await (const chunk of createReadStream(filename)) {
+  for await (const chunk of createReadStream(filename) as AsyncIterable<Buffer>) {
     const end = position + chunk.length
     if (end > expected.bytes) throw mismatch()
     hash.update(chunk)

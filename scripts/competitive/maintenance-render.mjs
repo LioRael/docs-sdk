@@ -7,9 +7,20 @@ import { tmpdir } from "node:os"
 import { pathToFileURL } from "node:url"
 import { apps, expected, hash } from "./maintenance-fixture.mjs"
 
+/**
+ * @param {string} cmd
+ * @param {string[]} args
+ * @param {string} cwd
+ */
 const command = (cmd, args, cwd) =>
   execFileSync(cmd, args, { cwd, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 })
 
+/**
+ * @param {string} root
+ * @param {string} arm
+ * @param {string} outputRoot
+ * @param {string} checkout
+ */
 export async function render(root, arm, outputRoot, checkout) {
   const cli = join(checkout, "packages/cli/dist/cli.js")
   await mkdir(outputRoot, { recursive: true })
@@ -28,9 +39,12 @@ export async function render(root, arm, outputRoot, checkout) {
     await cp(new URL("./fumadocs.mjs", import.meta.url), join(outputRoot, "build.mjs"))
   }
   const start = performance.now()
+  /** @type {{ route: string, html: string }[]} */
   let pages
   if (arm.startsWith("fumadocs"))
-    pages = JSON.parse(command("node", ["--import", "./register.mjs", "build.mjs"], outputRoot))
+    pages = /** @type {{ route: string, html: string }[]} */ (
+      JSON.parse(command("node", ["--import", "./register.mjs", "build.mjs"], outputRoot))
+    )
   else {
     command("node", [cli, "build", "--root", outputRoot], outputRoot)
     pages = await Promise.all(
@@ -45,7 +59,10 @@ export async function render(root, arm, outputRoot, checkout) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const path = process.argv[2]
   if (!path) throw Error("Supply a maintenance receipt path.")
-  const receipt = JSON.parse(await readFile(path))
+  const receipt =
+    /** @type {{ content: Record<string, string>, trials: { rendered: unknown, scenario: string, arm: string, files: Record<string, string> }[] }} */ (
+      JSON.parse(await readFile(path))
+    )
   const checkout = resolve(process.env.BENCH_CHECKOUT ?? process.cwd())
   const scratch = await mkdtemp(join(tmpdir(), "docs-render-audit-"))
   const builds = new Map()

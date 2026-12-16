@@ -7,6 +7,28 @@ import { join } from "node:path"
 import { sourceReview } from "@docs-sdk-dev/node/internal/authoring"
 import { applyBlock, previewBlock } from "../packages/cli/src/block-edit.ts"
 
+type BlockReply = {
+  status?: string
+  diagnostics: { code: string }[]
+  blocks: {
+    type: string
+    blockId?: string
+    blockIndex: number
+    start: number
+    end: number
+    path: (string | number)[]
+  }[]
+  sourceRevision: string
+  nextOffset?: number
+  text: string
+  start: number
+  end: number
+  nextCursor?: string
+  before: string
+  snapshot: string
+  candidateRevision: string
+}
+
 test("native help block review preserves other bytes and rejects stale or unreviewed writes", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-block-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -186,7 +208,7 @@ test("a native v2 upgrade crosses CLI review and MCP apply while preserving the 
       { encoding: "utf8" },
     )
     assert.equal(result.status, 0, result.stderr)
-    return JSON.parse(result.stdout)
+    return JSON.parse(result.stdout) as unknown
   }
   const expected = {
     file,
@@ -220,7 +242,10 @@ test("a native v2 upgrade crosses CLI review and MCP apply while preserving the 
       method: "tools/call",
       params: { name: "content_upgrade_apply", arguments: input },
     })) as { result: { content: { text: string }[] } }
-    return JSON.parse(reply.result.content[0]!.text)
+    return JSON.parse(reply.result.content[0]!.text) as {
+      status?: string
+      diagnostics: { code: string }[]
+    }
   }
   assert.equal((await mcp(["read"])).status, "denied")
   assert.equal(
@@ -260,7 +285,7 @@ test("a CLI consumer discovers a nested block, pins its position and edits only 
       ],
       { encoding: "utf8" },
     )
-    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+    return JSON.parse(result.status === 0 ? result.stdout : result.stderr) as BlockReply
   }
   const source = JSON.stringify(
     {
@@ -427,7 +452,11 @@ test("CLI and MCP review and commit an embedded Markdown command at a pinned sou
     { encoding: "utf8" },
   )
   assert.equal(inspect.status, 0, inspect.stderr)
-  const first = JSON.parse(inspect.stdout)
+  const first = JSON.parse(inspect.stdout) as {
+    blocks: { type: string }[]
+    nextOffset: number
+    sourceRevision: string
+  }
   assert.deepEqual(
     first.blocks.map((block: { type: string }) => block.type),
     ["list", "paragraph"],

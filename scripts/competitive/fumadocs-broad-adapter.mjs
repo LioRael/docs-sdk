@@ -7,13 +7,30 @@ import {
 } from "@docs-sdk-dev/core"
 import { extractCodeRegion } from "fumadocs-core/mdx-plugins/remark-include"
 
+/**
+ * @param {string} value
+ * @param {string} lang
+ * @param {string} [meta]
+ */
 function codeFence(value, lang, meta) {
   const longest = Math.max(2, ...[...value.matchAll(/`+/g)].map((match) => match[0].length))
   const fence = "`".repeat(longest + 1)
   return fence + lang + (meta ? " " + meta : "") + "\n" + value.replace(/\n$/, "") + "\n" + fence
 }
 
-/** Port the upstream app's static presentation contracts. Retain unknown JSX for the normal migration diagnostics. */
+/**
+ * Port the upstream app's static presentation contracts. Retain unknown JSX for the normal migration diagnostics.
+ * @param {{
+ *   file: string,
+ *   body: string,
+ *   framework?: string,
+ *   frameworkName?: string,
+ *   read: (path: string) => string | undefined,
+ *   iconAssets?: Set<string>,
+ *   stack?: string[],
+ * }} options
+ * @returns {string}
+ */
 export function prepareFumadocsArticle({
   file,
   body,
@@ -30,9 +47,11 @@ export function prepareFumadocsArticle({
     .map((node) => materialized.slice(node.range.start, node.range.end))
   const nameImport = /^import \{ frameworkName \} from ['"]@\/lib\/framework['"];?$/m
   const hasName = framework && helpers.some((text) => nameImport.test(text))
+  /** @type {{ start: number, end: number, replacement: string }[]} */
   const edits = []
   // This host uses literal Lucide imports as decorative title metadata. Keep the original SVG in the native article.
   if (iconAssets) {
+    /** @type {Map<string, { start: number, end: number }>} */
     const imports = new Map()
     for (const node of nodes.filter((node) => node.kind === "esm")) {
       const raw = materialized.slice(node.range.start, node.range.end)
@@ -140,6 +159,7 @@ export function prepareFumadocsArticle({
     if (replacement !== undefined) edits.push({ ...range, replacement })
   }
   // A replaced parent owns its source span. Its children must not apply a second overlapping edit.
+  /** @type {typeof edits} */
   const disjoint = []
   for (const edit of edits.sort((a, b) => a.start - b.start || b.end - a.end))
     if (!disjoint.length || edit.start >= disjoint.at(-1).end) disjoint.push(edit)

@@ -2,40 +2,18 @@
   "typescript(no-explicit-any)": {
     "packages/cli": 2,
     "packages/core": 49,
-    "packages/node": 54,
-    "packages/openapi": 1,
-    "tests": 41
+    "packages/node": 54
   },
   "typescript(no-unsafe-assignment)": {
-    "examples/api-client": 3,
-    "examples/blog": 4,
-    "examples/code-modules": 1,
-    "examples/content": 3,
-    "examples/database": 2,
-    "examples/editor": 49,
-    "examples/embedded-solid": 1,
-    "examples/http-source": 1,
-    "examples/next": 6,
-    "examples/react": 6,
-    "examples/sdk-reference": 1,
-    "packages/cli": 10,
     "packages/core": 4,
     "packages/create": 21,
-    "packages/node": 38,
-    "packages/openapi": 19,
-    "packages/site": 1,
-    "scripts": 394,
-    "tests": 409
+    "packages/node": 7,
+    "scripts": 7
   },
   "typescript(no-unsafe-return)": {
-    "examples/content": 1,
-    "examples/editor": 6,
-    "examples/next": 1,
     "packages/core": 2,
     "packages/create": 1,
-    "packages/node": 8,
-    "packages/openapi": 2,
-    "scripts": 83,
-    "tests": 82
+    "packages/node": 3,
+    "scripts": 1
   }
 }

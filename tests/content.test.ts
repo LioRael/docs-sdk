@@ -23,7 +23,7 @@ import {
   type LiteralBlock,
 } from "@docs-sdk-dev/core/content"
 import { parseContentJson, upgradeContentJsonDocument } from "@docs-sdk-dev/core/content-json"
-import { createSemanticReader, decodeSemanticShard } from "@docs-sdk-dev/reader"
+import { createSemanticReader, decodeSemanticShard, type Manifest } from "@docs-sdk-dev/reader"
 import { helpExample } from "../examples/content/src/help.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -199,7 +199,7 @@ test("the Site and blog publish the shared sign-in content alongside generated o
     const source = await readFile(config, "utf8")
     await buildSite(root)
     const file = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
-    const manifest = JSON.parse(await file("manifest.json"))
+    const manifest = JSON.parse(await file("manifest.json")) as Manifest
     const { blogSite } = await import("../examples/blog/src/site.ts")
     const base = new URL("https://example.test/notebook/")
     const blog = await blogSite(base)
@@ -219,11 +219,13 @@ test("the Site and blog publish the shared sign-in content alongside generated o
       spec,
       await readFile(resolve(root, "content/sources/sessions.openapi.json"), "utf8"),
     )
-    assert.equal(manifest.sources[0].assets[0].revision, digest(spec))
-    const inventory = JSON.parse(await file("artifacts.json"))
+    assert.equal(manifest.sources![0].assets![0].revision, digest(spec))
+    const inventory = JSON.parse(await file("artifacts.json")) as {
+      files: Record<string, { sha256: string }>
+    }
     assert.equal(inventory.files["downloads/sessions.openapi.json"].sha256, digest(spec))
     assert.deepEqual(
-      manifest.sources[0].reads.map((item: { path: string }) => item.path),
+      manifest.sources![0].reads.map((item: { path: string }) => item.path),
       [
         "content/sources/auth/en.md",
         "content/sources/auth/zh.md",
@@ -232,7 +234,7 @@ test("the Site and blog publish the shared sign-in content alongside generated o
       ],
     )
     assert.match(siteHelp, /<strong>account token<\/strong>/)
-    const loader = createSemanticLoader(manifest.semantic, file)
+    const loader = createSemanticLoader(manifest.semantic!, file)
     const relatedHelp = await loader.relations("api:sessions/signIn", {
       type: "references",
       context: { locale: "en" },
@@ -328,7 +330,9 @@ test("verified shard reads reject mixed revisions, retry transient errors, and r
   await assert.rejects(loader.entity("fragment:a"), { code: "DOCS_SHARD_INVALID" })
   bytes = files[0]!.text
   assert.ok(await loader.entity("fragment:a"))
-  const old = JSON.parse(bytes)
+  const old = JSON.parse(bytes) as {
+    entities: { variants: { factRevision?: string; provenanceRevision?: string }[] }[]
+  }
   delete old.entities[0].variants[0].factRevision
   delete old.entities[0].variants[0].provenanceRevision
   const oldBytes = canonicalJson(old)
@@ -828,7 +832,7 @@ test("projection receipts follow the selected fragment through composition, JSON
   ])
   const index = reader(part, root)
   const detached = detachFragment({ type: "include", target: root.id }, {}, index)
-  const restored = JSON.parse(JSON.stringify(detached.content))
+  const restored = JSON.parse(JSON.stringify(detached.content)) as unknown
   assert.ok(isContentTree(restored))
   const reused = composeView(view, reader(fragment(root.id, restored.blocks)))
   assert.deepEqual(projectContent(reused.content).losses, parsed.losses)
@@ -930,7 +934,7 @@ test("a host without a custom projection shows the source-owned text alternative
 
 test("deleted wording remains a portable mark through Markdown, native JSON and HTML", () => {
   const parsed = parseContentMarkdown("Use ~~the **old** name~~ here.")
-  const content = JSON.parse(JSON.stringify(parsed.content))
+  const content = JSON.parse(JSON.stringify(parsed.content)) as unknown
   assert.ok(isContentTree(content))
   assert.deepEqual(content.blocks[0], {
     type: "paragraph",

@@ -55,7 +55,9 @@ try {
   assert.ok(componentUrl, "The packed Astro document session must emit a client island.")
   assert.ok((await stat(join(project, "dist", componentUrl))).isFile())
   assert.match(markdown, /Choose the output directory/)
-  const agent = JSON.parse(await readFile(join(project, "dist/agent/guide/install.json"), "utf8"))
+  const agent = JSON.parse(
+    await readFile(join(project, "dist/agent/guide/install.json"), "utf8"),
+  ) as { buildRevision: string; markdown: string }
   assert.match(agent.buildRevision, /^[a-f0-9]{64}$/)
   assert.match(agent.markdown, /Choose the output directory/)
   assert.equal(await readFile(join(project, "dist/checklist.txt"), "utf8"), "Pack batteries.\n")

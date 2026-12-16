@@ -12,6 +12,24 @@ import { publicationHistory } from "../packages/node/src/publications.ts"
 
 const execFileAsync = promisify(execFile)
 
+type CliReport = {
+  writer?: { host: string; pid: number } | null
+  active: string
+  revisions: string[]
+  alreadyCurrent?: boolean
+  baseline: { buildRevision: string }
+  changes: unknown[]
+  recommendation: string
+  entities: Record<string, { change: string }[]>
+  sourceAssets: string[]
+  sourceReceipts: string[]
+  presentationChanged?: boolean
+  contractsChanged?: boolean
+  mode: string
+  coverage: string
+  unchecked: string[]
+}
+
 test(
   "static publication survives writer termination and can be replayed from the original source bytes",
   { timeout: 180_000 },
@@ -130,7 +148,7 @@ test(
             root,
           ])
         ).stdout,
-      )
+      ) as CliReport
     const live = await cli("history", "--no-project-code")
     assert.deepEqual(live.writer, { host: hostname(), pid: writer.pid })
     assert.equal(live.active, original.buildRevision)
@@ -140,7 +158,7 @@ test(
     assert.deepEqual(await cli("history", "--no-project-code"), live)
     const baseline = () =>
       readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8").then(
-        (text) => JSON.parse(text).buildRevision,
+        (text) => (JSON.parse(text) as { buildRevision: string }).buildRevision,
       )
     assert.equal(await baseline(), current.buildRevision)
     const impact = await cli("impact", "--files")
@@ -190,8 +208,10 @@ test("two fresh CLI processes can publish different titles from one source snaps
       [resolve("packages/cli/dist/cli.js"), "build", "--root", root],
       { env: { ...process.env, SITE_TITLE: title } },
     )
-    const published = JSON.parse(stdout)
-    const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+    const published = JSON.parse(stdout) as { buildRevision: string; inventoryRevision: string }
+    const manifest = JSON.parse(
+      await readFile(resolve(root, "dist/site/manifest.json"), "utf8"),
+    ) as { snapshot: { revision: string } }
     assert.ok((await readFile(resolve(root, "dist/site/index.html"), "utf8")).includes(title))
     return {
       source: manifest.snapshot.revision,
@@ -237,7 +257,7 @@ export default { collections: Object.values(collections()), site, sources }
       [resolve("packages/cli/dist/cli.js"), ...command, "--root", root],
       { env: { ...process.env, SITE_TITLE: title, FEED_STATE: fact } },
     )
-    return JSON.parse(stdout)
+    return JSON.parse(stdout) as CliReport
   }
   await run(["build"], "Atlas", "old")
   assert.equal((await run(["impact"], "Atlas", "old")).recommendation, "none")
@@ -257,7 +277,9 @@ export default { collections: Object.values(collections()), site, sources }
     ["files", "conservative", "rebuild-all"],
   )
   const path = resolve(root, "dist/site/manifest.json")
-  const legacy = JSON.parse(await readFile(path, "utf8"))
+  const legacy = JSON.parse(await readFile(path, "utf8")) as {
+    snapshot: { presentationRevision?: string }
+  }
   delete legacy.snapshot.presentationRevision
   await writeFile(path, JSON.stringify(legacy))
   const older = await run(["impact"], "Atlas", "old")
@@ -291,7 +313,7 @@ export default { collections: Object.values(collections()), sources }
       [resolve("packages/cli/dist/cli.js"), ...command, "--root", root],
       { env: { ...process.env, CATALOG_STATUS: status } },
     )
-    return JSON.parse(stdout)
+    return JSON.parse(stdout) as CliReport
   }
   await run(["build"], "ready")
   const report = await run(["impact"], "pending")
@@ -328,7 +350,7 @@ export default { collections: Object.values(collections()), contractRules }
       [resolve("packages/cli/dist/cli.js"), ...command, "--root", root],
       { env: { ...process.env, APPROVAL_MESSAGE: message } },
     )
-    return JSON.parse(stdout)
+    return JSON.parse(stdout) as CliReport
   }
   await run(["build"], "Awaiting legal review")
   for (const command of [["impact"], ["impact", "--against", "dist/site"]]) {

@@ -21,7 +21,11 @@ test("independent help builds reuse assets and relations and invalidate only pro
       join(root, file),
       id,
     ])
-    return JSON.parse(stdout)
+    return JSON.parse(stdout) as {
+      collected: string[]
+      revision: string
+      assets: [string, ...unknown[]][]
+    }
   }
   const cold = await build()
   assert.deepEqual(cold.collected, ["help", "support-directory"])

@@ -41,7 +41,9 @@ test("an authorized HTTP sync pins bytes and a fresh build reads selected articl
   const address = server.address()
   assert.ok(address && typeof address === "object")
   const url = "http://127.0.0.1:" + address.port + "/articles"
-  const config = JSON.parse(await readFile(join(root, "docs.sources.json"), "utf8"))
+  const config = JSON.parse(await readFile(join(root, "docs.sources.json"), "utf8")) as {
+    sources: Record<string, unknown>
+  }
   config.sources.articles = { kind: "http-json", url, bearerEnv: "DOCS_TEST_ARTICLE_AUTH" }
   await writeFile(join(root, "docs.sources.json"), JSON.stringify(config))
   const old = process.env.DOCS_TEST_ARTICLE_AUTH

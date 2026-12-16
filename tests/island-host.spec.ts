@@ -82,33 +82,49 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
     )
     await server.listen()
     await page.goto(server.resolvedUrls!.local[0]!)
-    await page.waitForFunction(() => (window as any).ready)
-    expect(await page.evaluate(() => (window as any).requests)).toBe(0)
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>).ready)
+    expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).requests)).toBe(
+      0,
+    )
     await page.locator("#actual").hover()
-    await expect.poll(() => page.evaluate(() => (window as any).requests)).toBe(1)
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as Record<string, unknown>).requests))
+      .toBe(1)
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
     await page.getByText("Activate", { exact: true }).click()
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(3)
     expect(
       await page.evaluate(
-        () => document.querySelector("#actual button") === (window as any).original,
+        () =>
+          document.querySelector("#actual button") ===
+          (window as unknown as Record<string, unknown>).original,
       ),
     ).toBe(true)
     expect(
       await page.evaluate(
-        () => document.querySelector("#stale button") === (window as any).originalStale,
+        () =>
+          document.querySelector("#stale button") ===
+          (window as unknown as Record<string, unknown>).originalStale,
       ),
     ).toBe(false)
-    expect(await page.evaluate(() => (window as any).shadow)).toBe(true)
+    expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).shadow)).toBe(
+      true,
+    )
     await page.locator("#actual button").click()
     await expect(page.locator("#actual button")).toHaveText("React 1")
     await expect(page.locator("#snapshot button")).toHaveText("React 0")
-    expect(await page.evaluate(() => (window as any).update())).toBe(true)
+    expect(
+      await page.evaluate(() => (window as unknown as { update: () => unknown }).update()),
+    ).toBe(true)
     await expect(page.locator("#snapshot button")).toHaveText("Native 0")
     await page.getByText("Start delayed mount").click()
-    await page.waitForFunction(() => (window as any).started)
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>).started)
     await page.getByText("Cancel").click()
-    await page.waitForFunction(() => (window as any).aborted && (window as any).disposed)
+    await page.waitForFunction(
+      () =>
+        (window as unknown as Record<string, unknown>).aborted &&
+        (window as unknown as Record<string, unknown>).disposed,
+    )
     await expect(page.locator("#actual")).toHaveText("React 0")
     await expect(page.locator("#late")).toHaveText("Late fallback")
     await expect(page.locator("#never")).toHaveText("Permanent fallback")
@@ -194,30 +210,32 @@ test("resource-only intent preloads the closure once without evaluation or activ
     await expect
       .poll(() =>
         page.evaluate(() =>
-          Reflect.get(window, "events").some(
+          (Reflect.get(window, "events") as { status: string }[]).some(
             (event: { status: string }) => event.status === "reused",
           ),
         ),
       )
       .toBe(true)
-    expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBeUndefined()
+    expect(await page.evaluate(() => Reflect.get(window, "evaluated") as unknown)).toBeUndefined()
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
     await expect(page.locator("#first")).not.toHaveCSS("color", "rgb(255, 0, 0)")
     expect(requests).not.toContain("/disabled.js")
-    await page.evaluate(() => Reflect.get(window, "prepareOnly")())
-    expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBe(1)
+    await page.evaluate(() =>
+      (Reflect.get(window, "prepareOnly") as (...args: unknown[]) => unknown)(),
+    )
+    expect(await page.evaluate(() => Reflect.get(window, "evaluated") as unknown)).toBe(1)
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
-    expect(await page.evaluate(() => Reflect.get(window, "exampleEvents"))).toEqual([])
+    expect(await page.evaluate(() => Reflect.get(window, "exampleEvents") as unknown)).toEqual([])
     await page.locator("#activate").click()
     await expect(page.locator("#first")).toHaveText("Island mounted")
     await expect(page.locator("#second")).toHaveText("Second fallback")
     await expect
-      .poll(() => page.evaluate(() => Reflect.get(window, "exampleEvents")))
+      .poll(() => page.evaluate(() => Reflect.get(window, "exampleEvents") as unknown))
       .toEqual([
         ["example.activated", "setup-preview"],
         ["example.run", "setup-preview"],
       ])
-    expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBe(1)
+    expect(await page.evaluate(() => Reflect.get(window, "evaluated") as unknown)).toBe(1)
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
@@ -300,9 +318,9 @@ test("shared hints wait for initial rendering and promote surviving reader inten
     await expect(page.locator("[data-ready]")).toHaveCount(1)
     await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(0)
 
-    await page.evaluate(() => Reflect.get(window, "block")())
+    await page.evaluate(() => (Reflect.get(window, "block") as (...args: unknown[]) => unknown)())
     await expect.poll(() => hints.slice()).toEqual(["/blocking-intent.js"])
-    await page.evaluate(() => Reflect.get(window, "promote")())
+    await page.evaluate(() => (Reflect.get(window, "promote") as (...args: unknown[]) => unknown)())
     await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(1)
     blocking.resolve()
     await expect.poll(() => hints.slice()).toEqual(["/blocking-intent.js", "/intent.js"])
@@ -389,15 +407,25 @@ test("host operations share the document's hint budget and abort only when every
       .toEqual(["/fourth", "/second", "/shared", "/third"])
     await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(0)
 
-    await page.evaluate(() => Reflect.get(window, "cancel")(0, 2))
+    await page.evaluate(() =>
+      (Reflect.get(window, "cancel") as (...args: unknown[]) => unknown)(0, 2),
+    )
     await expect
-      .poll(() => page.evaluate(() => Reflect.get(window, "aborted")))
+      .poll(() => page.evaluate(() => Reflect.get(window, "aborted") as unknown))
       .toEqual(["/second"])
     await expect.poll(() => requests.filter((path) => path === "/hint.js").length).toBe(1)
     release()
-    await expect.poll(() => page.evaluate(() => Reflect.get(window, "results")[1])).toBe("/shared")
-    expect(await page.evaluate(() => Reflect.get(window, "results")[0])).toBeUndefined()
-    expect(await page.evaluate(() => Reflect.get(window, "results")[2])).toBeUndefined()
+    await expect
+      .poll(() =>
+        page.evaluate(() => (Reflect.get(window, "results") as Record<number, unknown>)[1]),
+      )
+      .toBe("/shared")
+    expect(
+      await page.evaluate(() => (Reflect.get(window, "results") as Record<number, unknown>)[0]),
+    ).toBeUndefined()
+    expect(
+      await page.evaluate(() => (Reflect.get(window, "results") as Record<number, unknown>)[2]),
+    ).toBeUndefined()
     expect(requests.filter((path) => path === "/shared")).toHaveLength(1)
 
     requests.length = 0
@@ -465,7 +493,7 @@ test("diagnostic callback failures leave queued resource hints running", async (
     await page.goto(server.resolvedUrls!.local[0]!)
     await second
     await expect
-      .poll(() => page.evaluate(() => Reflect.get(window, "statuses")))
+      .poll(() => page.evaluate(() => Reflect.get(window, "statuses") as unknown))
       .toEqual(["queued", "loaded", "loaded"])
     expect(errors).toEqual([])
   } finally {

@@ -73,6 +73,7 @@ test("tabular adapters locate duplicate identities, malformed rows and record sc
   ])
     await assert.rejects(
       run(source!, text!),
-      (error: any) => error.code === "DOCS_SOURCE_INVALID" && error.location?.source === source,
+      (error: { code: string; location?: { source?: string } }) =>
+        error.code === "DOCS_SOURCE_INVALID" && error.location?.source === source,
     )
 })

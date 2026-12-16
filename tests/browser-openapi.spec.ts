@@ -59,7 +59,7 @@ test("a browser resolves a JSON API's referenced YAML file from a host-owned fil
         ["input/api.json", api!],
         ["模型/Pet.yaml", model!],
       ])
-      const provider: typeof import("@docs-sdk-dev/openapi") = await import(url)
+      const provider = (await import(url)) as typeof import("@docs-sdk-dev/openapi")
       const spec = await provider.extractOpenApi(async (path) => {
         const file = files.get(path)!
         const revision = Array.from(

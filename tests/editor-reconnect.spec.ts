@@ -140,7 +140,7 @@ test("built editors recover committed Chinese input after a host restart and iso
       (request) => request.method() === "POST" && request.url().endsWith("/draft"),
     )
     await sync.click()
-    const originalClient = (await originalPost).postDataJSON().client
+    const originalClient = ((await originalPost).postDataJSON() as { client: string }).client
     await expect(page.getByRole("status")).toHaveText("Draft update failed.")
     expect(dropAcknowledgement).toBe(false)
     await stop!()
@@ -171,7 +171,7 @@ test("built editors recover committed Chinese input after a host restart and iso
     await page.evaluate(() => {
       // Previous builds saved checkpoints without a version or history marker.
       const key = "docs-sdk:network-draft:" + location.pathname
-      const saved = JSON.parse(sessionStorage.getItem(key)!)
+      const saved = JSON.parse(sessionStorage.getItem(key)!) as { schemaVersion?: number }
       delete saved.schemaVersion
       sessionStorage.setItem(key, JSON.stringify(saved))
       history.replaceState(null, "")

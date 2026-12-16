@@ -74,20 +74,33 @@ async function lookup(root: string, input: CatalogEntry, version?: string) {
 }
 
 export async function loadRegistryTemplate(root: string, bytes: string, source: string) {
-  let record
+  let data: unknown
   try {
-    record = JSON.parse(bytes)
+    data = JSON.parse(bytes)
   } catch {
     return dataTemplate(bytes, source)
   }
-  if (!record?.registry) return dataTemplate(bytes, source)
-  const pin: Pin = record.registry
-  if (pin.mode === "copy") return dataTemplate(JSON.stringify(record.definition), source)
+  if (!record(data) || !data.registry) return dataTemplate(bytes, source)
+  const pin: { [Key in keyof Pin]?: unknown } = record(data.registry) ? data.registry : {}
+  if (pin.mode === "copy") return dataTemplate(JSON.stringify(data.definition), source)
   if (pin.mode !== "package")
     throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Expected copy or package mode.", {
       source,
     })
-  const current = await lookup(root, pin)
+  if (
+    typeof pin.name !== "string" ||
+    (pin.package !== undefined && typeof pin.package !== "string") ||
+    (pin.registry !== undefined && typeof pin.registry !== "string")
+  )
+    throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Expected a registry template pin.", {
+      source,
+    })
+  const current = await lookup(root, {
+    name: pin.name,
+    mode: pin.mode,
+    ...(pin.package !== undefined && { package: pin.package }),
+    ...(pin.registry !== undefined && { registry: pin.registry }),
+  })
   if (
     current.pin.version !== pin.version ||
     current.pin.revision !== pin.revision ||
@@ -112,7 +125,10 @@ export async function loadRegistryTemplate(root: string, bytes: string, source: 
         },
       ],
     )
-  return { ...dataTemplate(canonicalJson(current.definition), source), revision: pin.revision }
+  return {
+    ...dataTemplate(canonicalJson(current.definition), source),
+    revision: current.pin.revision,
+  }
 }
 
 async function candidate(root: string, request: RegistryInput) {

@@ -2,24 +2,50 @@ import { existsSync, globSync, readFileSync, readdirSync } from "node:fs"
 import { join, relative, resolve, sep } from "node:path"
 import ts from "typescript"
 
+/**
+ * @typedef {{
+ *   name: string,
+ *   dependencies?: Record<string, string>,
+ *   optionalDependencies?: Record<string, string>,
+ *   peerDependencies?: Record<string, string>,
+ *   exports?: Record<string, ExportTarget>,
+ *   bin?: Record<string, ExportTarget>,
+ * }} PackageManifest
+ * @typedef {string | null | { [condition: string]: ExportTarget }} ExportTarget
+ */
+
+/** @type {Map<string, { root: string, manifest: PackageManifest }>} */
 const packages = new Map()
 for (const folder of readdirSync("packages", { withFileTypes: true })) {
   if (!folder.isDirectory()) continue
   const root = join("packages", folder.name)
-  const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+  const manifest = /** @type {PackageManifest} */ (
+    JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+  )
   packages.set(manifest.name, { root, manifest })
 }
 
+/** @type {Set<string>} */
 const errors = new Set()
+/** @type {Map<string, string[]>} */
 const graph = new Map()
 const framework =
   /^(?:@solidjs\/|solid-js(?:\/|$)|@ui-sdk\/(?:solid|react|vue|svelte)(?:\/|$)|react(?:-dom)?(?:\/|$)|next(?:\/|$)|vue(?:\/|$)|svelte(?:\/|$)|vite(?:\/|$))/
 const reader = "@docs-sdk-dev/reader"
 const core = "@docs-sdk-dev/core"
 const web = "@docs-sdk-dev/web"
+/**
+ * @param {string} specifier
+ * @param {string} name
+ */
 const belongsTo = (specifier, name) => specifier === name || specifier.startsWith(name + "/")
+/**
+ * @param {string} specifier
+ * @param {string[]} allowed
+ */
 const otherSdkPackage = (specifier, allowed) =>
   specifier.startsWith("@docs-sdk-dev/") && !allowed.some((name) => belongsTo(specifier, name))
+/** @type {Map<string, (name: string) => boolean>} */
 const forbidden = new Map([
   [reader, (name) => otherSdkPackage(name, [reader])],
   [
@@ -49,6 +75,11 @@ const forbidden = new Map([
   ["@docs-sdk-dev/next", (name) => belongsTo(name, "@docs-sdk-dev/site")],
 ])
 
+/**
+ * @param {string} name
+ * @param {string} root
+ * @param {ExportTarget | undefined} target
+ */
 function checkExport(name, root, target) {
   if (!target) return
   if (typeof target === "object") {
@@ -116,7 +147,12 @@ for (const [name, { root, manifest }] of packages) {
   }
 }
 
+/** @type {Set<string>} */
 const checked = new Set()
+/**
+ * @param {string} name
+ * @param {string[]} [chain]
+ */
 function visit(name, chain = []) {
   if (chain.includes(name)) {
     errors.add("Package dependency cycle: " + [...chain, name].join(" -> "))

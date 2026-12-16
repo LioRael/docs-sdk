@@ -120,7 +120,11 @@ test("apply refuses malformed requests, unknown or altered plans, a held lock an
     const names = await readdir(journals)
     assert.equal(names.length, 1)
     const [journal] = names
-    const recorded = JSON.parse(await readFile(resolve(journals, journal!), "utf8"))
+    const recorded = JSON.parse(await readFile(resolve(journals, journal!), "utf8")) as {
+      state: string
+      snapshot: string
+      files: unknown[]
+    }
     assert.equal(recorded.state, "applied")
     assert.equal(recorded.snapshot, details.snapshot)
     assert.deepEqual(recorded.files, [
@@ -199,7 +203,7 @@ test("the source lock excludes concurrent writers and safely recovers a killed o
   const exited = once(child, "exit")
   try {
     const ready = await Promise.race([
-      once(child, "message").then(([message]) => message),
+      once(child, "message").then(([message]) => message as unknown),
       exited.then(() => "exit"),
     ])
     assert.equal(ready, "held")

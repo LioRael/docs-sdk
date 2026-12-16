@@ -15,7 +15,7 @@ const readText = async (path: string) => {
   if (!response.ok) throw new Error(`Could not load ${path}: ${response.status}`)
   return response.text()
 }
-const manifest: Manifest = JSON.parse(await readText("manifest.json"))
+const manifest = JSON.parse(await readText("manifest.json")) as Manifest
 const runtime = createDocsRuntime({ reader: { manifest, readText } })
 const accountReader = createSemanticReader(accountIndex)
 function AccountHelp(props: { locale: string }) {

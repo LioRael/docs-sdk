@@ -30,7 +30,9 @@ await mkdir(dirname(fn), { recursive: true })
 await mkdir(fn)
 for await (const { path, bytes } of readPublicationArtifacts(pin, host)) {
   if (path === "manifest.json") {
-    const manifest = JSON.parse(new TextDecoder().decode(bytes))
+    const manifest = /** @type {import("@docs-sdk-dev/reader").Manifest} */ (
+      JSON.parse(new TextDecoder().decode(bytes))
+    )
     const base = manifest.basePath ?? ""
     if (base) mount = filePath(staticRoot, base.slice(1))
     for (const { from, to } of manifest.redirects ?? []) {

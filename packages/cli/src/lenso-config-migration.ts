@@ -2,6 +2,8 @@ import { parse, type Node, type Expression } from "acorn"
 import type { MigrationDiagnostic } from "./migrate.js"
 
 const segment = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value)
 const safeScope = (s: unknown): s is string =>
   typeof s === "string" && s.split("/").every((p) => segment.test(p))
 interface LegacyEntry {
@@ -110,11 +112,9 @@ function collection(node: Expression, declarations: Map<string, string>): Legacy
     throw Error(
       "Port template rendering to a named Markdown section. Only string literals or entry.data fields can be translated losslessly.",
     )
-  for (const row of entries) {
+  for (const row of entries as unknown[]) {
     if (
-      !row ||
-      typeof row !== "object" ||
-      Array.isArray(row) ||
+      !isRecord(row) ||
       !Object.keys(row).every((k) =>
         ["id", "title", "data", "slug", "dimensions", "description"].includes(k),
       ) ||
@@ -142,11 +142,19 @@ function collection(node: Expression, declarations: Map<string, string>): Legacy
       )
     let value = row.data
     for (const k of path)
-      value = value && typeof value === "object" && Object.hasOwn(value, k) ? value[k] : undefined
+      value =
+        value && typeof value === "object" && Object.hasOwn(value, k)
+          ? (value as Record<string, unknown>)[k]
+          : undefined
     if (text === undefined && typeof value !== "string")
       throw Error("The shared template must return Markdown text for every entry.")
   }
-  return { id, scope, entries, ...(text !== undefined ? { literal: text } : { field: path }) }
+  return {
+    id,
+    scope,
+    entries: entries as LegacyEntry[],
+    ...(text !== undefined ? { literal: text } : { field: path }),
+  }
 }
 
 /** Inspect declarations without importing or invoking the upstream project. */
@@ -201,7 +209,7 @@ export function reviewLensoConfig(
           const list = literal(value)
           if (!Array.isArray(list) || !list.every((v) => typeof v === "string" && segment.test(v)))
             throw Error("Review dynamic dimension definitions.")
-          dimensions = list
+          dimensions = list as string[]
         } else if (key === "collections" && value.type === "ArrayExpression") {
           for (const n of value.elements)
             if (n) {

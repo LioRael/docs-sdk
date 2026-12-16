@@ -269,7 +269,9 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     await expect(
       page.getByRole("button", { name: "Updated React CSS button", exact: true }),
     ).toHaveCSS("border-radius", "7px")
-    const receipt = JSON.parse(await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8"))
+    const receipt = JSON.parse(
+      await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8"),
+    ) as { inventoryRevision: string }
     const pinned = await openPinnedReader(receipt.inventoryRevision, {
       sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
       readBytes: (path) => readFile(resolve(root, "dist/site", path)),

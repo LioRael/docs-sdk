@@ -46,10 +46,10 @@ test("a Solid app owns the help route and reads the selected publication without
     await server.listen()
     const { renderHelp } = await server.ssrLoadModule("/src/server.tsx")
     const readText = (path: string) => readFile(resolve("apps/playground/dist/site", path), "utf8")
-    const rendered = await renderHelp(JSON.parse(await readText("manifest.json")), readText, {
+    const rendered = (await renderHelp(JSON.parse(await readText("manifest.json")), readText, {
       scope: "guide",
       id: "getting-started",
-    })
+    })) as string
     expect(rendered).toContain("Start locally")
     expect(rendered).toContain("Product help")
     await page.goto(server.resolvedUrls!.local[0]!)

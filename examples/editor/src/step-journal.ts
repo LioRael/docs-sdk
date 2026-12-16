@@ -30,7 +30,7 @@ export async function openStepJournal(path: string, initial: ContentTree) {
       since(version: number): LoggedStep[] {
         return after.all(version).map((row, i) => {
           if (row.version !== version + i + 1) throw new Error("Incomplete editor step history.")
-          return { client: String(row.client), step: JSON.parse(String(row.step)) }
+          return { client: String(row.client), step: JSON.parse(String(row.step)) as unknown }
         })
       },
       append(version: number, entries: LoggedStep[]) {

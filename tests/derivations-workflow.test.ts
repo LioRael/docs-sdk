@@ -139,7 +139,9 @@ test("a confirmation refuses target changes and conflicting batches", async (t) 
   assert.ok(next.review)
   await confirmDerivations(root, next.review)
   assert.equal((await reportDerivations(root)).summary.current, 2)
-  const lockContent = JSON.parse(await readFile(lock, "utf8"))
+  const lockContent = JSON.parse(await readFile(lock, "utf8")) as {
+    acknowledgements: Record<string, unknown>
+  }
   assert.deepEqual(Object.keys(lockContent.acknowledgements), [
     "document:tool/install@platform=ios",
     "document:tool/install@platform=linux",

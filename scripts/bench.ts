@@ -165,7 +165,7 @@ try {
   const sizes = await Promise.all(
     (await readdir(dir))
       .filter((file) => file.endsWith(".js"))
-      .map(async (file) => [file, (await stat(`${dir}/${file}`)).size]),
+      .map(async (file) => [file, (await stat(`${dir}/${file}`)).size] as const),
   )
   console.log(
     JSON.stringify({

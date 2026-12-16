@@ -61,7 +61,7 @@ test("outline actions copy the current Markdown through soft navigation", async 
   await page.evaluate(() => Reflect.set(window, "pageActionsLoaded", true))
   await page.getByRole("link", { name: "the next step" }).click()
   await expect(page).toHaveURL(/\/guide\/next\/$/)
-  expect(await page.evaluate(() => Reflect.get(window, "pageActionsLoaded"))).toBe(true)
+  expect(await page.evaluate(() => Reflect.get(window, "pageActionsLoaded") as unknown)).toBe(true)
   await checkClipboard("next")
 })
 

@@ -5,7 +5,18 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
+import type { Manifest } from "@docs-sdk-dev/reader"
 import { prepareLensoMigration } from "../packages/cli/src/lenso-migration.ts"
+
+type MigrationReply = {
+  summary: { ready: number }
+  skipped: { file: string }[]
+  diagnostics: { line: number; message: string }[]
+  planRevision: string
+  status: string
+  files: { text: string }[]
+  pages: unknown[]
+}
 
 const run = promisify(execFile)
 const cli = resolve("packages/cli/dist/cli.js")
@@ -13,7 +24,7 @@ const fixture = resolve("tests/fixtures/lenso-legacy")
 const command = async (root: string, ...args: string[]) =>
   JSON.parse(
     (await run(process.execPath, [cli, "--root", root, ...args], { maxBuffer: 8_000_000 })).stdout,
-  )
+  ) as MigrationReply
 
 test("a reviewed Lenso migration preserves four actual editions, heading fragments, locale text and upstream plugin locations", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-lenso-"))
@@ -51,10 +62,20 @@ test("a reviewed Lenso migration preserves four actual editions, heading fragmen
   const migrated = join(root, "migrated-lenso")
   await command(migrated, "check")
   await command(migrated, "build")
-  const old = JSON.parse(await readFile(join(legacy, "published-pages.json"), "utf8"))
-  const manifest = JSON.parse(await readFile(join(migrated, "dist/site/manifest.json"), "utf8"))
+  const old = JSON.parse(await readFile(join(legacy, "published-pages.json"), "utf8")) as {
+    pages: {
+      id: string
+      route: string
+      title: string
+      dimensions: unknown
+      headings: { id: string }[]
+    }[]
+  }
+  const manifest = JSON.parse(
+    await readFile(join(migrated, "dist/site/manifest.json"), "utf8"),
+  ) as Manifest
   for (const page of old.pages.filter((p: { id: string }) => p.id === "install")) {
-    const doc = manifest.documents.find((p: { route: string }) => p.route === page.route)
+    const doc = manifest.documents.find((p: { route: string }) => p.route === page.route)!
     assert.deepEqual(doc.identity, {
       id: "install",
       scope: "examples/cli",

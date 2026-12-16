@@ -31,7 +31,7 @@ const peers = ["left", "right"].map((id) => {
 
 // The in-page authority accepts steps against a single version. ProseMirror rebases unconfirmed edits at each peer.
 let confirmed = peers[0]!.view.state.doc
-const log: { step: ReturnType<Step["toJSON"]>; client: string | number }[] = []
+const log: { step: unknown; client: string | number }[] = []
 function receive({ view }: (typeof peers)[number]) {
   const missing = log.slice(getVersion(view.state))
   if (missing.length)
@@ -57,7 +57,12 @@ function sync() {
       candidate = result.doc
     }
     confirmed = candidate
-    log.push(...outgoing.steps.map((step) => ({ step: step.toJSON(), client: outgoing.clientID })))
+    log.push(
+      ...outgoing.steps.map((step) => ({
+        step: step.toJSON() as unknown,
+        client: outgoing.clientID,
+      })),
+    )
   }
   peers.forEach(receive)
   element("status").textContent = "Both drafts synced"

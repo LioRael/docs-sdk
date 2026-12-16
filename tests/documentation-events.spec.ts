@@ -35,7 +35,9 @@ test("a static Site observer records committed soft visits once per page", async
     await page.addInitScript(() => {
       const observed: string[] = []
       window.addEventListener("documentation-observed", (event) => {
-        const { name, data } = (event as CustomEvent).detail
+        const { name, data } = (
+          event as CustomEvent<{ name: string; data: { subject: { document: string } } }>
+        ).detail
         if (name !== "section.read") observed.push(name + ":" + data.subject.document)
         if (name === "content.copied") document.documentElement.dataset.copy = JSON.stringify(data)
         if (name === "product.switched")

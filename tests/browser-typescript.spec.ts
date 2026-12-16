@@ -41,7 +41,7 @@ test("a browser reads a selected TSX file and extracts public prop evidence on d
     })
     const prop = await page.evaluate(async (moduleUrl) => {
       const file = document.querySelector("input")!.files![0]!
-      const provider: typeof import("@docs-sdk-dev/typescript") = await import(moduleUrl)
+      const provider = (await import(moduleUrl)) as typeof import("@docs-sdk-dev/typescript")
       const bytes = await file.arrayBuffer()
       const revision = Array.from(
         new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),

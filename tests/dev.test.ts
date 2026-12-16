@@ -299,7 +299,10 @@ test("dev serves the mount path and content of the active publication after roll
     assert.equal(response.status, 200)
     assert.ok((await response.text()).includes(title))
     assert.equal((await request(`/${other}/guide/start/`)).status, 404)
-    const manifest = await (await request(`/${prefix}/manifest.json`)).json()
+    const manifest = (await (await request(`/${prefix}/manifest.json`)).json()) as {
+      basePath: string
+      buildRevision: unknown
+    }
     assert.equal(manifest.basePath, "/" + prefix)
     return manifest.buildRevision as string
   }
