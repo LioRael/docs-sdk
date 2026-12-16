@@ -13,4 +13,4 @@ docs mcp --root /absolute/path/to/project
 
 先安装 [Docs SDK CLI](/zh-CN/reference/cli/)，再在客户端配置中使用已安装的 `docs` 可执行文件的绝对路径。参数与权限请参考 [CLI 配置示例](/zh-CN/reference/cli/)。
 
-本站不提供公开托管的 MCP 服务。不下载项目也可以通过 [Docs SDK 文档 API](/zh-CN/developers/) 或 [Markdown 索引](/llms.txt) 读取已发布的文档。
+本站不提供公开托管的 MCP 服务。如需在没有本地副本的情况下读取已发布的手册，请使用 [Docs SDK 文档 API](/zh-CN/developers/) 或[已发布的 Markdown](/llms.txt)。

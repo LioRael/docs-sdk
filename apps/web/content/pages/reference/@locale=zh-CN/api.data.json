@@ -17833,6 +17833,14 @@
       "value": "文档中的标题或其他锚点，在发布该锚点的各个版本中分别解析。"
     },
     {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/NavigationDefinition::property:omitWhenHidden"
+      ],
+      "from": "Omit the document placement when the page opts out of navigation.",
+      "value": "页面选择不在导航中显示时，省略该文档位置。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/core/OutlineItem::property:hidden"],
       "from": "The heading is in a document State branch that starts hidden. Hosts show the entry with its heading.",
       "value": "标题位于初始隐藏的文档 State 分支中。宿主在显示标题时一并显示对应的目录项。"
