@@ -1,0 +1,113 @@
+packages/node/src/theme-packages.ts
+  s_3880d444530985::t_718fe736c4d3b3 52
+  s_3880d444530985::t_fc644c9e343695 49-51,53
+packages/node/src/web-publication.ts
+  s_3880d444530985::t_fc644c9e343695 407,409
+packages/core/src/content-registry.ts
+  s_3880d444530985::t_5f25744e12aa5c 25-26,189-192,224
+packages/core/src/metadata-authoring.ts
+  s_3880d444530985::t_5f25744e12aa5c 146
+packages/core/src/source-reference.ts
+  s_3880d444530985::t_8bc98d4b3e3e38 133
+packages/node/src/web-publication-reader.ts
+  s_3880d444530985::t_e6074904f5e7f0 131,270
+packages/node/src/web.ts
+  s_3880d444530985::t_fc644c9e343695 1417-1420
+packages/core/src/content-json.ts
+  s_3880d444530985::t_8bc98d4b3e3e38 69,118,125
+packages/core/src/access-view.ts
+  s_3880d444530985::t_e6074904f5e7f0 234,409,456
+packages/core/src/semantic.ts
+  s_3880d444530985::t_8bc98d4b3e3e38 789,900-903,909
+packages/node/src/publications.ts
+  s_3880d444530985::t_24e14a98f20dd2 112,116
+  s_3880d444530985::t_fc644c9e343695 40
+packages/node/src/http-source.ts
+  s_3880d444530985::t_d59f75079311d5 102
+packages/node/src/meilisearch.ts
+  s_3880d444530985::t_e6074904f5e7f0 115
+packages/core/src/github-releases.ts
+  s_3880d444530985::t_8bc98d4b3e3e38 6-16,68-69,71-76,95-97
+packages/node/src/deployment.ts
+  s_3880d444530985::t_e6074904f5e7f0 79,116,134
+packages/node/src/derivations.ts
+  s_3880d444530985::t_d59f75079311d5 156,158,173-176,191
+scripts/unsafe-types.json
+  s_3880d444530985::t_169b2302cbb8ba 22,24,34,36
+packages/core/src/example-discovery.ts
+  s_3880d444530985::t_8bc98d4b3e3e38 73
+packages/node/src/federation.ts
+  s_3880d444530985::t_d59f75079311d5 150-154
+packages/core/src/access.ts
+  s_3880d444530985::t_76652918b918c7 122
+packages/core/src/impact.ts
+  s_3880d444530985::t_e6074904f5e7f0 199,383
+packages/node/src/load-config.ts
+  s_3880d444530985::t_e6074904f5e7f0 674,1477
+  s_3880d444530985::t_fc644c9e343695 539,1472
+packages/node/src/og-fonts.ts
+  s_3880d444530985::t_e6074904f5e7f0 27
+packages/node/src/artifacts.ts
+  s_3880d444530985::t_fc644c9e343695 157,159,165
+  s_3880d444530985::t_e6074904f5e7f0 73
+packages/core/src/extensions.ts
+  s_3880d444530985::t_e6074904f5e7f0 312,344
+packages/node/src/source-operations.ts
+  s_3880d444530985::t_e6074904f5e7f0 282
+packages/node/src/projection-cache.ts
+  s_3880d444530985::t_e6074904f5e7f0 77
+packages/core/src/data-records.ts
+  s_3880d444530985::t_8bc98d4b3e3e38 26
+packages/core/src/template.ts
+  s_3880d444530985::t_8bc98d4b3e3e38 750-754
+  s_3880d444530985::t_b5f8c2ebaf038e 541
+  s_3880d444530985::t_5f25744e12aa5c 540
+packages/node/src/dimension-values.ts
+  s_3880d444530985::t_e6074904f5e7f0 112
+packages/node/src/asset-impact.ts
+  s_3880d444530985::t_e6074904f5e7f0 13
+packages/node/src/agent-publication.ts
+  s_3880d444530985::t_e6074904f5e7f0 116
+packages/core/src/components.ts
+  s_3880d444530985::t_e6074904f5e7f0 306
+  s_3880d444530985::t_5f25744e12aa5c 346,354
+packages/node/src/source-views.ts
+  s_3880d444530985::t_e6074904f5e7f0 143
+packages/node/src/web-modules.ts
+  s_3880d444530985::t_e6074904f5e7f0 30
+packages/node/src/metadata-publication.ts
+  s_3880d444530985::t_e6074904f5e7f0 143
+packages/core/src/operations.ts
+  s_3880d444530985::t_8bc98d4b3e3e38 307
+packages/core/src/render-plan.ts
+  s_3880d444530985::t_8bc98d4b3e3e38 216-218
+  s_3880d444530985::t_5f25744e12aa5c 169-172
+packages/node/src/git-source.ts
+  s_3880d444530985::t_e6074904f5e7f0 133
+packages/node/src/build-markdown-parser.ts
+  s_3880d444530985::t_fc644c9e343695 34
+packages/node/src/derivation-lock.ts
+  s_3880d444530985::t_fc644c9e343695 79,81
+packages/node/src/project-snapshot.ts
+  s_3880d444530985::t_e6074904f5e7f0 35
+packages/node/src/og-renderer.ts
+  s_3880d444530985::t_fc644c9e343695 41,43,60
+packages/node/src/project.ts
+  s_3880d444530985::t_fc644c9e343695 373-375
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c925f97428abd90d295ba4ff54eddae49cfeef91",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
