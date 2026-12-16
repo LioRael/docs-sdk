@@ -1,0 +1,59 @@
+packages/core/src/token-source.ts
+  s_3880d444530985::t_fafdae28111cc5 7,30,95,231,256,262
+packages/core/src/is-record.ts
+  s_3880d444530985::t_fafdae28111cc5 1-3
+packages/site/assets/reading-position.ts
+  s_3880d444530985::t_fafdae28111cc5 10
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_3880d444530985::t_fafdae28111cc5 307
+tests/error-reference.test.ts
+  s_3880d444530985::t_fafdae28111cc5 138-160
+apps/web/docs.derivations.json
+  s_3880d444530985::t_e8f96193ab4235 785,849
+packages/core/src/template.ts
+  s_3880d444530985::t_fafdae28111cc5 90,365,460,481-482,487,519,576,580,584,593,756,765-769
+apps/web/content/pages/reference/diagnostics.md
+  s_3880d444530985::t_fafdae28111cc5 308
+packages/core/src/editions.ts
+  s_3880d444530985::t_fafdae28111cc5 11,75,81,90,92
+packages/core/src/folder-defaults.ts
+  s_3880d444530985::t_fafdae28111cc5 21,50,67,149,157,170,198,205,210,217,361
+packages/site/assets/code-motion.ts
+  s_3880d444530985::t_fafdae28111cc5 3-4
+packages/core/src/metadata-authoring.ts
+  s_3880d444530985::t_fafdae28111cc5 5,84,95,206,226,241,245,259,265,323
+packages/core/src/reference-docs.ts
+  s_3880d444530985::t_fafdae28111cc5 7,76,82,103,110-111,124,147
+packages/core/src/dimension-data.ts
+  s_3880d444530985::t_fafdae28111cc5 12
+packages/core/src/storybook-source.ts
+  s_3880d444530985::t_fafdae28111cc5 7,22,46
+packages/core/src/token-styles.ts
+  s_3880d444530985::t_fafdae28111cc5 2,6,13,68,89,107
+packages/core/src/catalog-sources.ts
+  s_3880d444530985::t_fafdae28111cc5 8,37,117,128,133,136,138,197,203
+packages/site/assets/preview-transition.ts
+  s_3880d444530985::t_fafdae28111cc5 112
+packages/site/assets/render-html.ts
+  s_3880d444530985::t_fafdae28111cc5 204
+packages/site/assets/navigation-hover-entry.ts
+  s_3880d444530985::t_fafdae28111cc5 1
+packages/core/src/project-context.ts
+  s_3880d444530985::t_fafdae28111cc5 1-2,27,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "810e974e904ff75f17a9611f2f163c0b69d41708",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
