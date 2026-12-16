@@ -404,9 +404,9 @@ export async function readNativeWebPublication(
   output: string,
   privateOutput?: string,
 ): Promise<NativeWebPublication> {
-  const publication: NativeWebPublication = JSON.parse(
+  const publication = JSON.parse(
     await readFile(resolve(root, output), "utf8"),
-  )
+  ) as NativeWebPublication
   let server: PrivateWebPublication | undefined
   if (publication.accessRequired) {
     if (!privateOutput) throw protectedPublication()

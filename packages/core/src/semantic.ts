@@ -786,7 +786,7 @@ function writeShards(
     revision: "",
     entities: index.entities.length,
     relations: index.relations.length,
-    shards: Object.create(null),
+    shards: Object.create(null) as SemanticPointer["shards"],
   }
   for (const [subject, inputs] of [...groups].sort(([left], [right]) => sort(left, right))) {
     const path = `${directory}/${options.digest(subject).slice(0, 20)}.json`
@@ -897,13 +897,16 @@ export function createSemanticIndexBuilder(store?: {
       let result: { entity: SemanticEntity; relations: Relation[] } | undefined
       if (value) {
         try {
-          const parsed = JSON.parse(value)
+          const parsed = JSON.parse(value) as {
+            entity?: { id?: unknown; variants?: unknown }
+            relations?: unknown
+          } | null
           if (
             parsed?.entity?.id === id &&
             Array.isArray(parsed.entity.variants) &&
             Array.isArray(parsed.relations)
           )
-            result = parsed
+            result = parsed as { entity: SemanticEntity; relations: Relation[] }
         } catch {
           /* Recompile invalid cache bytes from captured inputs. */
         }

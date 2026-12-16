@@ -130,7 +130,7 @@ export async function pinGitSource(
       .stdout,
   ).trim()
   if (!oid.test(commit)) throw invalid("Git did not resolve the ref to a commit.", source)
-  const files: GitSourceLock["files"] = Object.create(null)
+  const files = Object.create(null) as GitSourceLock["files"]
   for (const { path, blob } of await tree(repository, commit, directory))
     files[path] = {
       blob,

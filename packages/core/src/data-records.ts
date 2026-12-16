@@ -23,7 +23,7 @@ async function decode(text: string, source: string): Promise<unknown> {
       const { parseDocument } = await import("yaml")
       const doc = parseDocument(text)
       if (doc.errors.length) throw doc.errors[0]
-      const records = doc.toJS()
+      const records: unknown = doc.toJS()
       JSON.stringify(records) // A YAML alias may point back to its parent. Published data is acyclic.
       return records
     }

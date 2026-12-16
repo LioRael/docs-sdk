@@ -128,7 +128,7 @@ export function publicationContexts(
   context?: PublishedContext,
 ) {
   const dimensions = publishDimensions(manifest, definition)
-  const contexts: Record<string, PublishedContext> = Object.create(null)
+  const contexts = Object.create(null) as Record<string, PublishedContext>
   for (const document of documents) {
     const axes = dimensions?.definitions(document.identity) ?? []
     const contract = scopedContext(
@@ -267,7 +267,7 @@ export async function openWebPublicationView(
   request: Request,
   expectedRevision: string,
 ): Promise<WebPublication> {
-  const value: PrivateWebPublication = JSON.parse(await readFile(file, "utf8"))
+  const value = JSON.parse(await readFile(file, "utf8")) as PrivateWebPublication
   if (
     value.format !== 1 ||
     value.buildRevision !== expectedRevision ||

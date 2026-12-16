@@ -24,7 +24,7 @@ function loadCatalog(root: string, language: string) {
   const cached = catalog.get(path)
   if (cached) return cached
   const loaded = readFile(path, "utf8").then((text) => {
-    const files: Record<string, string> = JSON.parse(text)
+    const files = JSON.parse(text) as Record<string, string>
     return Object.entries(files).map(([key, unicode]) => {
       const subset = key.replace(/^\[(\d+)\]$/, "$1")
       const filename = `noto-sans-${language}-${subset}-wght-normal.woff2`

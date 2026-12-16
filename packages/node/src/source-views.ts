@@ -140,7 +140,7 @@ export async function placeSourceViews(
   defaultLocale?: string,
   localeKey = "locale",
 ) {
-  const navigation: Record<string, SourceNavigationView> = Object.create(null)
+  const navigation = Object.create(null) as Record<string, SourceNavigationView>
   const key = (page: PageInput) => canonicalJson([page.scope, page.id, page.dimensions ?? {}])
   const pages = new Map(direct.pages.map((page) => [key(page), page]))
   function merge(output: typeof direct) {

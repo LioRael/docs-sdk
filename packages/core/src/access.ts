@@ -119,7 +119,7 @@ export function accessRules(value: unknown, source?: string): AccessRules {
   for (const key of ["all", "any"] as const) {
     if (!Object.hasOwn(value, key)) continue
     const names = (value as Record<string, unknown>)[key]
-    if (!Array.isArray(names) || !names.length || ![...names].every(validName))
+    if (!Array.isArray(names) || !names.length || ![...(names as unknown[])].every(validName))
       invalid(`Access rule ${key} requires a nonempty list of policy names.`, source)
     rule[key] = [...new Set<string>(names)]
   }

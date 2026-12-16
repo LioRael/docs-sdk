@@ -37,7 +37,7 @@ export async function publicationRecord(
     if (!missing(error)) throw error
   })
   if (raw === undefined) return undefined
-  const record = JSON.parse(raw)
+  const record = JSON.parse(raw) as PublicationRecord | null
   if (
     record?.schemaVersion !== 1 ||
     record.buildRevision !== revision ||
@@ -109,10 +109,11 @@ async function publicationWriter(
   if (text === undefined) return undefined
   // Older locks were empty. An interrupted write can also leave incomplete owner information.
   try {
-    const owner = JSON.parse(text)
+    const owner = JSON.parse(text) as { host?: unknown; pid?: unknown } | null
     if (
       typeof owner?.host === "string" &&
       owner.host &&
+      typeof owner.pid === "number" &&
       Number.isSafeInteger(owner.pid) &&
       owner.pid > 0
     )

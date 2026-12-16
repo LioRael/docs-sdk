@@ -99,7 +99,7 @@ function endpoint(name: string, spec: HttpSource) {
   return url
 }
 function pin(name: string, spec: HttpSource, text: string): Pin {
-  const value = JSON.parse(text)
+  const value = JSON.parse(text) as Pin | null
   if (
     value?.schemaVersion !== 1 ||
     value.kind !== "http-json" ||

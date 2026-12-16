@@ -66,7 +66,7 @@ function decode(source: string, file?: string) {
         "; expected 1 or 2.",
       version.offset,
     )
-  const sourceVersion: 1 | 2 = version.value
+  const sourceVersion = version.value as 1 | 2
   // Both native file formats decode to the same portable model.
   if (sourceVersion === 2 && record(content)) content = { ...content, schemaVersion: 1 }
   const blocks = findNodeAtLocation(root, ["blocks"])
@@ -115,14 +115,14 @@ export function parseJsonObject(
 ): Record<string, unknown> {
   const { root, invalid } = decodeRoot(source, file, code)
   if (root.type !== "object") return invalid("Expected a JSON object.", root.offset)
-  return JSON.parse(source)
+  return JSON.parse(source) as Record<string, unknown>
 }
 
 /** Decode a page envelope with the same duplicate-key and strict JSON rules as native blocks. */
 export function decodePageEnvelope(source: string, file: string): Record<string, unknown> {
   const { root, invalid } = decodeRoot(source, file)
   if (root.type !== "object") return invalid("Expected a document object.", root.offset)
-  return JSON.parse(source)
+  return JSON.parse(source) as Record<string, unknown>
 }
 
 /** Decode native content with exact UTF-16 source ranges for the top-level blocks. */

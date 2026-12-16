@@ -70,7 +70,7 @@ function candidates(raw: unknown, path: string): LocatedCandidate[] {
       )
     )
       invalid("Expected an example ID, module and optional files and context.", path)
-  return items
+  return items as LocatedCandidate[]
 }
 export const discover = {
   files(options: {

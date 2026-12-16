@@ -10,7 +10,7 @@ export function assetReaders(
   files: ReadonlySet<string>,
   prefix: "public" | "",
 ): AssetReaders {
-  const readers: AssetReaders = Object.create(null)
+  const readers = Object.create(null) as AssetReaders
   if (!files.size) return readers
   for (const document of documents) {
     const sections = new Map<string, Set<string>>()

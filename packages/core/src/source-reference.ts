@@ -130,7 +130,7 @@ function verification(
       { source: id, field: "verify" },
     )
   if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid()
-  const prototype = Object.getPrototypeOf(value)
+  const prototype = Object.getPrototypeOf(value) as object | null
   if (prototype !== null && prototype !== Object.prototype) throw invalid()
   const result: { types?: boolean; build?: boolean; render?: boolean } = {}
   for (const key of Reflect.ownKeys(value)) {

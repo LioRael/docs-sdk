@@ -27,7 +27,7 @@ export function webModules(documents: readonly Document[], renderer: "solid" | "
   ])
   const variants = examples.flatMap((asset): readonly ExampleModule[] => asset.variants ?? [asset])
   const runnable = variants.filter((asset) => asset.preview?.layout !== "code")
-  const components: Record<string, WebComponentModules[string]> = Object.create(null)
+  const components = Object.create(null) as Record<string, WebComponentModules[string]>
   for (const artifact of artifacts)
     for (const { name, module, packageModule, export: symbol, framework } of artifact.islands ?? [])
       components[name] = { module, packageModule, export: symbol, framework }

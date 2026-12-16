@@ -109,7 +109,7 @@ export function resolveDimensionValues(
   definitions: DimensionDefinitions
   sources: Readonly<Record<string, DerivedDimensionValues>>
 } {
-  const sources: Record<string, DerivedDimensionValues> = Object.create(null)
+  const sources = Object.create(null) as Record<string, DerivedDimensionValues>
   const definitions = defineDimensions(
     Object.fromEntries(
       Object.entries(dimensions).map(([name, axis]) => {

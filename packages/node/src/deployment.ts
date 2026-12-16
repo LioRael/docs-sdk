@@ -76,7 +76,7 @@ async function plan(root: string, input: DeploymentInput) {
   const first = await artifacts.next()
   await artifacts.return(undefined)
   if (first.done) throw fail("The selected publication has no manifest.")
-  const manifest: Manifest = JSON.parse(Buffer.from(first.value.bytes).toString("utf8"))
+  const manifest = JSON.parse(Buffer.from(first.value.bytes).toString("utf8")) as Manifest
   if (manifest.buildRevision !== revision)
     throw fail("The selected publication has a different build revision.")
   const base = manifest.basePath ?? ""
@@ -113,7 +113,7 @@ type Receipt = {
 }
 
 async function checkFiles(directory: string) {
-  const files: Record<string, string> = Object.create(null)
+  const files = Object.create(null) as Record<string, string>
   async function visit(path: string) {
     for (const entry of await readdir(join(directory, path), { withFileTypes: true })) {
       const name = path + entry.name
@@ -131,7 +131,7 @@ async function verify(layout: Awaited<ReturnType<typeof plan>>, input: Deploymen
     if (!missing(error)) throw error
   })
   if (!root?.isDirectory()) throw fail("Prepare this deployment before verifying it.")
-  const receipt: Receipt = JSON.parse(await readFile(join(layout.directory, receiptFile), "utf8"))
+  const receipt = JSON.parse(await readFile(join(layout.directory, receiptFile), "utf8")) as Receipt
   if (
     receipt.schemaVersion !== 1 ||
     receipt.buildRevision !== layout.revision ||

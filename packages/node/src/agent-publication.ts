@@ -113,7 +113,7 @@ export function prepareAgentPublication(
     )
     groups.get("developers")!.documents.push(...tools, ...(groups.get("agent")?.documents ?? []))
   }
-  const indexLinks: Record<string, string> = Object.create(null)
+  const indexLinks = Object.create(null) as Record<string, string>
   for (const [name, group] of groups) {
     const path = name + "/llms.txt"
     if (assets.has("public/" + path)) continue

@@ -196,7 +196,7 @@ export async function analyzeImpact(options: {
     owned.push(section)
   }
   const documents: ImpactReport["documents"] = []
-  const grouped: Record<string, string[]> = Object.create(null)
+  const grouped = Object.create(null) as Record<string, string[]>
   for (const [id, entry] of affected) {
     if (entry.entity.type === "document") {
       const variant = entry.entity.variants.find((item) => item.variantId === id)!
@@ -380,7 +380,7 @@ export function diffSemanticIndexes(
     }
     return document
   }
-  const entities: SemanticDiff["entities"] = Object.create(null)
+  const entities = Object.create(null) as SemanticDiff["entities"]
   let navigation = false
   for (const [id, { change, entry, causes }] of changes) {
     if (entry.entity.type === "document") {

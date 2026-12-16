@@ -70,7 +70,7 @@ export async function readArtifactRange(
 }
 
 async function scan(directory: string, buildRevision: string, captureManifest = false) {
-  const files: ArtifactInventory["files"] = Object.create(null)
+  const files = Object.create(null) as ArtifactInventory["files"]
   const paths: string[] = []
   const directories = [""]
   async function visit(prefix: string) {
@@ -154,15 +154,15 @@ export async function verifyArtifacts(directory: string, expectedRevision?: stri
   if (changed !== undefined)
     throw invalid(`Published bytes differ from the inventory: ${changed}.`, changed)
   if (!scanned.manifestBytes) throw invalid("Missing manifest.json.")
-  let manifest
+  let manifest: Manifest | null
   try {
-    manifest = JSON.parse(scanned.manifestBytes.toString("utf8"))
+    manifest = JSON.parse(scanned.manifestBytes.toString("utf8")) as Manifest | null
   } catch {
     throw invalid("Invalid manifest JSON.", "manifest.json")
   }
   if (manifest?.buildRevision !== inventory.buildRevision)
     throw invalid("Manifest and inventory name different builds.")
-  return { revision, inventory, snapshot: (manifest as Manifest).snapshot }
+  return { revision, inventory, snapshot: manifest.snapshot }
 }
 
 export async function verifySite(
