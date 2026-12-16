@@ -3,18 +3,36 @@ import { readFileSync } from "node:fs"
 import { isAbsolute, relative, resolve as resolvePath, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
+/**
+ * @typedef {{
+ *   root: string
+ *   files: ReadonlyMap<string, string>
+ *   scoped: boolean
+ *   ignored: ReadonlySet<string>
+ *   pageModules?: ReadonlyMap<string, string>
+ * }} ModuleInputs
+ */
+
+/** @type {Map<string | null, ModuleInputs>} */
 const projects = new Map()
 
+/** @param {string} namespace @param {ModuleInputs} inputs */
 export function setModuleInputs(namespace, inputs) {
   projects.set(namespace, inputs)
 }
 
+/** @param {string} namespace */
 export function forgetModuleInputs(namespace) {
   projects.delete(namespace)
 }
 
+/**
+ * @typedef {{ namespace: string; inputs: ModuleInputs; ready: import("node:worker_threads").MessagePort }
+ *   | { namespace: string; inputs?: undefined; ready?: undefined }} InputMessage
+ * @param {import("node:worker_threads").MessagePort} port
+ */
 export function initialize(port) {
-  port.on("message", ({ namespace, inputs, ready }) => {
+  port.on("message", (/** @type {InputMessage} */ { namespace, inputs, ready }) => {
     if (ready) {
       setModuleInputs(namespace, inputs)
       ready.postMessage(true)
@@ -23,6 +41,7 @@ export function initialize(port) {
   })
 }
 
+/** @param {string} specifier @param {string} [parent] @param {string} [resolved] */
 export function checkModuleResolution(specifier, parent, resolved) {
   if (!parent?.startsWith("file:")) return
   const url = new URL(parent)
@@ -45,6 +64,7 @@ export function checkModuleResolution(specifier, parent, resolved) {
     })
 }
 
+/** @type {import("node:module").ResolveHook} */
 export const resolve = async (specifier, context, next) => {
   checkModuleResolution(specifier, context.parentURL)
   const result = await next(specifier, context)
@@ -53,10 +73,16 @@ export const resolve = async (specifier, context, next) => {
   return result
 }
 
+/** @type {import("node:module").LoadHook} */
 export function load(url, context, next) {
   return readModuleInput(url, context) ?? next(url, context)
 }
 
+/**
+ * @param {string} url
+ * @param {import("node:module").LoadHookContext} context
+ * @param {boolean} [synchronous]
+ */
 export function readModuleInput(url, { format, importAttributes }, synchronous = false) {
   if (!url.startsWith("file:")) return
   const address = new URL(url)
@@ -102,7 +128,8 @@ export function readModuleInput(url, { format, importAttributes }, synchronous =
   try {
     source = readFileSync(address)
   } catch (error) {
-    if (!["ENOENT", "ENOTDIR", "EISDIR"].includes(error.code)) throw error
+    const code = /** @type {NodeJS.ErrnoException} */ (error).code
+    if (!code || !["ENOENT", "ENOTDIR", "EISDIR"].includes(code)) throw error
   }
   if (!source || createHash("sha256").update(source).digest("hex") !== revision) {
     throw Object.assign(new Error("A project module changed after the snapshot was captured."), {

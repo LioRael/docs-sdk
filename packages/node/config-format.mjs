@@ -1,4 +1,5 @@
 // tsx otherwise treats a .ts config as CommonJS when its directory has no ESM package manifest.
+/** @param {string | undefined} parent */
 function configImport(parent) {
   return (
     parent &&
@@ -24,5 +25,6 @@ export function configFormat(parent, result) {
   return { ...result, url: url.href, format: "module" }
 }
 
+/** @type {import("node:module").ResolveHook} */
 export const resolve = async (specifier, context, next) =>
   configFormat(context.parentURL, await next(specifier, context))

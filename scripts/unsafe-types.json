@@ -5,15 +5,11 @@
     "packages/node": 54
   },
   "typescript(no-unsafe-assignment)": {
-    "packages/core": 4,
-    "packages/create": 21,
-    "packages/node": 7,
-    "scripts": 7
+    "packages/core": 2,
+    "packages/create": 21
   },
   "typescript(no-unsafe-return)": {
     "packages/core": 2,
-    "packages/create": 1,
-    "packages/node": 3,
-    "scripts": 1
+    "packages/create": 1
   }
 }
