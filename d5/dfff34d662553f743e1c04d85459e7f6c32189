@@ -1,0 +1,19 @@
+scripts/check-official-coverage.ts
+  s_3880d444530985::t_ae3589043cecb6 822-823
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d5dfff34d662553f743e1c04d85459e7f6c32189",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
