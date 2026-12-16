@@ -819,7 +819,8 @@ for (const path of ts.sys.readDirectory(
   join(root, "packages"),
   [".ts", ".tsx"],
   ["**/node_modules/**", "**/dist/**"],
-  ["*/src/**/*"],
+  // Site raises some diagnostics from the runtime modules it ships in assets/.
+  ["*/src/**/*", "*/assets/**/*"],
 )) {
   const text = ts.sys.readFile(path)
   if (!text?.includes("DOCS_")) continue
