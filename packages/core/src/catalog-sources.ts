@@ -5,9 +5,7 @@ import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import type { SourceInstance } from "./source.js"
 import { discoverProjectResources } from "./resource-discovery.js"
 import { isPackageModuleSpecifier } from "./source-reference.js"
-
-const object = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
+import { isRecord } from "./is-record.js"
 const localPath = (value: unknown): value is string =>
   typeof value === "string" &&
   /^[\w.-]+(?:\/[\w.-]+)*$/.test(value) &&
@@ -36,7 +34,7 @@ export interface RegistryEntry {
 /** The portable resource descriptor shared by source inspection and the CLI source installer. */
 export function isRegistryEntry(value: unknown): value is RegistryEntry {
   if (
-    !object(value) ||
+    !isRecord(value) ||
     !localPath(value.source) ||
     !localPath(value.target) ||
     (value.kind !== undefined &&
@@ -116,7 +114,7 @@ export type RegistryFact = { name: string; package: string; version: string } & 
 /** Normalize the original template map and source descriptors into a single, collision-checked catalog. */
 export function readRegistryCatalog(value: unknown, source: string) {
   if (
-    !object(value) ||
+    !isRecord(value) ||
     typeof value.name !== "string" ||
     !isSoftwarePackageName(value.name) ||
     typeof value.version !== "string" ||
@@ -127,17 +125,17 @@ export function readRegistryCatalog(value: unknown, source: string) {
   for (const key of ["docsSdkTemplates", "docsSdkRegistry"] as const) {
     const catalog = value[key]
     if (catalog === undefined) continue
-    if (!object(catalog)) return invalid(source, "Expected a registry object.", key)
+    if (!isRecord(catalog)) return invalid(source, "Expected a registry object.", key)
     for (const [name, item] of Object.entries(catalog)) {
       const field = key + "." + name
       if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || entries.has(name))
         return invalid(source, "Invalid or conflicting registry name.", field)
-      if (key === "docsSdkTemplates" || (object(item) && item.kind === "template")) {
+      if (key === "docsSdkTemplates" || (isRecord(item) && item.kind === "template")) {
         const definition =
           key === "docsSdkTemplates" ? item : (item as Record<string, unknown>).definition
-        if (!object(definition)) return invalid(source, "Expected a template definition.", field)
+        if (!isRecord(definition)) return invalid(source, "Expected a template definition.", field)
         const dependencies =
-          key === "docsSdkRegistry" && object(item) ? item.dependencies : undefined
+          key === "docsSdkRegistry" && isRecord(item) ? item.dependencies : undefined
         if (
           dependencies !== undefined &&
           (!Array.isArray(dependencies) ||
@@ -196,13 +194,13 @@ export interface ConfigurationFact {
 /** Read declared options from a captured JSON Schema. Retain each complete property schema, including local references. */
 export function configuration(options: Options): SourceInstance<ConfigurationFact> {
   return records("configuration", options, (value, source) => {
-    if (!object(value) || !object(value.properties))
+    if (!isRecord(value) || !isRecord(value.properties))
       return invalid(source, "Expected a JSON Schema properties object.", "properties")
     const required = value.required === undefined ? [] : value.required
     if (!Array.isArray(required) || required.some((key) => typeof key !== "string"))
       return invalid(source, "Expected required property names.", "required")
     return Object.entries(value.properties).map(([name, schema]) => {
-      if (!object(schema) && typeof schema !== "boolean")
+      if (!isRecord(schema) && typeof schema !== "boolean")
         return invalid(
           source,
           "Expected a property schema object or boolean.",

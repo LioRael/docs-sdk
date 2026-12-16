@@ -1,7 +1,7 @@
 const tokens = "[data-docs-token], [data-docs-motion-token], span[style*='--docs-token-light']"
 const easing = "cubic-bezier(0.23, 1, 0.32, 1)"
-export const codeTokenEnter = { duration: 240, delay: 55, easing, fill: "backwards" } as const
-export const codeTokenExit = { duration: 145, easing }
+const codeTokenEnter = { duration: 240, delay: 55, easing, fill: "backwards" } as const
+const codeTokenExit = { duration: 145, easing }
 const move = { duration: 280, easing: "cubic-bezier(0.77, 0, 0.175, 1)" }
 const installationToken = "[data-docs-install-motion-word]"
 

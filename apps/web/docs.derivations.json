@@ -790,7 +790,7 @@
         "variant": "document:reference/diagnostics@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "64daa4677f1ff83a46d378e4dc67421c151cbae786dc4ae1c56453a539c57753"
+        "revision": "f165da76789932a4cce2d7e85188dd75f336678938b195e516757394865d09aa"
       }
     },
     "document:reference/errors/access-context@locale=zh-CN": {
@@ -854,7 +854,7 @@
         "variant": "document:reference/errors/rendering@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "a140cb756fe5c1f977157c7945ae6525c3ff49dcbf57e0f95cd96d7dbe3aa6a9"
+        "revision": "450e9e8573982b17a2465573f1ff2f2df1f164ba351dbec0807c2c0eeed2b1c1"
       }
     },
     "document:reference/errors/schema-types@locale=zh-CN": {

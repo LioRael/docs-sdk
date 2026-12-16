@@ -1,19 +1,16 @@
 import type { TokenFact } from "./token-source.js"
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
+import { isRecord } from "./is-record.js"
 
 // A token can contain arbitrary JSON. Only serialize recognized CSS primitives.
 function length(value: unknown) {
-  if (record(value) && typeof value.value === "number" && typeof value.unit === "string")
+  if (isRecord(value) && typeof value.value === "number" && typeof value.unit === "string")
     value = value.value + value.unit
   if (value === 0) return "0"
   if (typeof value === "string" && /^-?(?:\d+|\d*\.\d+)(px|rem|em|%)$/.test(value)) return value
 }
 
 function color(value: unknown) {
-  if (record(value)) {
+  if (isRecord(value)) {
     const { components, alpha = 1, colorSpace } = value
     if (typeof alpha !== "number" || !(alpha >= 0 && alpha <= 1)) return
     if (Array.isArray(components) && components.length === 3 && components.every(Number.isFinite)) {
@@ -68,7 +65,7 @@ function font(value: unknown) {
 }
 
 function shadow(value: unknown) {
-  if (!record(value)) return
+  if (!isRecord(value)) return
   const { offsetX, offsetY, blur, spread = 0 } = value
   const parts = [length(offsetX), length(offsetY), length(blur), length(spread), color(value.color)]
   if (parts.every(Boolean)) return (value.inset === true ? "inset " : "") + parts.join(" ")
@@ -89,7 +86,7 @@ export function tokenStyle({ type, resolved }: TokenFact) {
     case "fontFamily":
       return font(resolved)
     case "typography": {
-      if (!record(resolved)) return
+      if (!isRecord(resolved)) return
       const family = font(resolved.fontFamily),
         size = length(resolved.fontSize)
       if (
@@ -107,7 +104,7 @@ export function tokenStyle({ type, resolved }: TokenFact) {
       return
     }
     case "border": {
-      if (!record(resolved)) return
+      if (!isRecord(resolved)) return
       const width = length(resolved.width),
         tone = color(resolved.color)
       if (

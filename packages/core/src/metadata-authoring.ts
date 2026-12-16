@@ -2,6 +2,7 @@ import { presentationItemsProblem, validPresentation } from "./folder-defaults.j
 import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import { DocsError, type Document } from "./model.js"
 import type { MetadataInput, MetadataLayer, OgImageInput } from "./metadata.js"
+import { isRecord } from "./is-record.js"
 
 /** Authored page fields have dedicated consumers and are excluded from custom metadata. */
 export const pageFields = [
@@ -80,7 +81,7 @@ export function splitDocumentMetadata(authored: Readonly<Record<string, unknown>
   if (settings !== undefined && settings !== null && !validPresentation(settings))
     throw new DocsError(
       "DOCS_PAGE_INVALID",
-      (object(settings) && presentationItemsProblem(settings.items)) ||
+      (isRecord(settings) && presentationItemsProblem(settings.items)) ||
         "Use a boolean toc or outlineActions setting, a named sidebar, presentation items, or a document motion policy.",
       {
         source,
@@ -91,7 +92,7 @@ export function splitDocumentMetadata(authored: Readonly<Record<string, unknown>
     ...(validPresentation(settings) ? settings : {}),
     ...(Array.isArray(actions) && {
       actions: actions.flatMap((item: unknown) =>
-        object(item) && typeof item.text === "string" && typeof item.href === "string"
+        isRecord(item) && typeof item.text === "string" && typeof item.href === "string"
           ? [{ text: item.text, href: item.href }]
           : [],
       ),
@@ -202,9 +203,7 @@ export function metadataDefinition(value: unknown, source: string): MetadataDefi
 const text = (value: unknown): value is string => typeof value === "string" && !!value.trim()
 const singleLine = (value: unknown) => text(value) && !/[\r\n\x00-\x1f\x7f]/.test(value)
 const bool = (value: unknown) => typeof value === "boolean"
-const object = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-const stringMap = (value: unknown) => object(value) && Object.values(value).every(singleLine)
+const stringMap = (value: unknown) => isRecord(value) && Object.values(value).every(singleLine)
 const dimensions = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0
 const member =
@@ -224,7 +223,7 @@ type Fields = Readonly<Record<string, Check>>
 
 function shape(fields: Fields): Check {
   return (value) =>
-    object(value) &&
+    isRecord(value) &&
     Object.entries(value).every(
       ([field, fieldValue]) =>
         Object.hasOwn(fields, field) && (fieldValue === undefined || fields[field]!(fieldValue)),
@@ -239,11 +238,11 @@ const imageShape = shape({
   type: singleLine,
 })
 const staticImage: Check = (value) =>
-  singleLine(value) || (object(value) && singleLine(value.url) && imageShape(value))
+  singleLine(value) || (isRecord(value) && singleLine(value.url) && imageShape(value))
 function json(value: unknown, visiting = new Set<object>()): value is JsonValue {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true
   if (typeof value === "number") return Number.isFinite(value)
-  if ((!Array.isArray(value) && !object(value)) || visiting.has(value)) return false
+  if ((!Array.isArray(value) && !isRecord(value)) || visiting.has(value)) return false
   if (!Array.isArray(value) && ![null, Object.prototype].includes(Object.getPrototypeOf(value)))
     return false
   visiting.add(value)
@@ -257,13 +256,13 @@ const generatedShape = shape({
   width: dimensions,
   height: dimensions,
   alt: text,
-  props: (value) => object(value) && json(value),
+  props: (value) => isRecord(value) && json(value),
   fallback: staticImage,
   failure: member("warn", "error"),
   mode: member("auto", "static", "dynamic"),
 })
 const generatedImage: Check = (value) =>
-  object(value) && singleLine(value.generate) && generatedShape(value)
+  isRecord(value) && singleLine(value.generate) && generatedShape(value)
 const selector = shape({ scope: singleLine, document: singleLine, context: stringMap })
 const fields: Fields = {
   title: nullable(
@@ -321,7 +320,7 @@ export function validateMetadataInput(
   source: string,
   line?: number,
 ): MetadataInput {
-  if (!object(value))
+  if (!isRecord(value))
     throw new DocsError("DOCS_METADATA_INVALID", "Expected an SEO metadata object.", {
       source,
       field: "metadata",

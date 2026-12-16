@@ -201,7 +201,7 @@ export function usesSnapshotInsteadOfCopy(
   )
 }
 
-export function stripExampleFallback<T extends { fallbackHtml?: string; markdown?: string }>({
+function stripExampleFallback<T extends { fallbackHtml?: string; markdown?: string }>({
   fallbackHtml: _html,
   markdown: _markdown,
   ...variant

@@ -8,6 +8,7 @@ import { DocsError } from "./model.js"
 import type { Redirect } from "./outputs.js"
 import { editionEntries, editionPrefix, editionRoute, type RouteStyle } from "./template.js"
 import { createNavigation, type NavigableDocument, type NavigationNode } from "./navigation.js"
+import { isRecord } from "./is-record.js"
 
 /**
  * How a project publishes its editions, as Lenso Docs' `editions` setting does. Every field is optional.
@@ -70,16 +71,14 @@ export function editionPolicy(input: unknown): EditionPolicy {
       fail(`${key} must be a dimension value such as v2 or en.`, key)
   if (policy.axes !== undefined)
     defineDimensions(policy.axes as import("@docs-sdk-dev/reader").DimensionDefinitions)
-  const record = (input: unknown): input is Record<string, unknown> =>
-    input !== null && typeof input === "object" && !Array.isArray(input)
   const assignment = (input: unknown) =>
-    record(input) &&
+    isRecord(input) &&
     Object.entries(input).every(
       ([key, selected]) => !!key && typeof selected === "string" && selected.length,
     )
   if (
     policy.profiles !== undefined &&
-    (!record(policy.profiles) ||
+    (!isRecord(policy.profiles) ||
       Object.entries(policy.profiles).some(([name, profile]) => !name || !assignment(profile)))
   )
     fail("profiles maps named alternatives to dimension values.", "profiles")
@@ -88,9 +87,9 @@ export function editionPolicy(input: unknown): EditionPolicy {
     (!Array.isArray(policy.compatibility) ||
       policy.compatibility.some(
         (rule) =>
-          !record(rule) ||
+          !isRecord(rule) ||
           rule.when === undefined ||
-          !record(rule.allow) ||
+          !isRecord(rule.allow) ||
           Object.entries(rule.allow).some(
             ([key, choices]) =>
               !key ||

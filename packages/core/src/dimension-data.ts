@@ -9,6 +9,7 @@ import { dimensionDirectories } from "./dimension-directories.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import type { SourceContext } from "./source.js"
 import type { DerivationOverlay } from "./content-derivation.js"
+import { isRecord } from "./is-record.js"
 
 export function dimensionDataPath(source: string, code = "DOCS_DATA_INVALID") {
   const { directories, context } = dimensionDirectories(source.split("/"), (message) => {
@@ -44,10 +45,6 @@ interface FieldEdit {
 
 function invalid(source: string, message: string): never {
   throw new DocsError("DOCS_DATA_INVALID", message, { source })
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
 }
 
 function edits({ data, source }: DataVariant): FieldEdit[] | undefined {

@@ -1,3 +1,5 @@
+import { isRecord } from "./is-record.js"
+
 /** Public reading choices and recognized version selectors. Never includes arbitrary manifest fields. */
 export interface ProjectContext {
   context: Record<string, string>
@@ -19,12 +21,10 @@ const supported = [
   "tailwindcss",
   "vite",
 ]
-const object = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** Infer preferences from a parsed package.json in a browser or host. Ambiguous choices stay unset. */
 export function inferProjectContext(manifest: unknown): ProjectContext {
-  if (!object(manifest)) throw new TypeError("Expected a package.json object.")
+  if (!isRecord(manifest)) throw new TypeError("Expected a package.json object.")
   const context: Record<string, string> = {}
   const dependencies: Record<string, string> = {}
   const warnings: string[] = []
@@ -36,7 +36,7 @@ export function inferProjectContext(manifest: unknown): ProjectContext {
     "dependencies",
   ]) {
     const entries = manifest[group]
-    if (!object(entries)) continue
+    if (!isRecord(entries)) continue
     for (const name of supported) {
       if (!Object.hasOwn(entries, name)) continue
       const spec = entries[name]

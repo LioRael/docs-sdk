@@ -18,6 +18,7 @@ import { DocsError, type ContentScope, type Document } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
 import type { NavigationDefinition } from "./navigation-builder.js"
 import type { PageReference } from "./pages.js"
+import { isRecord } from "./is-record.js"
 
 export interface AutomaticPages {
   kind: "auto"
@@ -46,7 +47,7 @@ export function mergePagePresentation<T extends { items?: PresentationItems }>(
 /** Explain an invalid presentation items map, or return undefined. */
 export function presentationItemsProblem(items: unknown): string | undefined {
   if (items === undefined) return
-  if (!object(items)) return "presentation.items maps item IDs to settings or false."
+  if (!isRecord(items)) return "presentation.items maps item IDs to settings or false."
   for (const [id, setting] of Object.entries(items)) {
     const problem = presentationItemProblem(id, setting)
     if (problem) return problem
@@ -63,7 +64,7 @@ export function validDocumentMotion(
     items.every(accepts)
   return (
     value === false ||
-    (object(value) &&
+    (isRecord(value) &&
       Object.keys(value).every((key) => ["on", "sections", "content"].includes(key)) &&
       list(
         value.on,
@@ -137,8 +138,6 @@ const fields = new Set<ScopedDefaultField>([
   "metadataSchema",
   "access",
 ])
-const object = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value)
 const text = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0
 const name = /^[A-Za-z][A-Za-z0-9_.-]*$/
@@ -147,7 +146,7 @@ const validName = (value: unknown): value is string =>
 const names = (value: unknown) =>
   Array.isArray(value) && value.every(validName) && new Set(value).size === value.length
 const choices = (value: unknown) =>
-  object(value) &&
+  isRecord(value) &&
   Object.entries(value).every(([key, item]) => validName(key) && (item === null || text(item)))
 function invalid(source: string, field: string, message: string): never {
   throw new DocsError("DOCS_PAGE_INVALID", message, { source, field: "defaults." + field })
@@ -155,7 +154,7 @@ function invalid(source: string, field: string, message: string): never {
 
 export function validPresentation(setting: unknown): setting is PagePresentation {
   return (
-    object(setting) &&
+    isRecord(setting) &&
     Object.keys(setting).every((field) =>
       ["toc", "sidebar", "outlineActions", "motion", "items"].includes(field),
     ) &&
@@ -168,7 +167,7 @@ export function validPresentation(setting: unknown): setting is PagePresentation
 }
 
 export function validateFolderDefaults(value: unknown, source: string): FolderDefaults {
-  if (!object(value)) invalid(source, "", "Folder defaults must be an object.")
+  if (!isRecord(value)) invalid(source, "", "Folder defaults must be an object.")
   for (const [field, setting] of Object.entries(value)) {
     if (!fields.has(field as ScopedDefaultField)) invalid(source, field, "Unknown folder default.")
     if (field === "access") {
@@ -196,26 +195,26 @@ export function validateFolderDefaults(value: unknown, source: string): FolderDe
         case "layout":
           return ["home", "docs", "full"].includes(setting as string)
         case "presentation": {
-          const problem = object(setting) && presentationItemsProblem(setting.items)
+          const problem = isRecord(setting) && presentationItemsProblem(setting.items)
           if (problem) invalid(source, field, problem)
           return validPresentation(setting)
         }
         case "dimensions":
           return choices(setting)
         case "dimensionDefinitions":
-          if (!object(setting)) return false
+          if (!isRecord(setting)) return false
           defineDimensions(setting as DimensionDefinitions)
           return true
         case "context":
           return (
-            object(setting) &&
+            isRecord(setting) &&
             (setting.values === undefined || choices(setting.values)) &&
             (setting.locked === undefined || names(setting.locked)) &&
             Object.keys(setting).every((key) => key === "values" || key === "locked")
           )
         case "navigation":
           return (
-            object(setting) &&
+            isRecord(setting) &&
             typeof setting.hidden === "boolean" &&
             Object.keys(setting).length === 1
           )
@@ -359,7 +358,7 @@ export function applyFolderDefaults<
     Object.assign(meta, {
       presentation: mergePagePresentation<PagePresentation>(
         inheritedPresentation,
-        object(record.meta?.presentation) ? (record.meta.presentation as PagePresentation) : {},
+        isRecord(record.meta?.presentation) ? (record.meta.presentation as PagePresentation) : {},
       ),
     })
   return {

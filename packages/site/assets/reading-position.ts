@@ -7,7 +7,7 @@ export function readingBlocks(paper: HTMLElement) {
   return Array.from(paper.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6,p,li,pre,figcaption,td"))
 }
 
-export function captureReadingMarker(
+function captureReadingMarker(
   paper: HTMLElement | undefined,
   blocks = readingBlocks,
 ): ReadingMarker | undefined {
