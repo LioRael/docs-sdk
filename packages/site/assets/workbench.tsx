@@ -51,16 +51,24 @@ async function request<T>(name: string, input: unknown): Promise<T> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
   })
-  const result = await response.json()
+  const result = (await response.json()) as T & { error?: string }
   if (!response.ok) throw new Error(result.error ?? response.statusText)
   return result
+}
+
+/** A `.doc.json` draft, which the text editor may leave in any shape. */
+type TemplateInstance = {
+  kind?: unknown
+  template?: string
+  sectionOrder?: unknown
+  data?: Record<string, unknown>
 }
 
 function TemplateForm(props: { source: Source; draft: string; change(text: string): void }) {
   function instance() {
     if (!props.source.file.endsWith(".doc.json")) return
     try {
-      const data = JSON.parse(props.draft)
+      const data = JSON.parse(props.draft) as TemplateInstance | null
       if (data?.kind === "template") return data
     } catch {
       /* The text editor can hold incomplete JSON. */
@@ -71,7 +79,10 @@ function TemplateForm(props: { source: Source; draft: string; change(text: strin
   const fields = () => Object.keys(active()?.schema?.properties ?? {})
   const order = (): string[] => {
     const ids = active()?.sections ?? []
-    const chosen: string[] = Array.isArray(instance()?.sectionOrder) ? instance().sectionOrder : []
+    const sectionOrder = instance()?.sectionOrder
+    const chosen = Array.isArray(sectionOrder)
+      ? sectionOrder.filter((id) => typeof id === "string")
+      : []
     return [...chosen, ...ids.filter((id) => !chosen.includes(id))]
   }
   function change(patch: Record<string, unknown>) {

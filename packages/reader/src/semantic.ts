@@ -236,7 +236,7 @@ export function isExactVariantId(value: string): boolean {
     part.replace(/%(25|3d|2c)/g, (_, code: string) =>
       String.fromCharCode(Number.parseInt(code, 16)),
     )
-  const context: Context = Object.create(null)
+  const context = Object.create(null) as Context
   for (const part of value.slice(boundary + 1).split(",")) {
     const fields = part.split("=")
     if (fields.length !== 2 || !fields[0] || !fields[1]) return false

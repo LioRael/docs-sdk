@@ -47,7 +47,7 @@ export function diffArtifacts(before: ArtifactInventory, after: ArtifactInventor
 export function decodeArtifactInventory(bytes: Uint8Array): ArtifactInventory {
   let inventory: ArtifactInventory
   try {
-    inventory = JSON.parse(decodePublicationText(bytes))
+    inventory = JSON.parse(decodePublicationText(bytes)) as ArtifactInventory
   } catch {
     throw artifactIntegrity("Invalid artifact inventory JSON.")
   }

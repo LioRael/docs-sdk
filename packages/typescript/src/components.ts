@@ -270,8 +270,8 @@ export async function capturedProgram(
       throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing installed package manifest.", {
         source: manifestPath,
       })
-    const manifest = JSON.parse(metadata.text)
-    if (manifest.name !== reference.package || manifest.version !== reference.version)
+    const manifest = JSON.parse(metadata.text) as { name?: unknown; version?: unknown } | null
+    if (manifest?.name !== reference.package || manifest.version !== reference.version)
       throw new DocsError(
         "DOCS_SOURCE_REFERENCE",
         "Installed package does not match the requested name and version.",
@@ -298,7 +298,7 @@ export async function capturedProgram(
       throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing package manifest.", {
         source: options.packageJson,
       })
-    const manifest = JSON.parse(file.text)
+    const manifest = JSON.parse(file.text) as { name: string; exports?: unknown }
     const base = "/" + options.packageJson.slice(0, options.packageJson.lastIndexOf("/") + 1)
     const publicFiles = [...sources.keys()]
       .filter((name) => name.startsWith(base))

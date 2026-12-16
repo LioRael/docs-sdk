@@ -465,7 +465,7 @@ async function buildWeb(
     )
     const { capturedInputs, ...build } = web
     const projectionInputs: Record<string, string | null> = Object.assign(
-      Object.create(null),
+      Object.create(null) as Record<string, string | null>,
       packageRevisions,
     )
     for (const [id, revision] of Object.entries(capturedInputs)) {

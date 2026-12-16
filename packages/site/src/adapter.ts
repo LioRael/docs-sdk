@@ -478,9 +478,9 @@ export async function buildSiteAssets(
           rolldownOptions: { input, preserveEntrySignatures: "strict" },
         },
       })
-      const nativeManifest: Manifest = JSON.parse(
+      const nativeManifest = JSON.parse(
         await readFile(join(outDir, ".vite/manifest.json"), "utf8"),
-      )
+      ) as Manifest
       const entry = Object.values(nativeManifest).find((chunk) => chunk.isEntry)
       if (!entry) throw new Error("Missing native client entry in the Vite manifest.")
       await cp(join(outDir, "assets"), join(output, "assets"), { recursive: true })
@@ -497,7 +497,7 @@ export async function buildSiteAssets(
     if (staged.size) {
       // Keep the manifest and build identity independent of the temporary directory.
       const path = join(output, ".vite/manifest.json")
-      const manifest: Manifest = JSON.parse(await readFile(path, "utf8"))
+      const manifest = JSON.parse(await readFile(path, "utf8")) as Manifest
       const renamed = new Map<string, string>()
       for (const [key, entry] of Object.entries(manifest)) {
         const original = entry.src && staged.get(resolve(common.root, entry.src))
@@ -541,7 +541,7 @@ export async function buildSiteAssets(
           await includePackageManifests(modules)
         const recorded = Object.fromEntries(
           await Promise.all(
-            [...modules].sort().map(async (file) => [file, digest(await readFile(file))]),
+            [...modules].sort().map(async (file) => [file, digest(await readFile(file))] as const),
           ),
         )
         const metadata = JSON.stringify({ modules: recorded, captured: inputs })
@@ -557,22 +557,21 @@ export async function buildSiteAssets(
       }
     }
   }
-  const {
-    htmlPage,
-    placeReadingScript,
-    nativeThemeTokens,
-    nativeThemeAnnotator,
-  }: {
+  const { htmlPage, placeReadingScript, nativeThemeTokens, nativeThemeAnnotator } = (await import(
+    rendererModule
+  )) as {
     htmlPage: Render
     placeReadingScript?: string
     nativeThemeTokens?: ThemeTokens
     nativeThemeAnnotator?: import("@docs-sdk-dev/core").CodeAnnotator
-  } = await import(rendererModule)
+  }
   const startRevision = !react ? digest(await readFile(join(server, startFile))) : undefined
   const start = startRevision
     ? await openStart(server, startRevision, { captureHtml: true })
     : undefined
-  const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
+  const manifest = JSON.parse(
+    await readFile(join(output, ".vite/manifest.json"), "utf8"),
+  ) as Manifest
   const clientEntry = Object.values(manifest).find((chunk) => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Site client entry in the Vite manifest.")
   const nativeScript = hydrateNative
@@ -673,9 +672,9 @@ export async function buildSiteAssets(
       await writeFile(join(output, diagramScript), bytes)
     }
   }
-  const serverManifest: Manifest = JSON.parse(
+  const serverManifest = JSON.parse(
     await readFile(join(server, ".vite/manifest.json"), "utf8"),
-  )
+  ) as Manifest
   const stylePlan = rendererStylePlan(
     serverManifest,
     nativePages.map(([file]) => file),

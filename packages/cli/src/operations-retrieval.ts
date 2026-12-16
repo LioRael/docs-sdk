@@ -456,11 +456,11 @@ export const retrievalOperations: readonly HostOperation[] = [
           })
         const bytes = await readFile(path)
         answersRevision = digest(bytes)
-        const input = JSON.parse(bytes.toString("utf8"))
+        const input: unknown = JSON.parse(bytes.toString("utf8"))
         const errors = validateSchema(answersSchema, input, "answers")
         if (errors.length)
           throw new DocsError("DOCS_EVAL_INVALID", errors[0]!.message, { source: answers })
-        submission = input
+        submission = input as EvaluationAnswers
       }
       const judged = evaluateAnswers(tasks, submission)
       const gaps = retrieval.questions.flatMap((row, index) =>

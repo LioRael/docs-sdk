@@ -29,7 +29,7 @@ export async function openSiteFetchHandler(
 ) {
   directory = await realpath(directory)
   const inventory = decodeArtifactInventory(await readFile(join(directory, inventoryPath)))
-  const manifest: Manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8")) as Manifest
   if (
     !/^[a-f0-9]{64}$/.test(manifest.buildRevision) ||
     manifest.buildRevision !== inventory.buildRevision

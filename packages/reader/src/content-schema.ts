@@ -469,7 +469,7 @@ export function bindArguments(
   args: Arguments = {},
   location: { source?: string; line?: number; field?: string } = {},
 ): Arguments {
-  const result: Record<string, JsonValue> = Object.create(null)
+  const result = Object.create(null) as Record<string, JsonValue>
   for (const name of Object.keys(args))
     if (!Object.hasOwn(specs, name))
       throw new DocsError("DOCS_CONTENT_ARGUMENT", `Unknown prop ${name} in ${id}.`, location)

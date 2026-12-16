@@ -49,8 +49,8 @@ export function planIslands(
   resources: SiteResources,
   inlineExamples: boolean,
 ) {
-  const components: SiteResources["components"] = Object.create(null)
-  const examples: SiteResources["examples"] = Object.create(null)
+  const components = Object.create(null) as SiteResources["components"]
+  const examples = Object.create(null) as SiteResources["examples"]
   const candidates: IslandResource[] = []
   let precedingText = 0
 

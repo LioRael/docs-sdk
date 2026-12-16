@@ -209,7 +209,7 @@ export type QueryDefinition<Value extends object, From = string> = ViewPlacement
   link?: QueryView<Value>["link"]
 }
 
-type SourceData<From> = From extends { kind: "docs-source"; load(...args: any[]): infer Output }
+type SourceData<From> = From extends { kind: "docs-source"; load(...args: never[]): infer Output }
   ? Awaited<Output> extends { records?: readonly (infer Row)[] }
     ? Extract<Row, { data: object }>["data"]
     : never

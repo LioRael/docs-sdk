@@ -12,7 +12,7 @@ import { digest } from "@docs-sdk-dev/node/internal/project"
 
 /** Convert the previously reviewed source revisions in a legacy semantic publication. */
 export function migrateTranslationAcknowledgements(index: SemanticIndex): DerivationLock {
-  const acknowledgements: Record<string, Record<string, DerivationPin>> = Object.create(null)
+  const acknowledgements = Object.create(null) as Record<string, Record<string, DerivationPin>>
   for (const entity of index.entities) {
     if (entity.type !== "document") continue
     for (const variant of entity.variants) {

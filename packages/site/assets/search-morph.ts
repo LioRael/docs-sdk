@@ -62,9 +62,9 @@ export const searchFilterEdges = ["start", "end"] as const
 const searchFilterOrder = ["product", "section", "tags", "locale"] as const
 
 export function readSearchFilterLayout(container: HTMLElement) {
-  const placement: SiteThemeChrome["searchFilterPlacement"] = JSON.parse(
+  const placement = JSON.parse(
     container.dataset.docsSearchFilterPlacement ?? "{}",
-  )
+  ) as SiteThemeChrome["searchFilterPlacement"]
   const locale = container.dataset.docsLocaleDimension ?? "locale"
   return (edge: (typeof searchFilterEdges)[number]) =>
     searchFilterOrder.filter((filter) => {

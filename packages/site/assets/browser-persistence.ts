@@ -6,7 +6,7 @@ import { loadPersistenceModules } from "virtual:docs-persistence"
 export function pageContextSnapshot(page = document): ContextSnapshot | undefined {
   const source = page.querySelector<HTMLElement>("[data-docs-context-snapshot]")
   return source?.dataset.docsContextSnapshot
-    ? JSON.parse(source.dataset.docsContextSnapshot)
+    ? (JSON.parse(source.dataset.docsContextSnapshot) as ContextSnapshot)
     : undefined
 }
 

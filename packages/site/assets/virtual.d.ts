@@ -81,7 +81,7 @@ declare module "virtual:docs-native-loaders" {
 declare module "virtual:docs-components" {
   /** Project component names mapped to their on-demand modules and, for React, Vue or Svelte, a mount runtime; generated per build. */
   type Island = {
-    load: () => Promise<{ default: any }>
+    load: () => Promise<{ default: unknown }>
     runtime: () => Promise<import("@docs-sdk-dev/web/island-adapter").ComponentIslandRuntime>
   }
   const components: Record<string, Island>

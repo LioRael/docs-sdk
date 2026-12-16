@@ -15,7 +15,7 @@ type Input = Omit<Parameters<typeof createDimensionRuntime>[0], "documents"> & {
 type Values = Record<string, string>
 export async function loadScopedContext(root: string, response: Response) {
   if (!response.ok) throw new Error("Cannot read published dimensions.")
-  const manifest: Input = await response.json()
+  const manifest = (await response.json()) as Input
   const pages = new Map(
     manifest.documents.map((page) => [
       new URL(page.route.replace(/^\//, ""), location.origin + root).pathname,

@@ -18,9 +18,9 @@ export function twoslashTheme(options: TwoslashOptions = {}): SolidDocsTheme {
       // Published pages already carry annotations. Keep the compiler out of the request renderer.
       if (!annotate) {
         const load = createRequire(import.meta.url)
-        const compiler: typeof import("@docs-sdk-dev/typescript/twoslash") = load(
+        const compiler = load(
           "@docs-sdk-dev/typescript/twoslash",
-        )
+        ) as typeof import("@docs-sdk-dev/typescript/twoslash")
         annotate = compiler.createTwoslashAnnotator(options)
       }
       return annotate(block)

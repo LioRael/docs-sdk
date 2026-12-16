@@ -73,7 +73,7 @@ export function createAskHandler(options: AskHandlerOptions) {
       return new Response(null, { status: 405, headers: { allow: "POST" } })
     let body: { question?: unknown; context?: unknown }
     try {
-      body = await request.json()
+      body = (await request.json()) as typeof body
     } catch {
       return json(400, {
         error: 'Send a JSON body such as { "question": "How do I install it?" }.',

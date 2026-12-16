@@ -355,7 +355,7 @@ export async function plan(root: string, request: Request) {
     const beforeByKey = new Map(before.map((document) => [document.key, document]))
     const afterByKey = new Map(after.map((document) => [document.key, document]))
     const impact: ImpactRow[] = []
-    const markdown: NonNullable<Plan["markdown"]> = Object.create(null)
+    const markdown = Object.create(null) as NonNullable<Plan["markdown"]>
     const prefix = (url?: string) => (url === undefined ? "" : siteBasePath(siteRoot(url)))
     const beforePrefix = prefix(definition.site?.url)
     const afterPrefix = prefix(updatedDefinition.site?.url)

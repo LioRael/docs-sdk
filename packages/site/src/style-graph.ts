@@ -43,7 +43,7 @@ function readRules(source: string) {
 }
 
 function ruleIdentity(rule: Rule) {
-  return JSON.stringify(rule, (name, value) => (name === "loc" ? undefined : value))
+  return JSON.stringify(rule, (name, value: unknown) => (name === "loc" ? undefined : value))
 }
 
 function isLocalStyleRule(rule: Rule): boolean {

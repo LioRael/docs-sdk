@@ -105,8 +105,8 @@ export function themeLabelSources(
 
 /** Validate and merge the sources captured for a project. Each label has one winning source. */
 export function compileThemeLabels(sources: readonly ThemeLabelSource[]): ThemeLabelCatalog {
-  const overrides: Record<string, Record<string, string>> = Object.create(null)
-  const origins: Record<string, PartialOrigins> = Object.create(null)
+  const overrides = Object.create(null) as Record<string, Record<string, string>>
+  const origins = Object.create(null) as Record<string, PartialOrigins>
   const sameTier = new Map<string, ThemeLabelOrigin>()
   for (const source of [...sources].sort(
     (left, right) =>

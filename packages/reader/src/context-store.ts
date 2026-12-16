@@ -426,9 +426,8 @@ export function createContextStore(
         return id
       }
       return {
-        get(key: any): any {
-          return get(allowed(key, "read"))
-        },
+        get: ((key: string | ContextDefinition) =>
+          get(allowed(key, "read"))) as ContextController["get"],
         options(key) {
           return choices(allowed(key, "read"))
         },
@@ -447,7 +446,7 @@ export function createContextStore(
             (!selection?.keys.has(id) || !!choices(id)?.length)
           )
         },
-        set(key: any, value: Json) {
+        set(key: string | ContextDefinition, value: Json) {
           const id = allowed(key, "write")
           batch(() => write(id, value))
         },
@@ -513,7 +512,7 @@ export function createContextStore(
           observers.add(notify)
           return stop
         },
-        subscribe(key: any, listener: (value: any) => void) {
+        subscribe(key: string | ContextDefinition, listener: (value: Json) => void) {
           const id = allowed(key, "read")
           let previous = get(id)
           function notify() {

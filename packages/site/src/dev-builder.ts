@@ -71,7 +71,7 @@ export function createDevBuilder(root: string, ssr = false, workbench = false) {
       const previousPages = assemblies.stats()
       const previousCollections = assemblies.collectionStats()
       const { hits, misses } = projections.stats()
-      const ogCache: DevOgCache["documents"] = Object.create(null)
+      const ogCache = Object.create(null) as DevOgCache["documents"]
       const result = await buildProjectSnapshot(
         root,
         snapshot,

@@ -86,8 +86,8 @@ export async function prepareLensoMigration(
   const configFile = sourceName("docs.config.ts"),
     config = reviewLensoConfig((await read("docs.config.ts"))!, configFile, diagnostics)
   const inventory = await read("dist/_docs/manifest.json", true)
-  const manifest: { pages: LegacyPage[] } | undefined =
-    (inventory && JSON.parse(inventory)) || undefined
+  const manifest =
+    (inventory && (JSON.parse(inventory) as { pages: LegacyPage[] } | null)) || undefined
   const oldByFile = new Map(manifest?.pages.map((p) => [p.source, p])),
     oldRoutes = new Set(manifest?.pages.map((p) => p.route))
   const documents = new Map<string, { row: MigratedPage; text: string; old?: LegacyPage }>()

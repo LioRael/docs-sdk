@@ -240,9 +240,9 @@ export async function prepareSiteSsr(
 
 /** Load a trusted server build once, then render any published route through its complete Site shell. */
 export async function openSiteSsr(directory: string, expectedRevision: string) {
-  const stored: ServerPublication = JSON.parse(
+  const stored = JSON.parse(
     await readFile(join(directory, "manifest.json"), "utf8"),
-  )
+  ) as ServerPublication
   if (stored.format !== 1 || stored.buildRevision !== expectedRevision)
     throw new DocsError(
       "DOCS_PUBLICATION_INVALID",

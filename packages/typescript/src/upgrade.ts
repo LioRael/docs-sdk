@@ -47,7 +47,7 @@ export function inspectTypeScriptUses(
     indexes.set(file, index)
     return index
   }
-  const evidence: Record<string, Evidence> = Object.create(null)
+  const evidence = Object.create(null) as Record<string, Evidence>
   for (const [name, sources] of Object.entries(input.facts)) {
     const result: Evidence = { complete: false, uses: [], unchecked: [] }
     evidence[name] = result

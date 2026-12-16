@@ -137,14 +137,14 @@ async function inspectResources(
     ? "<h2>Document bindings</h2>" + list([...new Set(bindings)], "")
     : ""
   if (!entries.length) return head + bound
-  const resources:
-    | {
+  const resources = serialized
+    ? (JSON.parse(serialized) as {
         revision: string
         files: IslandResourceFile[]
         components: Record<string, number[]>
         examples: Record<string, number[]>
-      }
-    | undefined = serialized ? JSON.parse(serialized) : undefined
+      })
+    : undefined
   function files(indices: number[] | undefined) {
     if (!indices?.length || !resources) return "activation loads the module"
     return indices
@@ -166,14 +166,14 @@ async function inspectResources(
     const source = attr(entry, "data-docs-example")
     const variants = attr(entry, "data-docs-example-variants")
     if (variants) {
-      const items: {
+      const items = JSON.parse(variants) as {
         context: Record<string, string>
         source: string
         island?: string
         preload?: string
         controls?: { source: string }
         resource?: { files?: { path: string; bytes: number }[] }
-      }[] = JSON.parse(variants)
+      }[]
       for (const item of items)
         rows.add(
           [
@@ -320,10 +320,12 @@ export async function inspectPage(
     }),
   )
   const contracts: ContractReport | undefined =
-    manifest.contracts && JSON.parse(await published.readText(manifest.contracts.path))
+    manifest.contracts &&
+    (JSON.parse(await published.readText(manifest.contracts.path)) as ContractReport)
   const findings = contracts?.findings.filter((f) => variants.has(f.entity))
   const index: SourceIndex | undefined =
-    manifest.dependencies && JSON.parse(await published.readText(manifest.dependencies.path))
+    manifest.dependencies &&
+    (JSON.parse(await published.readText(manifest.dependencies.path)) as SourceIndex)
   const sources = [...new Set(provenance.map((p) => p.source))].sort()
   const diagnostics = sortDocumentationDiagnostics([
     ...documentationDiagnostics({ findings, sources: manifest.sources }).filter(

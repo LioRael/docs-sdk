@@ -35,8 +35,8 @@ export async function adaptDependencyDocs(options: {
       reason: location ? "version-mismatch" : "package-missing",
       installed: location?.manifest.version,
     }
-  const sources: NonNullable<DocumentModule["adaptation"]>["sources"] = Object.create(null)
-  const exports: DocumentModule["exports"] = Object.create(null)
+  const sources = Object.create(null) as NonNullable<DocumentModule["adaptation"]>["sources"]
+  const exports = Object.create(null) as DocumentModule["exports"]
   const pages = new Map<string, string>()
   const missing: string[] = []
   const missingFacts: string[] = []

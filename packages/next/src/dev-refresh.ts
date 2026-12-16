@@ -30,7 +30,8 @@ export function DevRefresh({ url, revision }: { url: string; revision: string })
   useEffect(() => {
     const events = new EventSource(url)
     events.addEventListener("message", (event) => {
-      const message = JSON.parse(event.data)
+      const message = JSON.parse(event.data as string) as
+        ({ type: "failed" } & Failure) | { type: "built"; revision: string } | { type?: undefined }
       if (message.type === "failed") return setFailure(message)
       if (message.type !== "built") return
       setFailure(undefined)
