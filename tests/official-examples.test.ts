@@ -1,7 +1,17 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { execFile, execFileSync } from "node:child_process"
+import { promisify } from "node:util"
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import ts from "typescript"
@@ -12,6 +22,7 @@ import { interpolateValues } from "../packages/core/src/values.js"
 import { componentRegistry } from "../packages/core/src/components.js"
 import { generateProjectDeclarations } from "../packages/node/src/project-symbols.js"
 
+const run = promisify(execFile)
 const codeBlock =
   /^```(ts|tsx|typescript|js|javascript|json)((?:[ \t]+(?:react|twoslash|docs-values|title="[^"\n]+"))*)[ \t]*\n([\s\S]*?)^```$/gm
 
@@ -150,7 +161,7 @@ test("official examples compile as consumers of the public packages", async () =
         target.add(path)
       }
     }
-    assertCompilerOutputs(project, modules, reactModules)
+    await assertCompilerOutputs(project, modules, reactModules)
   } finally {
     await rm(project, { recursive: true, force: true })
   }
@@ -165,45 +176,61 @@ test("registered native example source bundles compile from the disclosed files"
   const modules = new Set([styles])
   const reactModules = new Set([styles])
   await extractFrameworkSources(project, modules, reactModules)
-  assertCompilerOutputs(project, modules, reactModules)
+  await assertCompilerOutputs(project, modules, reactModules)
 })
 
-function assertCompilerOutputs(project: string, modules: Set<string>, reactModules: Set<string>) {
+/** Type-check both JSX flavors with the native compiler, which the declaration build already uses. */
+async function assertCompilerOutputs(
+  project: string,
+  modules: Set<string>,
+  reactModules: Set<string>,
+) {
   assert.ok(modules.size > 0)
-  const options: ts.CompilerOptions = {
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    target: ts.ScriptTarget.ES2023,
+  const compilerOptions = {
+    module: "esnext",
+    moduleResolution: "bundler",
+    target: "es2023",
     skipLibCheck: true,
     strict: true,
     noEmit: true,
     allowJs: true,
     checkJs: true,
-    jsx: ts.JsxEmit.Preserve,
+    jsx: "preserve",
     jsxImportSource: "@solidjs/web",
-    moduleDetection: ts.ModuleDetectionKind.Force,
+    moduleDetection: "force",
     types: ["node"],
     typeRoots: [resolve("node_modules/@types")],
   }
-  const diagnostics = [
-    ...ts.getPreEmitDiagnostics(ts.createProgram([...modules], options)),
-    ...ts.getPreEmitDiagnostics(
-      ts.createProgram([...reactModules], {
-        ...options,
-        jsx: ts.JsxEmit.ReactJSX,
-        jsxImportSource: "react",
+  // Configure and run the compiler from the real directory so it reports short relative paths.
+  const root = await realpath(project)
+  const check = async (name: string, files: Set<string>, jsx: object) => {
+    const config = join(root, name)
+    await writeFile(
+      config,
+      JSON.stringify({
+        compilerOptions: { ...compilerOptions, ...jsx },
+        files: [...files].map((file) => relative(project, file)),
       }),
-    ),
-  ]
-  assert.equal(
-    diagnostics.length,
-    0,
-    ts.formatDiagnostics(diagnostics, {
-      getCanonicalFileName: (file) => relative(project, file),
-      getCurrentDirectory: () => project,
-      getNewLine: () => "\n",
-    }),
-  )
+    )
+    try {
+      await run(
+        process.execPath,
+        [resolve("node_modules/typescript-native/bin/tsc"), "-p", config, "--pretty", "false"],
+        { cwd: root, maxBuffer: 16 * 1024 * 1024 },
+      )
+      return ""
+    } catch (error) {
+      const { stdout, stderr } = error as { stdout?: string; stderr?: string }
+      return (stdout ?? "") + (stderr ?? "") || String(error)
+    }
+  }
+  const diagnostics = (
+    await Promise.all([
+      check("tsconfig.solid.json", modules, {}),
+      check("tsconfig.react.json", reactModules, { jsx: "react-jsx", jsxImportSource: "react" }),
+    ])
+  ).join("")
+  assert.equal(diagnostics, "")
 }
 
 async function extractFrameworkSources(
