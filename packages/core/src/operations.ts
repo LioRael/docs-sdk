@@ -304,7 +304,7 @@ export async function executeOperation<Host>(
       return finish(
         respond("invalid", schemaIssues(parsed.issues, "input", "DOCS_OPERATION_INPUT")),
       )
-    const result = await operation.run(parsed.value, options.host)
+    const result: unknown = await operation.run(parsed.value, options.host)
     const projected = schemas?.output
       ? await schemas.output["~standard"].validate(result)
       : { value: result }

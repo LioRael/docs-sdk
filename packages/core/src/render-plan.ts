@@ -166,8 +166,10 @@ export function planWebContent(
     const code = pre?.children?.find((child) => child.tagName === "code")
     const classes = code?.properties?.className
     const language = Array.isArray(classes)
-      ? classes
-          .find((token) => typeof token === "string" && token.startsWith("language-"))
+      ? (classes as unknown[])
+          .find(
+            (token): token is string => typeof token === "string" && token.startsWith("language-"),
+          )
           ?.slice(9)
       : undefined
     const variant =
@@ -211,7 +213,9 @@ export function planWebContent(
       ...(typeof attrs.id === "string" && { anchor: attrs.id }),
       ...(href && { href }),
       ...(origin?.props && { props: origin.props }),
-      ...(typeof attrs.dataDocsProps === "string" && { props: JSON.parse(attrs.dataDocsProps) }),
+      ...(typeof attrs.dataDocsProps === "string" && {
+        props: JSON.parse(attrs.dataDocsProps) as Record<string, string>,
+      }),
       ...(typeof src === "string" && { src }),
       ...(typeof title === "string" && { title }),
       ...((attrs.align === "left" || attrs.align === "right" || attrs.align === "center") && {

@@ -3,6 +3,17 @@ import { defineSource } from "./source.js"
 import type { SourceInstance } from "./source.js"
 import { DocsError } from "./model.js"
 
+/** The fields of a captured GitHub release that the loader has validated. */
+type GitHubRelease = {
+  id: number
+  tag_name: string
+  name?: string | null
+  html_url: string
+  published_at: string
+  prerelease: boolean
+  body?: string | null
+}
+
 interface Release {
   remoteId: number
   tag: string
@@ -54,14 +65,15 @@ export function githubReleases(options: { file: string }): SourceInstance<Releas
             if (item[key] != null && typeof item[key] !== "string")
               return invalid(field + "." + key, "Expected text or null.")
           }
-          const id = String(item.id)
+          const release = item as GitHubRelease
+          const id = String(release.id)
           const data: Release = {
-            remoteId: item.id,
-            tag: item.tag_name,
-            name: item.name || item.tag_name,
-            url: item.html_url,
-            publishedAt: item.published_at,
-            prerelease: item.prerelease,
+            remoteId: release.id,
+            tag: release.tag_name,
+            name: release.name || release.tag_name,
+            url: release.html_url,
+            publishedAt: release.published_at,
+            prerelease: release.prerelease,
           }
           const entity = "release:" + scope + "/" + id
           const provenance = [{ source: options.file, revision, symbol: id, ...(git && { git }) }]
@@ -80,7 +92,9 @@ export function githubReleases(options: { file: string }): SourceInstance<Releas
                 file: options.file,
                 sourceRevision: revision,
                 ...(git && { git }),
-                parts: [{ markdown: item.body ?? "", source: options.file, derivedFrom: [entity] }],
+                parts: [
+                  { markdown: release.body ?? "", source: options.file, derivedFrom: [entity] },
+                ],
               },
             },
           ]

@@ -74,7 +74,7 @@ async function compilerRevision() {
   const packages: unknown[] = []
   for (const root of queue) {
     const metadata = await readFile(join(root, "package.json"), "utf8")
-    const manifest: { dependencies?: Record<string, string> } = JSON.parse(metadata)
+    const manifest = JSON.parse(metadata) as { dependencies?: Record<string, string> }
     const dependencies = await Promise.all(
       Object.keys(manifest.dependencies ?? {})
         .sort()

@@ -112,7 +112,7 @@ export function createMeilisearchPublisher(options: MeilisearchOptions) {
     accepts?: string,
   ) {
     if (!response.ok) throw failure(operation, response.status)
-    const payload: { taskUid?: unknown } = await response.json()
+    const payload = (await response.json()) as { taskUid?: unknown }
     const uid = payload?.taskUid
     if (typeof uid !== "number" || !Number.isSafeInteger(uid) || uid < 0) throw failure(operation)
     for (;;) {

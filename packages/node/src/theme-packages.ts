@@ -46,7 +46,11 @@ export async function captureThemePackage(root: string, name: string) {
     }
   }
   await walk("")
-  const metadata = JSON.parse(files.get("package.json")!.bytes.toString("utf8"))
+  const metadata = JSON.parse(files.get("package.json")!.bytes.toString("utf8")) as {
+    dependencies?: Record<string, string>
+    peerDependencies?: Record<string, string>
+    optionalDependencies?: Record<string, string>
+  }
   const dependencies: { dependency: string; directory: string }[] = []
   for (const dependency of new Set([
     ...Object.keys(metadata.dependencies ?? {}),

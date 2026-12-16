@@ -76,9 +76,9 @@ export function formatDerivationLock(acknowledgements: DerivationLock["acknowled
         Object.fromEntries(
           Object.keys(sources)
             .sort()
-            .map((source) => [source, sources[source]]),
+            .map((source) => [source, sources[source]] as const),
         ),
-      ]
+      ] as const
     })
   return (
     JSON.stringify({ schemaVersion: 1, acknowledgements: Object.fromEntries(ordered) }, null, 2) +

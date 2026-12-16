@@ -38,9 +38,9 @@ function engineFile(root: string) {
 export async function ogEngineRevision(root: string) {
   const file = engineFile(root)
   if (!file) return "takumi:missing"
-  const manifest: { version: string } = JSON.parse(
+  const manifest = JSON.parse(
     await readFile(join(dirname(file), "..", "package.json"), "utf8"),
-  )
+  ) as { version: string }
   return `takumi:${manifest.version}`
 }
 
@@ -57,7 +57,7 @@ function loadRenderer(root: string) {
   if (!renderer) {
     renderer = Promise.resolve()
       .then(() => {
-        const module: Takumi = createRequire(join(root, "package.json"))(engineName)
+        const module = createRequire(join(root, "package.json"))(engineName) as Takumi
         return new module.Renderer()
       })
       .catch((error) => {

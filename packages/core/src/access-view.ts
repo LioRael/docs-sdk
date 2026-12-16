@@ -231,7 +231,7 @@ export function planAccessView(
     choices,
   } = accessProjections(primaryDocuments)
 
-  const nodes: Record<string, Node> = Object.create(null)
+  const nodes = Object.create(null) as Record<string, Node>
   function node(id: string, gates: Gate[], needs: string[] = [], source?: string) {
     for (const { rules } of gates) validateAccessRules(rules, access, source)
     nodes[id] = { ...(gates.length && { gates }), ...(needs.length && { needs }) }
@@ -406,7 +406,7 @@ export function planAccessView(
       fact(entity, undefined, true)
   }
 
-  const assetNodes: Record<string, string> = Object.create(null)
+  const assetNodes = Object.create(null) as Record<string, string>
   for (const [path, rules] of assets) {
     const id = assetNode(path)
     assetNodes[path] = id
@@ -453,7 +453,7 @@ export function planAccessView(
     node(id, [], [publication, ...targets(value.to)])
     return { value, node: id }
   })
-  const actions: AccessViewPlan["actions"] = Object.create(null)
+  const actions = Object.create(null) as AccessViewPlan["actions"]
   for (const [index, document] of documents.entries())
     if (Array.isArray(document.presentation?.actions)) {
       actions[docNode(index)] = document.presentation.actions.map((action, position) => {

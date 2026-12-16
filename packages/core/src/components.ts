@@ -303,7 +303,7 @@ export function componentProps(
     throw new DocsError("DOCS_COMPONENT_PROPS", message, location)
   }
   const declared = definition.props ?? {}
-  const props: Record<string, ComponentValue> = Object.create(null)
+  const props = Object.create(null) as Record<string, ComponentValue>
   for (const attribute of attributes) {
     if (attribute.type !== "mdxJsxAttribute" || !attribute.name)
       fail(`<${definition.name}> takes named literal props, not a spread.`)
@@ -343,7 +343,7 @@ export function componentProps(
   for (const [name, spec] of Object.entries(declared))
     if (spec.required && !Object.hasOwn(props, name)) fail(`<${definition.name}> needs ${name}.`)
   if (definition.schema) {
-    let validated
+    let validated: unknown
     try {
       validated = validateData(definition.schema, props, definition.name)
     } catch (error) {
@@ -351,7 +351,7 @@ export function componentProps(
     }
     if (!validated || typeof validated !== "object" || Array.isArray(validated))
       fail("A component props schema returns a JSON object.")
-    return validated
+    return validated as Record<string, ComponentValue>
   }
   return props
 }

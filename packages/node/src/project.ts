@@ -370,7 +370,9 @@ export async function normalizeProject(
     if (definition.metadataLayers?.length)
       definition.metadataLayers = metadataDataLayers(snapshot, definition.metadataLayers)
     if (!definition.site?.persistenceId) {
-      const { name } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
+      const { name } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}") as {
+        name?: unknown
+      }
       if (validPersistenceId(name)) definition.site = { ...definition.site, persistenceId: name }
     }
     if (moduleFile && !definition.module) definition.module = (await importFile(moduleFile)).default

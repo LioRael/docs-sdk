@@ -32,7 +32,7 @@ export async function capture(root: string, authorized?: SourceAccess) {
   const registryBindings = new Map<string, string>()
   const selection = await snapshotSelection(root)
   const names = selection?.environment
-  const values: Record<string, string | null> = Object.create(null)
+  const values = Object.create(null) as Record<string, string | null>
   for (const name of names ?? []) values[name] = process.env[name] ?? null
   const environment = names && {
     values: Object.freeze(values),

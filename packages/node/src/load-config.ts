@@ -536,7 +536,7 @@ export async function loadConfig(
           dimensionBindings: Object.assign(
             {},
             ...contextParts.map(({ value }) => value.dimensionBindings),
-          ),
+          ) as PublishedContext["dimensionBindings"],
         },
       },
     }
@@ -671,7 +671,7 @@ export async function loadConfig(
       source,
     })
   }
-  const axes: Record<string, import("@docs-sdk-dev/reader").Dimension> = Object.create(null)
+  const axes = Object.create(null) as Record<string, import("@docs-sdk-dev/reader").Dimension>
   for (const [name, { kind, ...axis }] of Object.entries(declarations ?? {}))
     if (kind !== "preference") axes[name] = axis
   for (const extension of extensionList) {
@@ -1469,12 +1469,12 @@ export async function loadConfig(
     },
     collections() {
       const registryInput = prepared
-      if (!registryInput) return Object.create(null)
+      if (!registryInput) return Object.create(null) as ReturnType<ProjectDefinition["collections"]>
       const {
         session,
         groups: { groups: effective },
       } = registryInput
-      const registry: ReturnType<ProjectDefinition["collections"]> = Object.create(null)
+      const registry = Object.create(null) as ReturnType<ProjectDefinition["collections"]>
       if (replacements.size) {
         const known = new Set(
           [

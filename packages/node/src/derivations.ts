@@ -153,9 +153,9 @@ function parseReview(token: string): Review {
       "DOCS_DERIVATION_REVIEW",
       "Expected a derivation confirmation token from a reviewed plan.",
     )
-  let review
+  let review: { [Key in keyof Review]?: unknown } | null
   try {
-    review = JSON.parse(Buffer.from(token, "base64url").toString("utf8"))
+    review = JSON.parse(Buffer.from(token, "base64url").toString("utf8")) as typeof review
   } catch {
     throw invalid()
   }
@@ -170,7 +170,10 @@ function parseReview(token: string): Review {
     (review.previousLock !== undefined && !hash(review.previousLock))
   )
     throw invalid()
-  const { document, scope, dimension, source, context } = review.selection
+  const { document, scope, dimension, source, context } = review.selection as Record<
+    string,
+    unknown
+  >
   if (
     (document !== undefined &&
       typeof document !== "string" &&
@@ -185,7 +188,7 @@ function parseReview(token: string): Review {
         Object.values(context).some((value) => typeof value !== "string")))
   )
     throw invalid()
-  return { ...review, selection: { document, scope, dimension, source, context } }
+  return { ...review, selection: { document, scope, dimension, source, context } } as Review
 }
 
 function reviewable(state: Awaited<ReturnType<typeof inspect>>, selection: DerivationSelection) {

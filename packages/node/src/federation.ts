@@ -147,7 +147,11 @@ export async function discoverFederation(
         !posix.matchesGlob(posix.dirname(manifest), entry.workspace)
       )
         continue
-      const pkg = JSON.parse(file.text)
+      const pkg = JSON.parse(file.text) as {
+        name?: unknown
+        version: string
+        docsSdk?: { inventoryRevision: string }
+      }
       if (!pkg.docsSdk) continue
       if (typeof pkg.name !== "string") throw invalid(manifest, "Expected a package name.")
       found.add(pkg.name)

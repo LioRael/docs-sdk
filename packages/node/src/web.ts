@@ -1414,7 +1414,10 @@ export async function writeOutputs(
     if (selected.custom.size) {
       const deliveries = []
       const byKey = new Map(documents.map((doc) => [doc.key, doc]))
-      const pkg = JSON.parse(snapshot?.files.get("package.json")?.text ?? "{}")
+      const pkg = JSON.parse(snapshot?.files.get("package.json")?.text ?? "{}") as {
+        name?: unknown
+        version?: unknown
+      }
       const host = {
         ...(typeof pkg.name === "string" &&
           typeof pkg.version === "string" && { package: { name: pkg.name, version: pkg.version } }),

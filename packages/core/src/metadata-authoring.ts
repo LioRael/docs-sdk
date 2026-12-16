@@ -143,7 +143,7 @@ export function validateMetadataDisplay(
       "showMetadata must list distinct custom metadata fields.",
       { source, field: "showMetadata", line },
     )
-  return value
+  return value as string[]
 }
 
 export interface MetadataDefinition extends Omit<

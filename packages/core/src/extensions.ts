@@ -309,7 +309,7 @@ export function createRegistry<const E extends readonly Extension[]>({
   const ordered = [...installed.values()]
   const dimensions = Object.create(null) as Record<string, ExtensionDimensions[string]>
   const persistenceAdapters = new Map<string, PersistenceAdapter>()
-  const persistenceMigrations: Record<string, PersistenceMigration> = Object.create(null)
+  const persistenceMigrations = Object.create(null) as Record<string, PersistenceMigration>
   for (const extension of ordered) {
     for (const adapter of extension.persistenceAdapters ?? []) {
       if (
@@ -341,7 +341,7 @@ export function createRegistry<const E extends readonly Extension[]>({
   const content = createContent({ extensions: types as Content[] })
   const projections = contentProjections(types)
   const entities = new Map<string, EntityDefinition>()
-  const entityBuilders: Record<string, EntityBuilder<EntityDefinition>> = Object.create(null)
+  const entityBuilders = Object.create(null) as Record<string, EntityBuilder<EntityDefinition>>
   for (const type of ordered.flatMap((e) => e.entityTypes ?? [])) {
     if (
       entities.has(type.name) ||

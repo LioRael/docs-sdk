@@ -22,8 +22,8 @@ import { accessRules, type AccessRule } from "./access.js"
 
 type InlineInput = string | Inline | readonly (string | Inline)[]
 const inlines = (value: InlineInput): Inline[] =>
-  (Array.isArray(value) ? value : [value]).map((item) =>
-    typeof item === "string" ? { type: "text", value: item } : item,
+  (Array.isArray(value) ? (value as readonly (string | Inline)[]) : [value as string | Inline]).map(
+    (item) => (typeof item === "string" ? { type: "text", value: item } : item),
   )
 function valueBlock(
   ref: import("./values.js").ValueReference,
@@ -186,7 +186,10 @@ export type ContentBuilders<T extends readonly ContentType[]> = typeof builtins 
 export function createContent<const T extends readonly ContentType[] = []>({
   extensions = [] as unknown as T,
 }: { extensions?: T } = {}): ContentBuilders<T> {
-  const builders: Record<string, unknown> = Object.assign(Object.create(null), builtins)
+  const builders: Record<string, unknown> = Object.assign(
+    Object.create(null) as Record<string, unknown>,
+    builtins,
+  )
   const ids = new Set<string>()
   for (const type of extensions) {
     if (
@@ -218,7 +221,7 @@ export function createContent<const T extends readonly ContentType[] = []>({
       throw new DocsError("DOCS_EXTENSION_INVALID", `Invalid projection or schema for ${type.id}.`)
     ids.add(type.id)
     builders[type.name] = (input: unknown, children?: InlineInput | readonly InstanceBlock[]) => {
-      const validated = validateData(type.schema, input, type.id)
+      const validated: unknown = validateData(type.schema, input, type.id)
       if (!isJsonValue(input))
         throw new DocsError("DOCS_EXTENSION_SCHEMA", `Expected portable attributes for ${type.id}.`)
       const node = { name: type.id, version: type.version, attrs: structuredClone(input) }

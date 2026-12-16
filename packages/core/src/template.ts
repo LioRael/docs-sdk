@@ -537,8 +537,8 @@ export function resolveOrder(ids: readonly string[], order: unknown, source: str
   if (!Array.isArray(order)) invalid("Expected a section ID array.", source, "order")
   const valid = new Set(ids)
   const encountered = new Set<string>()
-  for (const [index, id] of order.entries()) {
-    if (!valid.has(id))
+  for (const [index, id] of (order as unknown[]).entries()) {
+    if (typeof id !== "string" || !valid.has(id))
       throw new DocsError("DOCS_SECTION_UNKNOWN", `Unknown section ${String(id)}.`, {
         source,
         field: `order.${index}`,
@@ -747,7 +747,11 @@ function routeFor(
 }
 
 function array(contents: Contents | null | undefined): readonly Content[] {
-  return contents == null ? [] : Array.isArray(contents) ? contents : [contents as Content]
+  return contents == null
+    ? []
+    : Array.isArray(contents)
+      ? (contents as readonly Content[])
+      : [contents as Content]
 }
 
 function checkWidget(widget: Widget, markdown: string, source: string, section?: string) {

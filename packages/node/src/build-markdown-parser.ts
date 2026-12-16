@@ -31,7 +31,7 @@ export async function openBuildMarkdownParser(root: string): Promise<ParseMarkdo
     ) as { name?: string; version?: string }
     if (metadata.name !== "satteri" || metadata.version !== "0.11.7")
       throw new Error("The parser version is not covered by the compatibility gate.")
-    const module: { markdownToMdast?: ParseNative } = await import(pathToFileURL(entry).href)
+    const module = (await import(pathToFileURL(entry).href)) as { markdownToMdast?: ParseNative }
     if (typeof module.markdownToMdast !== "function")
       throw new Error("The package does not export markdownToMdast.")
     parse = module.markdownToMdast

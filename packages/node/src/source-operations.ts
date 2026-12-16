@@ -279,7 +279,7 @@ export async function mountGitSources(
       throw new DocsError("DOCS_GIT_SOURCE", "Sync the mounted source before building.", {
         source: file,
       })
-    const lock: GitSourceLock = JSON.parse(tracked.text)
+    const lock = JSON.parse(tracked.text) as GitSourceLock
     const mount = openGitSource(join(root, ".docs-sdk/git"), lock)
     if (
       lock.source !== name ||

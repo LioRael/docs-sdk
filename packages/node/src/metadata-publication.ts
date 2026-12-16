@@ -140,7 +140,7 @@ export async function prepareMetadata({
     localeDimension: localeKey,
     imageUrl,
   })
-  const pages: MetadataPublication["pages"] = Object.create(null)
+  const pages = Object.create(null) as MetadataPublication["pages"]
   const lazy = [...result.byDocument.values()].some(({ image }) => image)
     ? await import("./og-images.js")
     : undefined
