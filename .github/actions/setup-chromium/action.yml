@@ -1,0 +1,28 @@
+name: Set up Chromium
+description: Restore Playwright's Chromium headless shell and install system packages only when the runner lacks them.
+runs:
+  using: composite
+  steps:
+    - name: Resolve Playwright version
+      id: browser-version
+      shell: bash
+      run: echo "version=$(node -p 'require("playwright-core/package.json").version')" >> "$GITHUB_OUTPUT"
+    - name: Restore Chromium headless shell
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: docs-ubuntu2404-${{ runner.arch }}-chromium-headless-${{ steps.browser-version.outputs.version }}
+    - name: Prepare Chromium headless shell
+      shell: bash
+      run: |
+        root="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
+        # A cache hit avoids downloads; Playwright still verifies its exact shell revision.
+        bunx playwright install --only-shell chromium
+        executable=$(find "$root" -name chrome-headless-shell -type f -print -quit)
+        test -n "$executable"
+        libraries=$(ldd "$executable")
+        if grep -q '=> not found' <<< "$libraries" || ! command -v fc-list ||
+          ! fc-list ':lang=zh' | grep -c . >/dev/null ||
+          ! fc-list 'Noto Color Emoji' | grep -c . >/dev/null; then
+          bunx playwright install-deps chromium
+        fi
