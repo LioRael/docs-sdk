@@ -211,7 +211,12 @@ export default defineTheme({ slots: {
         headers: { "accept-encoding": "gzip;q=0" },
       })
       expect(uncompressed.headers()["content-encoding"]).toBeUndefined()
+      const brotli = await page.request.get(origin! + "/_docs/client.js", {
+        headers: { "accept-encoding": "br" },
+      })
+      expect(brotli.headers()["content-encoding"]).toBe("br")
       const clientBundle = await uncompressed.text()
+      expect(await brotli.text()).toBe(clientBundle)
       for (const serverMessage of ["Fermer la recherche", "关闭搜索", "Chercher dans le guide"])
         expect(clientBundle).not.toContain(serverMessage)
       expect(clientBundle.toLowerCase()).not.toContain("\\u5173\\u95ed\\u641c\\u7d22")

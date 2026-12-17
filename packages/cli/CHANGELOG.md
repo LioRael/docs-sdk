@@ -1,5 +1,22 @@
 # @docs-sdk-dev/cli
 
+## 0.12.1
+
+### Patch Changes
+
+- d96d07b: Install the CLI without a direct `esbuild` dependency. The CLI no longer imports it, and the packages that compile code still declare their own.
+- Reuse Markdown projections across page compilers, keep equivalent heading and search evidence instead of parsing sections twice, and serialize each semantic entity's data once.
+- Updated dependencies [aa7e426]
+- Updated dependencies
+- Updated dependencies
+  - @docs-sdk-dev/core@0.12.1
+  - create-docs-sdk@0.12.1
+  - @docs-sdk-dev/site@0.12.1
+  - @docs-sdk-dev/node@0.12.1
+  - @docs-sdk-dev/typescript@0.12.1
+  - @docs-sdk-dev/linker@0.12.1
+  - @docs-sdk-dev/reader@0.12.1
+
 ## 0.12.0
 
 ### Minor Changes

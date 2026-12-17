@@ -1,5 +1,20 @@
 # @docs-sdk-dev/site
 
+## 0.12.1
+
+### Patch Changes
+
+- Reuse Markdown projections across page compilers, keep equivalent heading and search evidence instead of parsing sections twice, and serialize each semantic entity's data once.
+- Updated dependencies [aa7e426]
+- Updated dependencies
+  - @docs-sdk-dev/core@0.12.1
+  - @docs-sdk-dev/node@0.12.1
+  - @docs-sdk-dev/react@0.12.1
+  - @docs-sdk-dev/solid@0.12.1
+  - @docs-sdk-dev/typescript@0.12.1
+  - @docs-sdk-dev/web@0.12.1
+  - @docs-sdk-dev/reader@0.12.1
+
 ## 0.12.0
 
 ### Minor Changes

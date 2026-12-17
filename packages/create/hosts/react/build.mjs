@@ -1,6 +1,8 @@
-import { copyFile, mkdir, rm, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, extname, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { brotliCompress, constants } from "node:zlib"
+import { promisify } from "node:util"
 import { build } from "esbuild"
 import { writePackageIslands } from "@docs-sdk-dev/node"
 import {
@@ -8,7 +10,9 @@ import {
   writeWebPublication,
 } from "@docs-sdk-dev/node/internal/web-build"
 
-export async function buildReact() {
+const compress = promisify(brotliCompress)
+
+export async function buildReact({ precompress = true } = {}) {
   const publicationFile = ".docs-sdk/web-publication.json"
   const { manifest, documents } = await readNativeWebPublication(process.cwd(), publicationFile)
   const publicPath = (manifest.basePath ?? "") + "/_docs"
@@ -53,6 +57,15 @@ export async function buildReact() {
     entryPoints: { client: "client.mjs", ...Object.fromEntries(clientEntries) },
     outdir: browser,
   })
+  // Compress immutable browser output once, rather than blocking each server on first start.
+  if (precompress) {
+    const scripts = Object.keys(client.metafile.outputs).filter((path) => extname(path) === ".js")
+    for (const path of scripts) {
+      const body = await readFile(path)
+      const compressed = await compress(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
+      await writeFile(path + ".br", compressed)
+    }
+  }
   const native = sources.size
     ? await build({
         ...options,

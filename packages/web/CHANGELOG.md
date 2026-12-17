@@ -1,5 +1,14 @@
 # @docs-sdk-dev/web
 
+## 0.12.1
+
+### Patch Changes
+
+- Updated dependencies [aa7e426]
+- Updated dependencies
+  - @docs-sdk-dev/core@0.12.1
+  - @docs-sdk-dev/reader@0.12.1
+
 ## 0.12.0
 
 ### Minor Changes
