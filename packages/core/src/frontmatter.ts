@@ -37,8 +37,8 @@ export interface FrontmatterTarget {
   file: string
 }
 export type FrontmatterSchema =
-  | StandardSchemaV1<any, Record<string, unknown>>
-  | ((page: FrontmatterTarget) => StandardSchemaV1<any, Record<string, unknown>> | undefined)
+  | StandardSchemaV1<unknown, Record<string, unknown>>
+  | ((page: FrontmatterTarget) => StandardSchemaV1<unknown, Record<string, unknown>> | undefined)
 
 const key = (segment: PropertyKey | { key: PropertyKey }) =>
   typeof segment === "object" ? segment.key : segment

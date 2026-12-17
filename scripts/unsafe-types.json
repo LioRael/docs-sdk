@@ -1,7 +1,7 @@
 {
   "typescript(no-explicit-any)": {
     "packages/cli": 2,
-    "packages/core": 49,
+    "packages/core": 35,
     "packages/node": 54
   },
   "typescript(no-unsafe-assignment)": {

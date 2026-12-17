@@ -225,7 +225,7 @@ export interface ExampleDefinition extends ExampleFallbackDefinition {
   source: string | ModuleSource
   /** Project-relative files readers can inspect alongside the running example. */
   files?: readonly string[]
-  propsSchema?: import("./schema.js").PortableSchema<any, any>
+  propsSchema?: import("./schema.js").PortableSchema<unknown, unknown>
   initialProps?: Record<string, string | number | boolean>
   execution?: {
     framework: "solid" | "react" | "vue" | "svelte"

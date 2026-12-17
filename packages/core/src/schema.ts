@@ -28,7 +28,7 @@ export function projectJsonSchema(
   if (direction === "output" && !conversion) return schema?.jsonSchema
 }
 
-type AnySchema = PortableSchema<any, any>
+type AnySchema = PortableSchema<unknown, unknown>
 export type SchemaInput<S extends AnySchema> = NonNullable<S["~standard"]["types"]>["input"]
 export type SchemaOutput<S extends AnySchema> = NonNullable<S["~standard"]["types"]>["output"]
 

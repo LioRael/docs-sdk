@@ -53,9 +53,9 @@ async function decode(text: string, source: string): Promise<unknown> {
 export function dataRecords(options: Options): SourceInstance<Row>
 export function dataRecords<T>(
   options: Options,
-  record: StandardSchemaV1<any, T>,
+  record: StandardSchemaV1<unknown, T>,
 ): SourceInstance<T>
-export function dataRecords<T>(options: Options, record?: StandardSchemaV1<any, T>) {
+export function dataRecords<T>(options: Options, record?: StandardSchemaV1<unknown, T>) {
   return defineSource({
     id: "data-records",
     options: optionsSchema,
