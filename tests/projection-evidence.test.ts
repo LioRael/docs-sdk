@@ -64,3 +64,15 @@ test("reopened page assemblies retain private evidence across the caller clone",
   assert.deepEqual(captureProjectionEvidence(fragment(second[0]!), digest), initial)
   assert.deepEqual(second, first)
 })
+
+test("titled sections reuse heading evidence and keep the ranges of a full parse", async () => {
+  const compiled = await createCompiler(files).page(page)
+  for (const title of ["Setup", "Line\rbreak"]) {
+    const titled = { ...compiled, sections: [{ ...compiled.sections[0]!, title }] }
+    // Evidence is keyed by the compiled headings, so a clone parses the section text again.
+    const parsed = structuredClone(titled)
+    const manifest = createManifest([titled], "fixture")
+    assert.ok(manifest.documents[0]!.sections[0]!.headingRanges?.length)
+    assert.deepEqual(manifest, createManifest([parsed], "fixture"))
+  }
+})

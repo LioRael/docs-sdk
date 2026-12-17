@@ -7,7 +7,11 @@ import {
 } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "@docs-sdk-dev/reader"
-import { documentMarkdownTitle, sectionMarkdown } from "./markdown-projection.js"
+import {
+  documentMarkdownTitle,
+  sectionMarkdown,
+  sectionTitleMarkdown,
+} from "./markdown-projection.js"
 import { editionLabel, scopeLabel } from "./navigation.js"
 
 export { documentMarkdown, documentMarkdownTitle, sectionMarkdown } from "./markdown-projection.js"
@@ -44,16 +48,30 @@ function publishedHeadings(section: Section, markdown: string, locate: typeof he
   const headingIndexes = section.artifacts.some((artifact) => artifact.headingIndexes)
     ? { count, indexes }
     : undefined
-  const original =
-    section.artifacts.length === 1 && !section.title ? section.artifacts[0]!.headings : undefined
+  const original = section.artifacts.length === 1 ? section.artifacts[0]!.headings : undefined
   const projection = original && projectedHeadings.get(original)
+  const title = section.title && sectionTitleMarkdown(section.title)
+  // An ATX title line and the blank line after it close their blocks, so the artifact below
+  // them parses exactly as it did alone. A bare carriage return would split the title line.
+  const positions = !projection
+    ? undefined
+    : !title
+      ? projection.text === markdown
+        ? projection.positions
+        : undefined
+      : !title.includes("\r") && markdown === title + "\n\n" + projection.text
+        ? [
+            { line: 0, depth: 2 },
+            ...projection.positions.map(({ line, depth }) => ({ line: line + 2, depth })),
+          ]
+        : undefined
   return {
     headings,
     ...(headingIndexes && { headingIndexes }),
     headingRanges: headingRanges(
       markdown,
       { title: section.title, headings, headingIndexes },
-      projection?.text === markdown ? () => projection.positions : locate,
+      positions ? () => positions : locate,
     ),
   }
 }
