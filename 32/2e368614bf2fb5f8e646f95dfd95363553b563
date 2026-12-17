@@ -1,0 +1,21 @@
+.changeset/core-schema-unknown-input.md
+  s_3880d444530985::t_a574d5186f965f 1-5
+tests/fixtures/framework-api.snapshot.json
+  s_3880d444530985::t_a574d5186f965f 13,15,28,45,103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "322e368614bf2fb5f8e646f95dfd95363553b563",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
