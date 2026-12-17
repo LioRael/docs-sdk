@@ -1,0 +1,23 @@
+packages/core/src/markdown-projection.ts
+  s_3880d444530985::t_dcb956fe75878a 4-5,9
+tests/projection-evidence.test.ts
+  s_3880d444530985::t_3693bc5921984e 67-78
+packages/core/src/outputs.ts
+  s_3880d444530985::t_dcb956fe75878a 10-14,51,53-67,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2de6b2b19267c7a9c567d10bc1b9dda73deeaf45",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
