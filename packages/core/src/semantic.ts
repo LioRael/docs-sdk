@@ -64,19 +64,39 @@ const builtInRelations = new Set<string>(relationTypes)
 const crossEdition = new Set<RelationType>(["derivesFrom", "variantOf", "supersedes"])
 const sort = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0)
 
+/** `canonicalJson` of an object whose present field values are already canonical JSON. */
+const canonicalFields = (fields: Record<string, string | undefined>) =>
+  `{${Object.keys(fields)
+    .filter((key) => fields[key] !== undefined)
+    .sort(sort)
+    .map((key) => `${JSON.stringify(key)}:${fields[key]}`)
+    .join(",")}}`
+
+/** An entity's data serialized once, for both its fact payload and its revision. */
+const canonicalData = (data: unknown) => (data === undefined ? undefined : canonicalJson(data))
+
+const factPayloadJson = (
+  type: string,
+  data: string | undefined,
+  schemaVersion?: number,
+  priority?: number,
+) =>
+  canonicalFields({
+    type: JSON.stringify(type),
+    data,
+    ...(priority ? { priority: JSON.stringify(priority) } : {}),
+    ...(schemaVersion !== undefined && schemaVersion !== 1
+      ? { schemaVersion: JSON.stringify(schemaVersion) }
+      : {}),
+  })
+
 /** Canonical producer bytes shared by semantic variants and a provider’s output receipt. */
 export const factPayload = (
   type: string,
   data: unknown,
   schemaVersion?: number,
   priority?: number,
-) =>
-  canonicalJson({
-    type,
-    data,
-    ...(priority && { priority }),
-    ...(schemaVersion !== undefined && schemaVersion !== 1 && { schemaVersion }),
-  })
+) => factPayloadJson(type, canonicalData(data), schemaVersion, priority)
 
 function dedupe(provenance: readonly Provenance[], order: "source" | "canonical" = "source") {
   if (!provenance.length) return []
@@ -415,20 +435,22 @@ function assembleIndex(
   const relations = new Map<string, Relation>()
   const revision = (
     type: string,
-    data: unknown,
+    data: string | undefined,
     provenance: readonly Provenance[],
     schemaVersion?: number,
     externalReferences?: readonly ExternalReference[],
     priority?: number,
   ) =>
     options.digest(
-      canonicalJson({
-        type,
+      canonicalFields({
+        type: JSON.stringify(type),
         data,
-        ...(priority && { priority }),
-        ...(schemaVersion !== undefined && { schemaVersion }),
-        ...(externalReferences?.length && { externalReferences }),
-        sources: provenance.map((item) => [item.source, item.revision ?? null]),
+        ...(priority ? { priority: JSON.stringify(priority) } : {}),
+        ...(schemaVersion !== undefined ? { schemaVersion: JSON.stringify(schemaVersion) } : {}),
+        ...(externalReferences?.length
+          ? { externalReferences: canonicalJson(externalReferences) }
+          : {}),
+        sources: canonicalJson(provenance.map((item) => [item.source, item.revision ?? null])),
       }),
     )
 
@@ -482,21 +504,15 @@ function assembleIndex(
     const id = variantId(input.id, context)
     const provenance = dedupe(input.provenance)
     const schemaVersion = input.schemaVersion ?? (definition && 1)
+    const data = canonicalData(input.data)
     const next: EntityVariant = {
       variantId: id,
       context,
       ...(input.priority && { priority: input.priority }),
       ...(schemaVersion !== undefined && { schemaVersion }),
-      revision: revision(
-        input.type,
-        input.data,
-        provenance,
-        schemaVersion,
-        undefined,
-        input.priority,
-      ),
+      revision: revision(input.type, data, provenance, schemaVersion, undefined, input.priority),
       factRevision: options.digest(
-        factPayload(input.type, input.data, input.schemaVersion, input.priority),
+        factPayloadJson(input.type, data, input.schemaVersion, input.priority),
       ),
       provenanceRevision: options.digest(canonicalEvidence(provenance)),
       data: input.data,
@@ -521,7 +537,7 @@ function assembleIndex(
         existing.provenanceRevision = options.digest(canonicalJson(existing.provenance))
         existing.revision = revision(
           input.type,
-          input.data,
+          data,
           existing.provenance,
           schemaVersion,
           undefined,
@@ -571,7 +587,7 @@ function assembleIndex(
     if (variant.externalReferences)
       variant.revision = revision(
         input.type,
-        input.data,
+        data,
         variant.provenance,
         schemaVersion,
         variant.externalReferences,
