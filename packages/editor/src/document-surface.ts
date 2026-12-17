@@ -1,3 +1,4 @@
+import { capturePassage } from "./passage.ts"
 import {
   bindFences,
   breakCodeLine,
@@ -338,11 +339,24 @@ function bodyReplacement(
   source: EditSource,
   region: Extract<Region, { kind: "body" }>,
   range: Range,
+  replacements?: ReadonlyMap<string, Element>,
 ) {
   const links = new Map(
     region.blocks.flatMap((block) => (block.links ?? []).map((link) => [link.id, link] as const)),
   )
-  const blocks = extractBlocks(range.cloneContents(), links, source)
+  const fragment = range.cloneContents()
+  if (replacements) {
+    const seen = new Set<string>()
+    for (const node of fragment.querySelectorAll("[" + editorBlock + "]")) {
+      const id = node.getAttribute(editorBlock)!
+      const line = replacements.get(id)
+      if (!line) continue
+      if (seen.has(id)) throw new Error(markupMessage)
+      seen.add(id)
+      node.replaceWith(line.cloneNode(true))
+    }
+  }
+  const blocks = extractBlocks(fragment, links, source)
   const readLinks = blocks.flatMap((block) => block.inline.filter((part) => part.mark === "link"))
   if (
     readLinks.length !== links.size ||
@@ -840,14 +854,15 @@ export function mountDocumentSurface(
   mountDraftOutline(article, signal)
   let composing = false
 
-  function draft() {
+  function draft(replacements?: Map<string, Element>) {
     const changes: { span: Span; value: string }[] = options.mediaChanges?.() ?? []
     for (const node of protectedNodes) if (!article.contains(node)) throw new Error(markupMessage)
     for (const region of regions) {
       if (region.kind === "field") {
         if (!article.contains(region.node) || region.node.childElementCount)
           throw new Error(markupMessage)
-        const value = dataText(region.node.textContent)
+        const replacement = region.node === title ? replacements?.get("title") : undefined
+        const value = dataText((replacement ?? region.node).textContent)
         if (value === region.target.value) continue
         if (!value)
           throw new Error(
@@ -882,7 +897,7 @@ export function mountDocumentSurface(
           region.blocks[0]!.target.blockRange[0],
           region.blocks.at(-1)!.target.blockRange[1],
         ] as const
-        let value = bodyReplacement(source, region, regionRange(doc, region))
+        let value = bodyReplacement(source, region, regionRange(doc, region), replacements)
         if (value && region.blocks[0]!.node === initial) {
           const eol = source.source.includes("\r\n") ? "\r\n" : "\n"
           const prefix = /\n[ \t]*\r?\n$/.test(source.source)
@@ -1718,6 +1733,40 @@ export function mountDocumentSurface(
   return {
     get composing() {
       return composing
+    },
+    capturePassage(invalidate: () => void) {
+      const selection = doc.getSelection()
+      if (composing || options.busy() || !selection?.rangeCount) return
+      const range = selection.getRangeAt(0)
+      const blocks = formatParagraphs(range)
+      const parent =
+        range.startContainer instanceof Element
+          ? range.startContainer
+          : range.startContainer.parentElement
+      const heading = parent?.closest("h1,h2,h3,h4,h5,h6")
+      const nodes =
+        blocks ??
+        (heading &&
+        (heading === title || heading.hasAttribute(editorBlock)) &&
+        heading.contains(range.endContainer)
+          ? [heading]
+          : undefined)
+      if (
+        !nodes ||
+        !nodes.every((n) => n instanceof HTMLElement && (n === title || inEditableBody(n)))
+      )
+        return
+      const links = new Map(boundLinks.map((link) => [link.id, link]))
+      return capturePassage(
+        article,
+        nodes,
+        range,
+        links,
+        () => composing || options.busy() || signal.aborted,
+        draft,
+        runCommand,
+        invalidate,
+      )
     },
     toggleFormat,
     editTable,

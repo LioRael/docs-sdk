@@ -17,6 +17,8 @@ export type ComponentValue =
 export interface ComponentProp {
   type: "string" | "number" | "boolean" | "json"
   required?: boolean
+  /** Allow the local document editor to offer this string prop's declared choices. */
+  editable?: boolean
   /** The strings a `string` prop accepts. */
   values?: readonly string[]
   description?: string
@@ -231,6 +233,18 @@ export function componentRegistry(
           spec.values.some((value) => typeof value !== "string"))
       )
         invalid(index, `${name}.${prop}.values lists strings for a string prop.`)
+      if (
+        spec.editable !== undefined &&
+        (typeof spec.editable !== "boolean" ||
+          (spec.editable &&
+            (!spec.values ||
+              spec.values.length > 24 ||
+              new Set(spec.values).size !== spec.values.length ||
+              spec.values.some(
+                (value) => !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} _-]{0,79}$/u.test(value),
+              ))))
+      )
+        invalid(index, `${name}.${prop}.editable needs up to 24 distinct literal string choices.`)
     }
     registry.set(name, definition as ComponentDefinition)
   }

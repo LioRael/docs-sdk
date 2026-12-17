@@ -778,6 +778,15 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
       },
     )
     expect(foreign.status()).toBe(403)
+    await expect(page.getByRole("button", { name: "Writing tools" })).toHaveCount(0)
+    const writing = new URL("/__docs/workbench/writing-tools", server.url)
+    for (const [origin, expected] of [
+      ["https://untrusted.example", 403],
+      [writing.origin, 404],
+    ] as const) {
+      const reply = await page.request.post(writing.href, { headers: { origin }, data: {} })
+      expect(reply.status()).toBe(expected)
+    }
     const published = await readFile(join(root, "dist/site/start/index.html"), "utf8")
     expect(published).not.toContain("/__docs/workbench")
     expect(published).not.toContain("data-docs-editor-field")

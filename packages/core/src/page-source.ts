@@ -1,3 +1,4 @@
+import type { ComponentRegistry } from "./components.js"
 import {
   editorialFence,
   editorialImage,
@@ -190,4 +191,155 @@ export function pageEditorialSpans(source: string, bodyStart: number, file: stri
     ...(tables.length && { tables }),
     ...(images.length && { images }),
   }
+}
+
+export type EditorialBlock = {
+  index: number
+  kind: string
+  from: number
+  to: number
+  runs: { text: string; path: string[]; from: number; to: number; choices?: readonly string[] }[]
+  children?: EditorialBlock[]
+}
+
+/** Literal leaves for an explicit block selection. Keep non-editable roots as order barriers. */
+export function documentBlocks(source: string, file: string, registry?: ComponentRegistry) {
+  const lines = source.split("\n")
+  const { end } = inspectPageFrontmatter(lines, file)
+  const start = lines.slice(0, end).reduce((n, line) => n + line.length + 1, 0)
+  const body = source.slice(start)
+  // The Markdown AST does not describe Docs scope or access boundaries.
+  if (/^\s*:::(?:restricted|when|scope|example)\b/m.test(body)) return []
+  const tree = file.endsWith(".mdx") ? parseMdx(body) : pageMarkdownParser.parse(body)
+  type Node = (typeof tree.children)[number]
+  const components = new Set(["Callout", "Tabs", "Tab", "Accordions", "Accordion", "Steps", "Step"])
+  function mapBlock(root: Node, index: number): EditorialBlock[] {
+    const from = root.position?.start.offset
+    const to = root.position?.end.offset
+    if (from === undefined || to === undefined || root.position?.start.column !== 1) return []
+    const kind =
+      root.type === "paragraph"
+        ? "paragraph"
+        : root.type === "heading" && root.depth !== 1
+          ? "h" + root.depth
+          : root.type === "mdxJsxFlowElement"
+            ? "component"
+            : root.type === "list" || root.type === "table" || root.type === "blockquote"
+              ? root.type
+              : undefined
+    if (!kind) return []
+    const runs: EditorialBlock["runs"] = []
+    function collect(node: Node, path: string[]): boolean {
+      const left = node.position?.start.offset
+      const right = node.position?.end.offset
+      if (left === undefined || right === undefined || path.length > 16) return false
+      const raw = body.slice(left, right)
+      if (node.type === "text" || node.type === "inlineCode") {
+        if (!node.value.trim()) return true
+        if (node.type === "inlineCode" && path.length === 16) return false
+        if (/[\x00-\x1f\x7f]/.test(raw) || (node.type === "text" && /[{}]/.test(raw))) return false
+        runs.push({
+          text: node.value,
+          path: node.type === "inlineCode" ? [...path, "inlineCode"] : path,
+          from: start + left,
+          to: start + right,
+        })
+        return true
+      }
+      if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
+        const name = node.name
+        if (!name) return false
+        const definition = registry?.get(name)
+        const [owner, slot, extra] = name.split(".")
+        const named =
+          slot && !extra && path.at(-2) === owner && registry?.get(owner!)?.slots?.includes(slot)
+        if ((!components.has(name) && !definition && !named) || definition?.exampleAssets)
+          return false
+        const labels = named ? ["slot", slot] : [name]
+        if (labels.some((label) => label.length > 32)) return false
+        for (const attribute of node.attributes) {
+          if (attribute.type !== "mdxJsxAttribute" || typeof attribute.name !== "string")
+            return false
+          const prop = attribute.name
+          const value = attribute.value
+          if (typeof value === "string" && /[{}]/.test(value)) return false
+          if (!definition && typeof value !== "string") return false
+          if (value && typeof value === "object") {
+            try {
+              JSON.parse(value.value)
+            } catch {
+              return false
+            }
+          }
+          // Only opt-in quoted enums enter a control.
+          const spec = definition?.props?.[prop]
+          if (
+            !spec?.editable ||
+            !spec.values ||
+            typeof value !== "string" ||
+            !spec.values.includes(value) ||
+            !/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(prop)
+          )
+            continue
+          const stop = attribute.position?.end.offset
+          if (stop === undefined || path.length + 3 > 16) return false
+          const begin = stop - 1 - value.length
+          if (body.slice(begin, stop - 1) !== value || !/["']/.test(body[stop - 1]!)) return false
+          runs.push({
+            path: [...path, name, "prop", prop],
+            text: value,
+            choices: spec.values,
+            from: start + begin,
+            to: start + stop - 1,
+          })
+        }
+        return node.children.every((child, i) =>
+          collect(child, [...path, ...labels, "part" + (i + 1)]),
+        )
+      }
+      if (
+        node.type === "list" ||
+        node.type === "listItem" ||
+        node.type === "blockquote" ||
+        node.type === "table" ||
+        node.type === "tableRow" ||
+        node.type === "tableCell"
+      ) {
+        if (node.type === "blockquote" && /^>\s*\[!/.test(raw)) return false
+        return node.children.every((child, i) =>
+          collect(child, [...path, node.type, "part" + (i + 1)]),
+        )
+      }
+      if (node.type === "paragraph" || node.type === "heading") {
+        if (
+          node.type === "heading" &&
+          (node.depth === 1 || !/^#{2,6}[ \t]+/.test(raw) || /[ \t]+#+[ \t]*$/.test(raw))
+        )
+          return false
+        return node.children.every((child) => collect(child, path))
+      }
+      if (node.type === "link" && !raw.startsWith("[")) return false
+      if (
+        node.type === "strong" ||
+        node.type === "emphasis" ||
+        node.type === "delete" ||
+        node.type === "link"
+      )
+        return node.children.every((child) => collect(child, [...path, node.type]))
+      return false
+    }
+    if (!collect(root, []) || !runs.length) return []
+    const block: EditorialBlock = { index, kind, from: start + from, to: start + to, runs }
+    if (
+      root.type === "mdxJsxFlowElement" &&
+      root.children.length &&
+      !registry?.get(root.name ?? "")?.slots?.length
+    ) {
+      const children = root.children.flatMap(mapBlock)
+      // A missing sibling can carry a private slot or an unsupported source gap.
+      if (children.length === root.children.length) block.children = children
+    }
+    return [block]
+  }
+  return tree.children.flatMap(mapBlock)
 }
