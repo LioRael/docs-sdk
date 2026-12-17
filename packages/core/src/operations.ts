@@ -32,7 +32,7 @@ export interface Operation<Input = any, Output = any, Host = unknown> {
   output: JsonSchema
   run(input: Input, host: Host): Promise<Output>
 }
-type AnySchema = PortableSchema<any, any>
+type AnySchema = PortableSchema<unknown, unknown>
 type LegacySchema = JsonSchema & { "~standard"?: never }
 type Definition<I, O, H, In, Out> = Omit<Operation<I, O, H>, "input" | "output" | "run"> & {
   input: In

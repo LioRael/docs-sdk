@@ -620,7 +620,8 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
       Object.entries(schema).map(([domain, entries]) => [
         domain,
         Object.fromEntries(
-          Object.entries(entries).map(([key, spec]) => {
+          // Each domain maps names to tokens, which a union of domains does not expose to Object.entries.
+          Object.entries(entries as Record<string, Token<Kind>>).map(([key, spec]) => {
             let value = spec[scheme]
             for (const layer of layers) {
               const group = layer?.[domain as keyof Schema] as

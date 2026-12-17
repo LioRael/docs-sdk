@@ -25,7 +25,10 @@ export function mount(component, props, nodes, host, inline) {
       get: () => current.current[key],
     })
   if (children) reactiveProps.children = children
-  const instance = mountComponent(Component, { target: host, props: reactiveProps })
+  // Svelte types a component's exports as `any`; the runtime only passes them back to unmount.
+  const instance = /** @type {Record<string, unknown>} */ (
+    mountComponent(Component, { target: host, props: reactiveProps })
+  )
   return Object.assign(
     () => {
       void unmount(instance)

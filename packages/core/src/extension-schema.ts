@@ -6,8 +6,8 @@ export type DataSchema<Input = any, Output = any> = StandardSchemaV1<Input, Outp
   readonly jsonSchema?: unknown
   readonly outputJsonSchema?: unknown
 }
-export type InputOf<S> = S extends StandardSchemaV1<infer Input, any> ? Input : never
-export type OutputOf<S> = S extends StandardSchemaV1<any, infer Output> ? Output : never
+export type InputOf<S> = S extends StandardSchemaV1<infer Input, unknown> ? Input : never
+export type OutputOf<S> = S extends StandardSchemaV1<unknown, infer Output> ? Output : never
 
 /** Portable wire contracts are required for published type discovery, including external validators. */
 export function schemaDescriptor(schema: DataSchema, name: string) {

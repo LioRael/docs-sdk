@@ -200,7 +200,7 @@ type Loader<Options, Data, RecordInput = Data> = {
   id?: string
   acceptsSelection?: boolean
   cache?: SourceCachePolicy
-  options: StandardSchemaV1<any, Options>
+  options: StandardSchemaV1<unknown, Options>
   record?: SourceRecordSchema<Data>
   discover?: never
   extract?: never
@@ -221,7 +221,7 @@ type ConfiguredDiscovery<Item extends Seed, Options, Data, RecordInput = Data> =
   extract(seed: Item, context: SourceAdapterContext): RecordInput | Promise<RecordInput>
 }
 async function sourceValue<T>(
-  schema: StandardSchemaV1<any, T>,
+  schema: StandardSchemaV1<unknown, T>,
   value: unknown,
   source: string,
   field: string,

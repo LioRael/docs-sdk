@@ -23,10 +23,17 @@ if (args.length) {
   process.exit(result.status ?? 1)
 }
 
+/**
+ * @typedef {{ line?: number; column?: number }} Span
+ * @typedef {{ code: string; message: string; severity: string; filename: string; labels?: { span?: Span }[] }} Diagnostic
+ * @typedef {{ diagnostics: Diagnostic[]; number_of_files: number }} Report
+ */
+
 if (result.stderr) process.stderr.write(result.stderr)
+/** @type {Report} */
 let report
 try {
-  report = JSON.parse(result.stdout)
+  report = /** @type {Report} */ (JSON.parse(result.stdout))
 } catch {
   process.stdout.write(result.stdout)
   process.exit(result.status || 1)
@@ -37,8 +44,12 @@ const debtRules = [
   "typescript(no-unsafe-assignment)",
   "typescript(no-unsafe-return)",
 ]
-const limits = JSON.parse(readFileSync(baseline, "utf8"))
+const limits = /** @type {Record<string, Record<string, number> | undefined>} */ (
+  JSON.parse(readFileSync(baseline, "utf8"))
+)
+/** @type {Map<string, Diagnostic[][]>} */
 const debt = new Map()
+/** @param {Diagnostic} item */
 function location(item) {
   const span = item.labels?.[0]?.span
   return `${item.filename}:${span?.line ?? 1}:${span?.column ?? 1}`
@@ -56,12 +67,9 @@ for (const item of report.diagnostics) {
       : root.includes(".")
         ? "."
         : root
-  if (!debt.has(area))
-    debt.set(
-      area,
-      debtRules.map(() => []),
-    )
-  debt.get(area)[rule].push(item)
+  let entries = debt.get(area)
+  if (!entries) debt.set(area, (entries = debtRules.map(() => [])))
+  entries[rule].push(item)
 }
 
 let exceeded = false
