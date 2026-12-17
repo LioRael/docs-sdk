@@ -76,3 +76,15 @@ test("titled sections reuse heading evidence and keep the ranges of a full parse
     assert.deepEqual(manifest, createManifest([parsed], "fixture"))
   }
 })
+
+test("the manifest parses a section without evidence once and leaves its words for search", async () => {
+  const { createSearchRecordBuilder } = await import("@docs-sdk-dev/core")
+  // A clone has no compiler evidence, like a section whose links or heading anchors were rewritten.
+  const copy = structuredClone(await createCompiler(files).page(page))
+  const expected = structuredClone(copy)
+  assert.deepEqual(createManifest([copy], "fixture"), createManifest([expected], "fixture"))
+  const builder = createSearchRecordBuilder()
+  for (const policy of ["include", "exclude"] as const)
+    assert.deepEqual(builder.records([copy], policy), searchRecords([expected], policy))
+  assert.deepEqual(builder.stats(), { reused: 2, parsed: 0 })
+})

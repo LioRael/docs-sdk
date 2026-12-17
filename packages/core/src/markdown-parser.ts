@@ -64,6 +64,25 @@ export const projectedHeadings = new WeakMap<
   }
 >()
 
+/**
+ * Parse evidence for an artifact's exact Markdown. The compiler records it when the emitted text is the authored text.
+ * Otherwise it is parsed here once, so the manifest and the search index do not each parse the same text.
+ */
+export function artifactEvidence(artifact: { markdown: string; headings?: readonly unknown[] }) {
+  if (!artifact.headings) return undefined
+  const text = artifact.markdown + "\n"
+  const existing = projectedHeadings.get(artifact.headings)
+  if (existing) return existing.text === text ? existing : undefined
+  const tree = markdownParser.parse(text)
+  const evidence = {
+    text,
+    positions: treeHeadingPositions(tree, 0),
+    words: { include: visibleMarkdownText(tree, true), exclude: visibleMarkdownText(tree, false) },
+  }
+  projectedHeadings.set(artifact.headings, evidence)
+  return evidence
+}
+
 /** Map rendered anchors to whole-line ranges in the exact emitted section text. */
 export function headingRanges(
   markdown: string,
