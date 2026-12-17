@@ -1,0 +1,21 @@
+.github/actions/setup-chromium/action.yml
+  s_3880d444530985::t_b735545bd0a2b2 1-28
+.github/workflows/ci.yml
+  s_3880d444530985::t_b735545bd0a2b2 127,149,296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4fe3dddac8ee76156421e1ac0c5c3322bf1467de",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
