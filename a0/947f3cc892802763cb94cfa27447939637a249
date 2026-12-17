@@ -1,0 +1,33 @@
+packages/core/src/schema.ts
+  s_3880d444530985::t_59b6163cf34676 31
+packages/core/src/source-reference.ts
+  s_3880d444530985::t_59b6163cf34676 228
+packages/core/src/source.ts
+  s_3880d444530985::t_4080cc509be072 203,224
+packages/core/src/operations.ts
+  s_3880d444530985::t_59b6163cf34676 35
+packages/core/src/extension-schema.ts
+  s_3880d444530985::t_4080cc509be072 9-10
+packages/core/src/data-records.ts
+  s_3880d444530985::t_4080cc509be072 56,58
+packages/core/src/frontmatter.ts
+  s_3880d444530985::t_4080cc509be072 40-41
+scripts/unsafe-types.json
+  s_3880d444530985::t_1216818099da13 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0947f3cc892802763cb94cfa27447939637a249",
+  "prompts": {},
+  "sessions": {
+    "s_3880d444530985": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46981408-8268-4326-bdd2-8ce9e2cc34bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
