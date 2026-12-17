@@ -124,7 +124,7 @@ jobs:
       - name: Install pnpm for this consumer job
         if: matrix.installer == 'pnpm'
         run: npm install --global pnpm@10.33.0
-      - run: bunx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup-chromium
       - run: bun run build:packages
       - run: node scripts/pack-release.mjs "$RUNNER_TEMP/docs-release"
       - name: Exercise the installed Solid, React and Next hosts
@@ -146,7 +146,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
-      - run: bunx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup-chromium
       - run: bun run build:packages
       - run: node scripts/pack-release.mjs "$RUNNER_TEMP/docs-release"
       - name: Enforce the packed Site bundle and browser startup budgets
@@ -293,28 +293,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/restore-ci-publications
-      - name: Resolve Playwright version
-        id: browser-version
-        run: echo "version=$(node -p 'require("playwright-core/package.json").version')" >> "$GITHUB_OUTPUT"
-      - name: Restore Chromium headless shell
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: docs-ubuntu2404-${{ runner.arch }}-chromium-headless-${{ steps.browser-version.outputs.version }}
-      - name: Prepare Chromium headless shell
-        shell: bash
-        run: |
-          root="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
-          # A cache hit avoids downloads; Playwright still verifies its exact shell revision.
-          bunx playwright install --only-shell chromium
-          executable=$(find "$root" -name chrome-headless-shell -type f -print -quit)
-          test -n "$executable"
-          libraries=$(ldd "$executable")
-          if grep -q '=> not found' <<< "$libraries" || ! command -v fc-list ||
-            ! fc-list ':lang=zh' | grep -c . >/dev/null ||
-            ! fc-list 'Noto Color Emoji' | grep -c . >/dev/null; then
-            bunx playwright install-deps chromium
-          fi
+      - uses: ./.github/actions/setup-chromium
       - name: Run affected browser checks
         shell: bash
         run: |
