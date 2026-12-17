@@ -95,7 +95,10 @@ async function readExampleSnapshot(manifestPath: string, expectedDigest: string,
       report.provenance.source,
       "Invalid verification report or mismatched example revision.",
     )
-  const checks = evidence.checks.map((check) => ({ kind: check.kind, status: check.status }))
+  const checks = (evidence.checks as { kind: string; status: unknown }[]).map((check) => ({
+    kind: check.kind,
+    status: check.status,
+  }))
   const verification =
     stringMap(metadata.dependencies) &&
     Object.keys(metadata.dependencies).length &&

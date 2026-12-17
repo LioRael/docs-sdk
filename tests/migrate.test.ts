@@ -28,14 +28,25 @@ test("CLI and MCP read a pinned migration file in UTF-8 chunks whose bytes match
   await writeFile(join(docs, "index.md"), original)
   await writeFile(join(docs, "next.md"), "---\ntitle: Next\n---\n\n## Start\n\nNext step.\n")
   const cli = resolve("packages/cli/dist/cli.js")
-  const run = (...args: string[]) =>
-    JSON.parse(execFileSync(process.execPath, [cli, ...args, "--root", root], { encoding: "utf8" }))
-  const review = run("migrate-page", JSON.stringify({ ...input, section: "files" }))
+  const run = <T>(...args: string[]) =>
+    JSON.parse(
+      execFileSync(process.execPath, [cli, ...args, "--root", root], { encoding: "utf8" }),
+    ) as T
+  const review = run<{
+    planRevision: string
+    items: { path: string; bytes: number; sha256: string }[]
+  }>("migrate-page", JSON.stringify({ ...input, section: "files" }))
   const path = "index.md"
   const expectedPlan = review.planRevision as string
   const request = { ...input, path, maxBytes: 7, expectedPlan }
-  const first = run("migrate-file", JSON.stringify(request))
-  const file = review.items.find((item: { path: string }) => item.path === path)
+  const first = run<{
+    file: unknown
+    planRevision: string
+    target: string
+    text: string
+    nextCursor?: string
+  }>("migrate-file", JSON.stringify(request))
+  const file = review.items.find((item: { path: string }) => item.path === path)!
   assert.deepEqual(first.file, file)
   assert.equal(first.planRevision, expectedPlan)
   assert.equal(first.target, "content/pages/manual")
@@ -96,7 +107,7 @@ test("CLI and MCP read a pinned migration file in UTF-8 chunks whose bytes match
   assert.match(text, /\[Next\]\(next\.md#start\)/)
   assert.equal(Buffer.byteLength(text), file.bytes)
   assert.equal(createHash("sha256").update(text).digest("hex"), file.sha256)
-  const applied = run(
+  const applied = run<{ status: string; target: string }>(
     "migrate",
     "fumadocs",
     input.source,
@@ -133,8 +144,16 @@ test("migration reviews and publishes from the old URL prefix to a different sco
     "---\ntitle: Start\n---\n\n## Install\n\n[Home](../index) and [Kit](../../downloads/kit).\n",
   )
   const cli = resolve("packages/cli/dist/cli.js")
-  const run = (...args: string[]) =>
-    JSON.parse(execFileSync(process.execPath, [cli, ...args, "--root", root], { encoding: "utf8" }))
+  const run = <T>(...args: string[]) =>
+    JSON.parse(
+      execFileSync(process.execPath, [cli, ...args, "--root", root], { encoding: "utf8" }),
+    ) as T
+  type Review = {
+    planRevision: string
+    sourceBasePath: string
+    redirects: unknown
+    skipped: unknown
+  }
   const options = { from: "fumadocs", source: "docs", scope: "manual", sourceBasePath: "/docs/" }
   const flags = [
     "fumadocs",
@@ -144,14 +163,14 @@ test("migration reviews and publishes from the old URL prefix to a different sco
     "--source-base",
     options.sourceBasePath,
   ]
-  const preview = run("migrate", ...flags, "--preview")
+  const preview = run<Review>("migrate", ...flags, "--preview")
   assert.equal(preview.sourceBasePath, "/docs")
   assert.deepEqual(preview.redirects, [
     { from: "/docs", to: "/manual/index/" },
     { from: "/docs/guides/start", to: "/manual/guides/start/" },
   ])
   assert.deepEqual(preview.skipped, [])
-  const files = run(
+  const files = run<Review>(
     "migrate-page",
     JSON.stringify({ ...options, section: "files", expectedPlan: preview.planRevision }),
   )
@@ -170,7 +189,13 @@ test("migration reviews and publishes from the old URL prefix to a different sco
     }),
     { code: "DOCS_PLAN_STALE" },
   )
-  const applied = run("migrate", ...flags, "--write", "--expected-plan", preview.planRevision)
+  const applied = run<Review>(
+    "migrate",
+    ...flags,
+    "--write",
+    "--expected-plan",
+    preview.planRevision,
+  )
   assert.equal(applied.planRevision, preview.planRevision)
   assert.equal(applied.sourceBasePath, "/docs")
   await writeFile(
@@ -226,7 +251,7 @@ test("CLI and MCP page through one reviewed migration and reject stale continuat
       ],
       { encoding: "utf8" },
     ),
-  )
+  ) as { planRevision: string; nextOffset: number; total: number; items: unknown[] }
   assert.equal(first.planRevision, complete.planRevision)
   assert.equal(first.nextOffset, 2)
   assert.equal(first.total, complete.files.length)
@@ -248,7 +273,7 @@ test("CLI and MCP page through one reviewed migration and reject stale continuat
         arguments: { ...input, section: "files", expectedPlan, ...args },
       })
     for (const section of ["pages", "diagnostics", "redirects", "skipped", "files"] as const) {
-      const start = section === "files" ? first.nextOffset : 0
+      const start: number = section === "files" ? first.nextOffset : 0
       const end = start + 100
       const response = await page({ section, limit: 100, ...(start && { offset: start }) })
       assert.equal(response.isError, false, JSON.stringify(response.content))
@@ -259,7 +284,7 @@ test("CLI and MCP page through one reviewed migration and reject stale continuat
         summary: complete.summary,
         section,
         total: complete[section].length,
-        items: JSON.parse(JSON.stringify(complete[section].slice(start, end))),
+        items: JSON.parse(JSON.stringify(complete[section].slice(start, end))) as unknown,
         ...(end < complete[section].length && { nextOffset: end }),
       })
     }
@@ -308,7 +333,7 @@ test("CLI and MCP page through one reviewed migration and reject stale continuat
       ],
       { encoding: "utf8" },
     ),
-  )
+  ) as { status: string; planRevision: string }
   assert.equal(applied.status, "applied")
   assert.equal(applied.planRevision, expectedPlan)
 })

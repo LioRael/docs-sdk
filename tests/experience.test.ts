@@ -1098,7 +1098,9 @@ test("installed registry templates preview, pin, upgrade and protect editable co
   assert.equal(upgrade.previous.version, "1.0.0")
   await applyRegistry(root, { ...copy, review: upgrade.review })
   assert.equal((await applyRegistry(root, { ...copy, review: upgrade.review })).status, "current")
-  const edited = JSON.parse(await readFile(target, "utf8"))
+  const edited = JSON.parse(await readFile(target, "utf8")) as {
+    definition: { sections: { markdown: string }[] }
+  }
   edited.definition.sections[0].markdown = "Local edition."
   await writeFile(target, JSON.stringify(edited))
   await publish("2.0.0", "Third edition.")

@@ -95,7 +95,11 @@ test("the project schema applies per section when docs validate runs", async (t)
     )
   const failed = validate()
   assert.equal(failed.status, 1)
-  const [diagnostic] = JSON.parse(failed.stderr).diagnostics
+  const [diagnostic] = (
+    JSON.parse(failed.stderr) as {
+      diagnostics: { code: string; source: string; message: string }[]
+    }
+  ).diagnostics
   assert.equal(diagnostic.code, "DOCS_PAGE_INVALID")
   assert.equal(diagnostic.source, "content/pages/blog/launch.md")
   assert.match(diagnostic.message, /author: Required/)

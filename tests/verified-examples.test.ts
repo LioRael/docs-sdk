@@ -88,7 +88,9 @@ export default defineTheme({ extends: verifiedExamplesTheme(${show ?? ""}) })`,
         software,
         validator: {
           id: "docs-sdk/verify-examples",
-          version: createRequire(import.meta.url)("../packages/cli/package.json").version,
+          version: (
+            createRequire(import.meta.url)("../packages/cli/package.json") as { version: string }
+          ).version,
         },
         environmentDigest: digest(
           canonicalJson({
@@ -230,7 +232,7 @@ export default {
   )
   const privateOutput = ".docs-sdk/server.json"
   const release = await writeWebPublication(root, undefined, undefined, { privateOutput })
-  const publicPublication: WebPublication = JSON.parse(await readFile(release.file, "utf8"))
+  const publicPublication = JSON.parse(await readFile(release.file, "utf8")) as WebPublication
   assert.equal(publicPublication.accessRequired, true)
   const variants = (publication: WebPublication) =>
     publication.documents

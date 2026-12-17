@@ -12,7 +12,8 @@ import {
   type ReadSource,
 } from "@docs-sdk-dev/core"
 
-const validatorVersion: string = createRequire(import.meta.url)("../package.json").version
+const validatorVersion = (createRequire(import.meta.url)("../package.json") as { version: string })
+  .version
 
 type Fields = Record<string, unknown>
 const record = (value: unknown): value is Fields =>
@@ -25,6 +26,8 @@ const hash = (text: string) => createHash("sha256").update(text).digest("hex")
 const key = (id: string, context: Record<string, string>) => canonicalJson([id, context])
 const checks = ["types", "build", "render"] as const
 type Outcome = "passed" | "failed" | "skipped"
+const outcome = (value: unknown): value is Outcome =>
+  value === "passed" || value === "failed" || value === "skipped"
 interface Declaration {
   id: string
   context: Record<string, string>
@@ -205,16 +208,14 @@ export function exampleVerificationSource(options: {
           reason = "Missing captured source or check environment."
         else {
           for (const kind of requested) {
-            const matches = row.checks.filter((check) => record(check) && check.kind === kind)
-            if (
-              matches.length !== 1 ||
-              typeof matches[0].detail !== "string" ||
-              !["passed", "failed", "skipped"].includes(matches[0].status)
-            ) {
+            const matches = (row.checks as unknown[]).filter(
+              (check): check is Fields => record(check) && check.kind === kind,
+            )
+            const item = matches[0]
+            if (matches.length !== 1 || typeof item?.detail !== "string" || !outcome(item.status)) {
               reason = "Missing or ambiguous result for " + kind + "."
               break
             }
-            const item = matches[0]
             observed.push({
               kind,
               status: item.status,

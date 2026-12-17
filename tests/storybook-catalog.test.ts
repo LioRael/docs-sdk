@@ -72,7 +72,9 @@ test("the Storybook recipe reports invalid index entries at the captured source"
     index,
     url: "https://stories.example.com/library",
   })
-  const sample = JSON.parse(await readFile(resolve("examples/storybook", index), "utf8"))
+  const sample = JSON.parse(await readFile(resolve("examples/storybook", index), "utf8")) as {
+    entries: Record<string, { id: string }>
+  }
   const id = alertDialog + "default"
   sample.entries[id].id = "different-id"
   await assert.rejects(

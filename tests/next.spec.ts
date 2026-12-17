@@ -25,6 +25,7 @@ import { createInterface } from "node:readline"
 import { promisify } from "node:util"
 
 const run = promisify(execFile)
+type PrerenderManifest = { routes: Record<string, { initialRevalidateSeconds: number }> }
 const app = resolve("examples/next")
 const privateText = "Confidential release marker for the authorized fixture."
 const privateToken = "fixture-session"
@@ -115,7 +116,9 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
     await request.get(fieldMarkdown + fieldQuery),
   )
   expectReferenceSearch(await (await request.get(origin + "/api/search?q=anemometer")).json())
-  const manifest = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
+  const manifest = JSON.parse(
+    await readFile(join(app, ".next/prerender-manifest.json"), "utf8"),
+  ) as PrerenderManifest
   expect(manifest.routes["/guide/start"].initialRevalidateSeconds).toBe(60)
   expect(Object.keys(manifest.routes).some((path) => path.includes("private"))).toBe(false)
   const client = await readFile(
@@ -321,13 +324,16 @@ test("Next enforces document, block, tenant and asset access across request endp
     })
     expect(result.status()).toBe(200)
     expect(result.headers()["cache-control"]).toBe("private, no-store")
-    return result.json()
+    return result.json() as Promise<{
+      result?: { contents: { text: string }[] }
+      error?: { code: number }
+    }>
   }
   const uri = "docs://site/content/private/south/handbook/index.md"
   const allowedMcp = await call("resources/read", { uri }, paid)
-  expect(allowedMcp.result.contents[0].text).toContain(marker)
+  expect(allowedMcp.result!.contents[0].text).toContain(marker)
   const deniedMcp = await call("resources/read", { uri }, member)
-  expect(deniedMcp.error.code).toBe(-32002)
+  expect(deniedMcp.error!.code).toBe(-32002)
   expect(JSON.stringify(await call("resources/list", {}, member))).not.toContain("South handbook")
   expect(
     JSON.stringify(
@@ -350,7 +356,7 @@ test("Next enforces document, block, tenant and asset access across request endp
     expect((await get(page, paid)).status()).toBe(404)
     expect((await get(fact, paid)).status()).toBe(404)
     expect(await (await get("/api/search?q=" + marker, paid)).json()).toEqual([])
-    expect((await call("resources/read", { uri }, paid)).error.code).toBe(-32002)
+    expect((await call("resources/read", { uri }, paid)).error!.code).toBe(-32002)
     expect(
       (
         await request.get(origin + asset, { headers: { ...paid.headers, "If-None-Match": "*" } })
@@ -366,7 +372,9 @@ test("native RSC, client-authored pages and custom layouts share published seman
   browser,
   request,
 }) => {
-  const prerender = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
+  const prerender = JSON.parse(
+    await readFile(join(app, ".next/prerender-manifest.json"), "utf8"),
+  ) as PrerenderManifest
   expect(prerender.routes["/guide/native-author"].initialRevalidateSeconds).toBe(60)
   expect(prerender.routes["/guide/native-client"].initialRevalidateSeconds).toBe(60)
   const noScript = await browser.newContext({ javaScriptEnabled: false })
@@ -422,9 +430,9 @@ test("native RSC, client-authored pages and custom layouts share published seman
   expect(markdown).not.toContain("Extra presentation notes")
   const fallback = await (await request.get(origin + "/api/markdown/guide/native-layout")).text()
   expect(fallback).toContain("portable reading alternative")
-  const result = await (
+  const result = (await (
     await request.get(origin + "/api/search?q=universal%20authoring%20fixture")
-  ).json()
+  ).json()) as { route: string }[]
   expect(
     result.some((hit: { route: string }) => hit.route.split("#")[0] === "/guide/native-author/"),
   ).toBe(true)

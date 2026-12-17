@@ -270,7 +270,13 @@ test("derivation report pages keep the reviewed sources, filters and full summar
   const cli = resolve("packages/cli/dist/cli.js")
   const args = (...command: string[]) => [cli, ...command, "--root", root]
   const run = (...command: string[]) =>
-    JSON.parse(execFileSync(process.execPath, args(...command), { encoding: "utf8" }))
+    JSON.parse(execFileSync(process.execPath, args(...command), { encoding: "utf8" })) as {
+      snapshotRevision: string
+      summary: unknown
+      total: number
+      rows: unknown[]
+      nextCursor?: string
+    }
   const { snapshotRevision: expectedSnapshot } = run("validate")
   const full = run(
     "derivations",

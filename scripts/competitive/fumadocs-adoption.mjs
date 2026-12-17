@@ -16,8 +16,11 @@ const root = await mkdtemp(join(tmpdir(), "docs-adoption-"))
 const host = join(root, "host"),
   dependency = join(root, "dependency")
 const cli = resolve("packages/cli/dist/cli.js")
+/** @param {...string} args */
 const site = (...args) =>
-  JSON.parse(execFileSync(process.execPath, [cli, ...args, "--root", host], { encoding: "utf8" }))
+  /** @type {unknown} */ (
+    JSON.parse(execFileSync(process.execPath, [cli, ...args, "--root", host], { encoding: "utf8" }))
+  )
 const route = "/docs/next/community/" + slug
 try {
   for (const project of [host, dependency]) {
@@ -59,13 +62,22 @@ console.log(JSON.stringify({route:page.url,title:page.data.title,description:pag
   html:body,hostHtml:body+supplement,tree:source.pageTree}))
 `,
   )
+  /**
+   * @typedef {{
+   *   route: string, title: string, description: string, toc: string[],
+   *   html: string, hostHtml: string, tree: unknown
+   * }} RenderedPage
+   * @param {string} [directory]
+   */
   function render(directory) {
-    return JSON.parse(
-      execFileSync(
-        process.execPath,
-        ["--import", "./register.mjs", "render.mjs", ...(directory ? [directory] : [])],
-        { cwd: host, encoding: "utf8" },
-      ),
+    return /** @type {RenderedPage} */ (
+      JSON.parse(
+        execFileSync(
+          process.execPath,
+          ["--import", "./register.mjs", "render.mjs", ...(directory ? [directory] : [])],
+          { cwd: host, encoding: "utf8" },
+        ),
+      )
     )
   }
   const original = render()
@@ -124,11 +136,13 @@ export default {collections: [{id:"guide",from:defineSource({ load: async ({read
   for (const anchor of original.toc)
     assert.ok(enhanced.hostHtml.slice(original.html.length).includes(anchor))
   const flags = ["migrate", "fumadocs", "content/docs", "--scope", "docs", "--source-base", "/docs"]
-  const preview = site(...flags, "--preview")
+  const preview = /** @type {{ planRevision: string }} */ (site(...flags, "--preview"))
   site(...flags, "--write", "--expected-plan", preview.planRevision)
   site("build")
   const output = join(host, "dist/site")
-  const manifest = JSON.parse(await readFile(join(output, "manifest.json")))
+  const manifest = /** @type {import("@docs-sdk-dev/reader").Manifest} */ (
+    JSON.parse(await readFile(join(output, "manifest.json")))
+  )
   const page = manifest.documents.find((page) => page.route === route + "/")
   assert.equal(page.title, original.title)
   assert.equal(page.description, original.description)

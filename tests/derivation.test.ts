@@ -51,7 +51,9 @@ test("pinned JSON plans bind input, implementation, configuration, environment a
   const runtime = createResourceRuntime(project)
   const values: Record<string, string> = { "input.txt": "hello", "min.txt": "3" }
   const read = async (path: string) => ({ text: values[path]!, revision: digest(values[path]!) })
-  const pin = JSON.parse(JSON.stringify(await runtime.plan(target, read)))
+  const pin = JSON.parse(JSON.stringify(await runtime.plan(target, read))) as Awaited<
+    ReturnType<typeof runtime.plan>
+  >
   assert.equal(calls, 0)
   const run = await runtime.execute(pin, read)
   assert.equal(run.status, "materialized")
@@ -181,11 +183,16 @@ export default {sources:[resourceSource(defineDerivation({id:"demo",inputs:[{id:
   )
   const input = { provider: "demo", id: target.id, context: target.context }
   const run = (id: string, input: unknown) =>
-    operations.find((op) => op.id === id)!.run(input as never, { root }) as Promise<any>
+    operations.find((op) => op.id === id)!.run(input as never, { root }) as Promise<{
+      plan: unknown
+      text: string
+      status: string
+      files: unknown[]
+    }>
   const { plan } = await run("resources.plan", input)
   const result = await run("resources.materialize", {
     ...input,
-    plan: JSON.parse(JSON.stringify(plan)),
+    plan: JSON.parse(JSON.stringify(plan)) as unknown,
   })
   assert.equal(result.text, "HELLO")
   assert.equal(
@@ -210,7 +217,9 @@ export default {sources:[resourceSource(defineDerivation({id:"demo",inputs:[{id:
     const record = await facts.resolve(id, context)
     assert.equal(record.status, "exact")
     if (record.status === "exact") {
-      const data = record.value.data as any
+      const data = record.value.data as {
+        generation: { generator?: string; plan?: { generation: { generator: string } } }
+      }
       assert.equal(
         data.generation.plan?.generation.generator ?? data.generation.generator,
         generator,

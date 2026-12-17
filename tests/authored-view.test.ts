@@ -141,9 +141,9 @@ test("a native-only static view contributes heading observations to search", asy
   `,
   )
   await buildSite(root)
-  const index: SearchIndex = JSON.parse(
+  const index = JSON.parse(
     await readFile(resolve(root, "dist/site/search.json"), "utf8"),
-  )
+  ) as SearchIndex
   const results = createSearch(index).query("verification checksum").results
   assert.deepEqual(
     results.map((entry) => [entry.route, entry.origin, entry.sources]),

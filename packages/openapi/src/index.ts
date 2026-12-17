@@ -164,13 +164,31 @@ export interface ApiSpec {
   schemas: Schema[]
 }
 
-const deprecated = (value: Json) => (value.deprecated === true ? { deprecated: true as const } : {})
 const methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"]
-type Json = Record<string, any>
+/** A parsed spec node. Specs are untrusted input, so every field is read as `unknown` and narrowed where it is used. */
+type Json = Record<string, unknown>
 const mapping = (value: unknown): value is Json =>
   !!value && typeof value === "object" && !Array.isArray(value)
+const isList = (value: unknown): value is unknown[] => Array.isArray(value)
 const schemaValue = (value: unknown): value is Json | boolean =>
   typeof value === "boolean" || mapping(value)
+/** The mapping a node is read as where one is expected. Any other value has no fields to read. */
+const mappingOf = (value: unknown): Json => (mapping(value) ? value : {})
+/** The entries of a node, as `Object.entries` lists them, or none when the node is absent. */
+const entries = (value: unknown): [string, unknown][] => Object.entries(value ?? {})
+/** A member of a mapping or a list, as a JSON pointer step reads it. Other values have no members. */
+const member = (value: unknown, key: string): unknown =>
+  value !== null && typeof value === "object" ? (value as Json)[key] : undefined
+/** A text field, or the fallback when it is absent or not text. */
+/** Text from a spec field. YAML reads unquoted values such as `version: 1.0` as numbers or booleans, so keep their text. */
+const text = (value: unknown, fallback = "") =>
+  typeof value === "string"
+    ? value
+    : typeof value === "number" || typeof value === "boolean"
+      ? String(value)
+      : fallback
+const deprecated = (value: unknown) =>
+  mapping(value) && value.deprecated === true ? { deprecated: true as const } : {}
 
 const escapeKey = (key: string) => key.replaceAll("~", "~0").replaceAll("/", "~1")
 
@@ -264,7 +282,7 @@ const valueAt = (file: Loaded, pointer: string) =>
     .split("/")
     .slice(1)
     .map(unescapeKey)
-    .reduce<unknown>((value, key) => (value as Json | undefined)?.[key], file.spec)
+    .reduce<unknown>((value, key) => member(value, key), file.spec)
 
 /** A relative file reference resolved against the file containing it. URLs, absolute paths and paths leaving the project are refused. */
 function referencedFile(from: string, path: string) {
@@ -304,18 +322,18 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return file
   }
   const root = await load(source)
+  const document = root.spec
   if (
-    !mapping(root.spec) ||
-    typeof root.spec.openapi !== "string" ||
-    !root.spec.openapi.startsWith("3.")
+    !mapping(document) ||
+    typeof document.openapi !== "string" ||
+    !document.openapi.startsWith("3.")
   )
     throw new DocsError(
       "DOCS_OPENAPI_INVALID",
       "Expected an OpenAPI 3 document with an openapi version field.",
       { source },
     )
-
-  const spec = root.spec
+  const spec = document
 
   // Load every project file the documents refer to, transitively, so resolution below stays synchronous. A file that
   // cannot be loaded is reported only if a schema reference actually reaches it.
@@ -345,12 +363,12 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       }
   }
 
-  const openApi30 = spec.openapi.startsWith("3.0.")
+  const openApi30 = document.openapi.startsWith("3.0.")
   const named = new Map<string, { file: Loaded; pointer: string }>()
   const order: string[] = []
   const rangeIn = (file: Loaded, pointer: string) => file.lines.get(pointer) ?? { start: 1, end: 1 }
 
-  type Located = { value: Json; pointer: string; file: Loaded }
+  type Located<Value = unknown> = { value: Value; pointer: string; file: Loaded }
   /** The file and pointer a `$ref` names, relative to the file holding it. */
   function follow(ref: string, file: Loaded, pointer: string) {
     const location = { source: file.source, line: rangeIn(file, pointer).start }
@@ -385,9 +403,9 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
 
   /** Follow a named component or a standalone component file, keeping each declaration as evidence. */
   let reached: ApiOperation["components"] = []
-  function component(value: Json, pointer: string, file: Loaded, kind: string): Located {
+  function component(value: unknown, pointer: string, file: Loaded, kind: string): Located {
     const seen = new Set<string>()
-    while (typeof value?.$ref === "string") {
+    while (mapping(value) && typeof value.$ref === "string") {
       const ref = value.$ref
       const { target, path, fragment, location } = follow(ref, file, pointer)
       if ((fragment || !path) && !new RegExp(`^/components/${kind}/[^/]+$`).test(fragment))
@@ -420,6 +438,11 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     }
     return { value, pointer, file }
   }
+  /** A resolved component read as the mapping it should be. */
+  const fieldsAt = (located: Located): Located<Json> => ({
+    ...located,
+    value: mappingOf(located.value),
+  })
 
   const aliases = new Map<string, RequiredSource[]>()
   function register(
@@ -485,7 +508,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         : undefined
   }
 
-  for (const name of Object.keys(spec.components?.schemas ?? {}))
+  for (const name of Object.keys(member(spec.components, "schemas") ?? {}))
     register(name, root, `/components/schemas/${escapeKey(name)}`, { source, line: 1 })
 
   function schemaName(ref: string, pointer: string, file: Loaded) {
@@ -505,36 +528,28 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
 
   // Keep reference discovery independent of the shorthand type shown in tables. Several schema keywords can
   // apply together, and "object" alone says nothing about the models used by its properties or dictionary values.
-  function referencesOf(
-    schema: Json | boolean | undefined,
-    pointer: string,
-    file: Loaded,
-    includeProperties = true,
-  ) {
+  function referencesOf(schema: unknown, pointer: string, file: Loaded, includeProperties = true) {
     const names = new Set<string>()
-    function visit(value: Json | boolean | undefined, at: string, properties: boolean) {
-      if (!value || typeof value !== "object") return
+    // A list has no schema keywords, so only a mapping can refer to anything.
+    function visit(value: unknown, at: string, properties: boolean) {
+      if (!mapping(value)) return
       if (typeof value.$ref === "string") {
         names.add(schemaName(value.$ref, at, file))
         if (openApi30) return
       }
-      for (const key of ["allOf", "oneOf", "anyOf"])
-        if (Array.isArray(value[key]))
-          value[key].forEach((member: Json, i: number) =>
-            visit(member, at + "/" + key + "/" + i, true),
-          )
-      if (!openApi30 && Array.isArray(value.prefixItems))
-        value.prefixItems.forEach((member: Json | boolean, i: number) =>
-          visit(member, at + "/prefixItems/" + i, true),
-        )
+      for (const key of ["allOf", "oneOf", "anyOf"]) {
+        const members = value[key]
+        if (isList(members))
+          members.forEach((member, i) => visit(member, at + "/" + key + "/" + i, true))
+      }
+      if (!openApi30 && isList(value.prefixItems))
+        value.prefixItems.forEach((member, i) => visit(member, at + "/prefixItems/" + i, true))
       visit(value.items, at + "/items", true)
       if (properties)
-        for (const [name, property] of Object.entries<Json>(value.properties ?? {}))
+        for (const [name, property] of entries(value.properties))
           visit(property, at + "/properties/" + escapeKey(name), true)
       if (!openApi30)
-        for (const [pattern, property] of Object.entries<Json | boolean>(
-          value.patternProperties ?? {},
-        ))
+        for (const [pattern, property] of entries(value.patternProperties))
           visit(property, at + "/patternProperties/" + escapeKey(pattern), true)
       visit(value.additionalProperties, at + "/additionalProperties", true)
     }
@@ -542,7 +557,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return [...names]
   }
 
-  function typeOf(schema: Json | boolean | undefined, pointer: string, file = root): string {
+  function typeOf(schema: unknown, pointer: string, file = root): string {
     if (typeof schema === "boolean") {
       if (openApi30)
         throw new DocsError(
@@ -553,29 +568,37 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       return schema ? "any" : "never"
     }
     if (!schema) return "unknown"
+    // A list has no schema keywords, so it reads as an object without constraints.
+    if (isList(schema)) return "object"
+    if (!mapping(schema))
+      throw new DocsError("DOCS_OPENAPI_INVALID", "Expected a schema object or a boolean.", {
+        source: file.source,
+        line: rangeIn(file, pointer).start,
+      })
     if (typeof schema.$ref === "string") return schemaName(schema.$ref, pointer, file)
     const wrap = (type: string) => (/[ |&]/.test(type) ? `(${type})` : type)
-    const members = (key: string) =>
-      (schema[key] as Json[]).map((member, index) =>
-        wrap(typeOf(member, `${pointer}/${key}/${index}`, file)),
-      )
-    if (Array.isArray(schema.allOf) && schema.allOf.length) {
-      const types = members("allOf")
-      if (schema.allOf.includes(false)) return "never"
-      return types.filter((_, index) => schema.allOf[index] !== true).join(" & ") || "any"
+    const members = (key: string, list: unknown[]) =>
+      list.map((member, index) => wrap(typeOf(member, `${pointer}/${key}/${index}`, file)))
+    const { allOf, oneOf, anyOf, prefixItems } = schema
+    if (isList(allOf) && allOf.length) {
+      const types = members("allOf", allOf)
+      if (allOf.includes(false)) return "never"
+      return types.filter((_, index) => allOf[index] !== true).join(" & ") || "any"
     }
-    if (Array.isArray(schema.oneOf) && schema.oneOf.length) return members("oneOf").join(" | ")
-    if (Array.isArray(schema.anyOf) && schema.anyOf.length) return members("anyOf").join(" | ")
-    if (Array.isArray(schema.enum) && schema.enum.length)
+    if (isList(oneOf) && oneOf.length) return members("oneOf", oneOf).join(" | ")
+    if (isList(anyOf) && anyOf.length) return members("anyOf", anyOf).join(" | ")
+    if (isList(schema.enum) && schema.enum.length)
       return schema.enum.map((value) => JSON.stringify(value)).join(" | ")
     if ("const" in schema) return JSON.stringify(schema.const)
     const format = (name: string) => {
       if (name === "array") {
-        if (!openApi30 && Array.isArray(schema.prefixItems) && schema.prefixItems.length) {
-          const positions = schema.prefixItems.map(
-            (item: Json | boolean, index: number) =>
+        if (!openApi30 && isList(prefixItems) && prefixItems.length) {
+          // `<` read the bound as a number; `Number` keeps that reading for one that is not.
+          const minItems = Number(schema.minItems ?? 0)
+          const positions = prefixItems.map(
+            (item, index) =>
               wrap(typeOf(item, `${pointer}/prefixItems/${index}`, file)) +
-              (index < (schema.minItems ?? 0) ? "" : "?"),
+              (index < minItems ? "" : "?"),
           )
           if (schema.items !== false)
             positions.push(`...${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]`)
@@ -607,7 +630,9 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
             : typeOf(values, at, file)
       return `Record<string, ${valueType}>`
     }
-    if (Array.isArray(schema.type)) return schema.type.map(format).join(" | ")
+    // A name that is not text matches no type keyword, so it is listed as given.
+    if (isList(schema.type))
+      return schema.type.map((name) => (typeof name === "string" ? format(name) : name)).join(" | ")
     if (typeof schema.type !== "string") return format("object")
     const type = format(schema.type)
     return openApi30 && schema.nullable === true && type !== "null" ? `${type} | null` : type
@@ -622,7 +647,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const fields = new Map<string, Field>()
     const required = new Map<string, RequiredSource[]>()
     function collect(
-      schema: Json | boolean,
+      schema: unknown,
       pointer: string,
       file: Loaded,
       prefix: string,
@@ -638,27 +663,33 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
           "Schema field inheritance nests or refers to itself too deeply.",
           { source: file.source, line: rangeIn(file, pointer).start },
         )
+      // Only a mapping declares fields.
+      if (!mapping(schema)) return
       if (typeof schema.$ref === "string") {
         typeOf(schema, pointer, file)
         const { target, fragment } = follow(schema.$ref, file, pointer)
-        collect(valueAt(target, fragment) as Json | boolean, fragment, target, prefix, depth + 1)
+        collect(valueAt(target, fragment), fragment, target, prefix, depth + 1)
         if (openApi30) return
       }
-      for (const [index, member] of ((schema.allOf ?? []) as Json[]).entries()) {
+      const allOf = schema.allOf ?? []
+      for (const [index, member] of (isList(allOf) ? allOf : []).entries()) {
         const at = `${pointer}/allOf/${index}`
         // A referenced member advances the depth when it follows its target.
-        collect(member, at, file, prefix, typeof member.$ref === "string" ? depth : depth + 1)
+        const referenced = mapping(member) && typeof member.$ref === "string"
+        collect(member, at, file, prefix, referenced ? depth : depth + 1)
       }
-      for (const [name, property] of Object.entries<Json>(schema.properties ?? {})) {
+      for (const [name, property] of entries(schema.properties)) {
         const at = `${pointer}/properties/${escapeKey(name)}`
         const fieldName = prefix + name
         const references = referencesOf(property, at, file)
+        const type = typeOf(property, at, file)
+        const declared = mappingOf(property)
         fields.set(fieldName, {
           name: fieldName,
-          type: typeOf(property, at, file),
+          type,
           ...(references.length && { schemaReferences: references }),
           required: false,
-          description: property.description ?? "",
+          description: text(declared.description),
           ...deprecated(property),
           source: file.source,
           revision: file.revision,
@@ -666,27 +697,23 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         })
         // An inline object has no schema page of its own, so its fields follow the parent as `name.inner`, or
         // `name[].inner` for an array of inline objects. Referenced schemas keep their own entity and table instead.
-        const inline = (value: Json | undefined) =>
-          !!value &&
+        const inline = (value: unknown) =>
+          mapping(value) &&
           typeof value.$ref !== "string" &&
           (!!value.properties || !!value.allOf || !!value.required)
         if (inline(property)) collect(property, at, file, fieldName + ".", depth + 1)
         const array =
-          property.type === "array" ||
-          (Array.isArray(property.type) && property.type.includes("array"))
-        if (array && inline(property.items))
-          collect(property.items, at + "/items", file, fieldName + "[].", depth + 1)
+          declared.type === "array" || (isList(declared.type) && declared.type.includes("array"))
+        if (array && inline(declared.items))
+          collect(declared.items, at + "/items", file, fieldName + "[].", depth + 1)
       }
-      if (
-        schema.required !== undefined &&
-        (!Array.isArray(schema.required) ||
-          !schema.required.every((name: unknown) => typeof name === "string"))
-      )
+      const names = schema.required === undefined ? [] : schema.required
+      if (!isList(names) || !names.every((name): name is string => typeof name === "string"))
         throw new DocsError("DOCS_OPENAPI_INVALID", "Expected required to list property names.", {
           source: file.source,
           line: rangeIn(file, pointer + "/required").start,
         })
-      for (const [index, name] of (schema.required ?? []).entries()) {
+      for (const [index, name] of names.entries()) {
         const key = prefix + name,
           at = pointer + "/required/" + index
         const sources = required.get(key) ?? []
@@ -711,13 +738,10 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const examples: Example[] =
       "example" in media ? [{ name: "example", value: media.example }] : []
     const externalExamples: ExternalExample[] = []
-    for (const [name, value] of Object.entries<Json>(media.examples ?? {})) {
-      const { value: example, file: declaration } = component(
-        value,
-        `${pointer}/examples/${escapeKey(name)}`,
-        file,
-        "examples",
-      )
+    for (const [name, value] of entries(media.examples)) {
+      const resolved = component(value, `${pointer}/examples/${escapeKey(name)}`, file, "examples")
+      const example = mappingOf(resolved.value)
+      const declaration = resolved.file
       const label = {
         name,
         ...(typeof example.summary === "string" && { summary: example.summary }),
@@ -736,33 +760,36 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     }
   }
 
-  function mediaTypes(owner: Located) {
-    return Object.entries<Json>(owner.value.content ?? {}).map(
-      ([contentType, media]): MediaType => {
-        const pointer = owner.pointer + "/content/" + escapeKey(contentType)
-        const references = referencesOf(media.schema, pointer + "/schema", owner.file)
-        const schema = typeOf(media.schema, pointer + "/schema", owner.file)
-        // A direct named type (including arrays) already identifies its sole target in the original wire format.
-        const direct =
-          references.length === 1 &&
-          references[0] === elementType(schema) &&
-          isDirectSchema(media.schema)
-        return {
-          contentType,
-          schema,
-          ...(!direct && { schemaReferences: references }),
-          ...examplesOf(media, pointer, owner.file),
-        }
-      },
-    )
+  function mediaTypes(owner: Located<Json>) {
+    return entries(owner.value.content).map(([contentType, declared]): MediaType => {
+      const media = mappingOf(declared)
+      const pointer = owner.pointer + "/content/" + escapeKey(contentType)
+      const references = referencesOf(media.schema, pointer + "/schema", owner.file)
+      const schema = typeOf(media.schema, pointer + "/schema", owner.file)
+      // A direct named type (including arrays) already identifies its sole target in the original wire format.
+      const direct =
+        references.length === 1 &&
+        references[0] === elementType(schema) &&
+        isDirectSchema(media.schema)
+      return {
+        contentType,
+        schema,
+        ...(!direct && { schemaReferences: references }),
+        ...examplesOf(media, pointer, owner.file),
+      }
+    })
   }
 
-  function namedValue(located: Located, name: string, kind: "parameter" | "header"): NamedValue {
+  function namedValue(
+    located: Located<Json>,
+    name: string,
+    kind: "parameter" | "header",
+  ): NamedValue {
     const { value, pointer, file } = located
     const base = {
       name,
       required: value.required === true,
-      description: value.description ?? "",
+      description: text(value.description),
       ...deprecated(value),
     }
     if (!("content" in value)) {
@@ -802,7 +829,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     }
   }
 
-  function responseHeaders(response: Located): ResponseHeader[] {
+  function responseHeaders(response: Located<Json>): ResponseHeader[] {
     const { value, pointer, file } = response
     if (value.headers === undefined) return []
     const at = pointer + "/headers"
@@ -815,44 +842,51 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     for (const [name, entry] of Object.entries(value.headers)) {
       if (name.toLowerCase() === "content-type") continue
       const header = component(entry, at + "/" + escapeKey(name), file, "headers")
-      if (!mapping(header.value))
+      const { value: declared } = header
+      if (!mapping(declared))
         throw new DocsError("DOCS_OPENAPI_INVALID", "Expected a Header Object.", {
           source: header.file.source,
           line: rangeIn(header.file, header.pointer).start,
         })
-      headers.push(namedValue(header, name, "header"))
+      headers.push(namedValue({ ...header, value: declared }, name, "header"))
     }
     return headers
   }
 
   /** Security requirements, with each scheme looked up in `components.securitySchemes` (references followed). */
   function securityOf(requirements: unknown, pointer: string, file = root): SecurityScheme[][] {
-    if (!Array.isArray(requirements))
+    if (!isList(requirements))
       throw new DocsError(
         "DOCS_OPENAPI_INVALID",
         "Expected security to be a list of requirements.",
         { source: file.source, line: rangeIn(file, pointer).start },
       )
-    return requirements.map((requirement: Json, index) =>
-      Object.entries<unknown>(requirement ?? {}).map(([name, scopes]) => {
-        const declared = spec.components?.securitySchemes?.[name] as Json | undefined
+    return requirements.map((requirement, index) =>
+      entries(requirement).map(([name, scopes]) => {
+        const declared = member(member(spec.components, "securitySchemes"), name)
         if (!declared)
           throw new DocsError("DOCS_OPENAPI_REF", `Unknown security scheme ${name}.`, {
             source: file.source,
             line: rangeIn(file, `${pointer}/${index}`).start,
           })
-        const { value: scheme } = component(
+        const resolved = component(
           declared,
           `/components/securitySchemes/${escapeKey(name)}`,
           root,
           "securitySchemes",
         )
+        const scheme = mappingOf(resolved.value)
         const type = String(scheme.type ?? "unknown")
+        if (type === "apiKey" && typeof scheme.name !== "string")
+          throw new DocsError("DOCS_OPENAPI_INVALID", "An API key security scheme needs a name.", {
+            source: resolved.file.source,
+            line: rangeIn(resolved.file, resolved.pointer).start,
+          })
         const label =
           type === "http"
-            ? `HTTP ${scheme.scheme ?? ""}`.trim()
+            ? `HTTP ${String(scheme.scheme ?? "")}`.trim()
             : type === "apiKey"
-              ? `API key in ${scheme.in} ${inlineCode(scheme.name)}`
+              ? `API key in ${String(scheme.in)} ${inlineCode(text(scheme.name))}`
               : type === "oauth2"
                 ? "OAuth 2"
                 : type === "openIdConnect"
@@ -864,7 +898,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
           name,
           type,
           label,
-          scopes: Array.isArray(scopes) ? scopes.map(String) : [],
+          scopes: isList(scopes) ? scopes.map(String) : [],
           ...(type === "apiKey" &&
             typeof scheme.in === "string" &&
             typeof scheme.name === "string" && { in: scheme.in, parameter: scheme.name }),
@@ -938,7 +972,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   /** The first server of a `servers` list, with each `{variable}` at its default. */
   function serverOf(servers: unknown, pointer: string, file: Loaded): string | undefined {
     if (servers === undefined) return undefined
-    const first = Array.isArray(servers) ? servers[0] : undefined
+    const first = isList(servers) ? servers[0] : undefined
     if (first === undefined) return undefined
     if (!mapping(first) || typeof first.url !== "string")
       throw new DocsError(
@@ -947,7 +981,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         { source: file.source, line: rangeIn(file, pointer).start },
       )
     return first.url.replace(/\{([^}]+)\}/g, (match: string, name: string) => {
-      const value = first.variables?.[name]?.default
+      const value = member(member(first.variables, name), "default")
       return typeof value === "string" ? value : match
     })
   }
@@ -966,32 +1000,19 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     if (!key) return undefined
     const samples = operation[key]
     const at = `${pointer}/${key}`
-    if (
-      !Array.isArray(samples) ||
-      samples.some(
-        (sample) =>
-          !mapping(sample) ||
-          typeof sample.lang !== "string" ||
-          !sample.lang ||
-          typeof sample.source !== "string" ||
-          (sample.label !== undefined && typeof sample.label !== "string"),
-      )
-    )
+    const declared = isList(samples) ? samples.flatMap((sample) => codeSample(sample) ?? []) : []
+    if (!isList(samples) || declared.length !== samples.length)
       throw new DocsError(
         "DOCS_OPENAPI_INVALID",
         `Expected ${key} to list objects with a lang and source.`,
         { source: file.source, line: rangeIn(file, at).start },
       )
-    return samples.map((sample: Json) => ({
-      lang: sample.lang,
-      ...(sample.label && { label: sample.label }),
-      source: sample.source,
-    }))
+    return declared
   }
   const documentServer = serverOf(spec.servers, "/servers", root)
 
   const operations: ApiOperation[] = []
-  for (const [path, item] of Object.entries<Json>(spec.paths ?? {})) {
+  for (const [path, item] of entries(spec.paths)) {
     if (path.startsWith("x-")) continue
     const { fields, mounts } = pathItem(item, root, `/paths/${escapeKey(path)}`)
     for (const method of methods) {
@@ -1009,14 +1030,17 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
           { source: file.source, line: rangeIn(file, pointer).start },
         )
       reached = [...mounts]
-      const parameters = new Map<string, Located>()
+      const parameters = new Map<
+        string,
+        { located: Located<Json>; name: string; location: string }
+      >()
       const localParams =
         operation.parameters === undefined
           ? undefined
           : { value: operation.parameters, file, pointer: pointer + "/parameters" }
       for (const params of [fields.get("parameters"), localParams]) {
         if (!params) continue
-        if (!Array.isArray(params.value))
+        if (!isList(params.value))
           throw new DocsError("DOCS_OPENAPI_INVALID", "Expected a parameter list.", {
             source: params.file.source,
             line: rangeIn(params.file, params.pointer).start,
@@ -1024,8 +1048,8 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         const declared = new Set<string>()
         for (const [index, value] of params.value.entries()) {
           const at = `${params.pointer}/${index}`
-          const located = component(value, at, params.file, "parameters")
-          const { name, in: location } = located.value ?? {}
+          const located = fieldsAt(component(value, at, params.file, "parameters"))
+          const { name, in: location } = located.value
           const evidence = {
             source: located.file.source,
             line: rangeIn(located.file, located.pointer).start,
@@ -1044,7 +1068,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
               evidence,
             )
           declared.add(key)
-          parameters.set(key, located)
+          parameters.set(key, { located, name, location })
         }
       }
       const pathServers = fields.get("servers")
@@ -1056,17 +1080,19 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         documentServer
       const samples = declaredSamples(operation, pointer, file)
       const body = operation.requestBody
-        ? component(operation.requestBody, `${pointer}/requestBody`, file, "requestBodies")
+        ? fieldsAt(
+            component(operation.requestBody, `${pointer}/requestBody`, file, "requestBodies"),
+          )
         : undefined
       const [first, ...alternatives] = body ? mediaTypes(body) : []
       operations.push({
         operationId: operation.operationId,
         method: method.toUpperCase(),
         path,
-        summary: operation.summary ?? "",
-        description: operation.description ?? "",
+        summary: text(operation.summary),
+        description: text(operation.description),
         ...deprecated(operation),
-        ...(Array.isArray(operation.tags) && operation.tags.length
+        ...(isList(operation.tags) && operation.tags.length
           ? { tags: operation.tags.map(String) }
           : {}),
         ...("security" in operation
@@ -1074,9 +1100,9 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
           : "security" in spec
             ? { security: securityOf(spec.security, "/security") }
             : {}),
-        parameters: [...parameters.values()].map((parameter) => ({
-          ...namedValue(parameter, parameter.value.name, "parameter"),
-          in: parameter.value.in,
+        parameters: [...parameters.values()].map(({ located, name, location }) => ({
+          ...namedValue(located, name, "parameter"),
+          in: location,
         })),
         ...(body && first
           ? {
@@ -1087,18 +1113,15 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
               },
             }
           : {}),
-        responses: Object.entries<Json>(operation.responses ?? {}).map(([status, value]) => {
-          const response = component(
-            value,
-            `${pointer}/responses/${escapeKey(status)}`,
-            file,
-            "responses",
+        responses: entries(operation.responses).map(([status, value]) => {
+          const response = fieldsAt(
+            component(value, `${pointer}/responses/${escapeKey(status)}`, file, "responses"),
           )
           const [primary, ...alternatives] = mediaTypes(response)
           const headers = responseHeaders(response)
           return {
             status,
-            description: response.value.description ?? "",
+            description: text(response.value.description),
             ...primary,
             ...(alternatives.length && { alternatives }),
             ...(headers.length && { headers }),
@@ -1123,7 +1146,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         source: file.source,
         line: rangeIn(file, pointer).start,
       })
-    const allOf = mapping(schema) && Array.isArray(schema.allOf) ? schema.allOf : []
+    const allOf = mapping(schema) && isList(schema.allOf) ? schema.allOf : []
     const objectComposition = allOf.length > 0 && allOf.every((member) => mapping(member))
     const type = objectComposition ? "object" : typeOf(schema, pointer, file)
     const references = referencesOf(schema, pointer, file, false)
@@ -1145,19 +1168,36 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     source,
     revision: root.revision,
     ...(gitSources.size && { gitSources: Object.fromEntries(gitSources) }),
-    title: spec.info?.title ?? source,
-    version: spec.info?.version ?? "",
+    title: text(member(spec.info, "title"), source),
+    version: text(member(spec.info, "version")),
     operations,
     schemas,
   }
 }
 
 const elementType = (type: string) => type.replace(/(\[\])+$/, "")
-function isDirectSchema(schema?: Json): boolean {
+function isDirectSchema(schema: unknown): boolean {
   return (
-    !!schema &&
+    mapping(schema) &&
     (typeof schema.$ref === "string" || (schema.type === "array" && isDirectSchema(schema.items)))
   )
+}
+
+/** A declared code sample, or undefined unless it has a language, a source and, optionally, a text label. */
+function codeSample(sample: unknown): DeclaredCodeSample | undefined {
+  if (
+    !mapping(sample) ||
+    typeof sample.lang !== "string" ||
+    !sample.lang ||
+    typeof sample.source !== "string" ||
+    (sample.label !== undefined && typeof sample.label !== "string")
+  )
+    return undefined
+  return {
+    lang: sample.lang,
+    ...(sample.label && { label: sample.label }),
+    source: sample.source,
+  }
 }
 
 function mediaReferences(media: { schema?: string; schemaReferences?: string[] }) {

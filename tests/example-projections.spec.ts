@@ -40,12 +40,14 @@ export default defineTheme({ navigationPreset: "sidebar", slots: {
       join(pages, "fallbacks.mdx"),
       '# Fallbacks\n\n<Example ref="drawing" context={{"framework":"solid"}} locked={["framework"]} />\n\n<Example ref="legacy" />\n\n<Example ref="printed" />\n',
     )
-    const revision = JSON.parse(
-      execFileSync(
-        process.execPath,
-        [resolve("packages/cli/dist/cli.js"), "build", "--root", root, "--json"],
-        { encoding: "utf8" },
-      ),
+    const revision = (
+      JSON.parse(
+        execFileSync(
+          process.execPath,
+          [resolve("packages/cli/dist/cli.js"), "build", "--root", root, "--json"],
+          { encoding: "utf8" },
+        ),
+      ) as { inventoryRevision: string }
     ).inventoryRevision
     const site = join(root, "dist/site")
     const reader = await openDocs({

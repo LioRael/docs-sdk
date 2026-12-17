@@ -534,7 +534,7 @@ test("trusted extension operations use the same wire schemas, transforms and dis
     execFileSync(process.execPath, [...command, "operations", "--extensions"], {
       encoding: "utf8",
     }),
-  )
+  ) as { id: string }[]
   assert.ok(catalog.some((op: { id: string }) => op.id === "text.measure"))
   const result = JSON.parse(
     execFileSync(
@@ -550,7 +550,7 @@ test("trusted extension operations use the same wire schemas, transforms and dis
       ],
       { encoding: "utf8" },
     ),
-  )
+  ) as { result: unknown }
   assert.equal(result.result, 11)
 })
 

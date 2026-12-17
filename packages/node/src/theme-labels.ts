@@ -21,7 +21,9 @@ export function loadThemeLabels(
       if (extension.themeLabels === undefined) continue
       const name = extensionIdentity(extension)
       const file = definition.registry?.origins.get(extension) ?? configFile
-      if (!Array.isArray(extension.themeLabels))
+      // Check the declared array without Array.isArray widening its typed packs to any.
+      const packs: unknown = extension.themeLabels
+      if (!Array.isArray(packs))
         throw new DocsError("DOCS_SITE_INVALID", "Expected an array of theme language packs.", {
           field: "themeLabels",
           source: file,

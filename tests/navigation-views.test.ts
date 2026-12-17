@@ -354,7 +354,7 @@ test("extensions transform navigation in dependency order for each edition with 
       compileNavigationViews(definitions, docs, index, [
         { id: "broken", navigation: { transform: () => [nav.document("bad/missing")] } },
       ]),
-    (error: any) =>
+    (error: { code: string; location: { source: string } }) =>
       error.code === "DOCS_NAVIGATION_TRANSFORM" && error.location.source === "broken",
   )
 })

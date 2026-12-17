@@ -20,7 +20,9 @@ test("three official CMS response formats sync under a lock, then publish indepe
   t.after(() => rm(root, { recursive: true, force: true }))
   await cp("examples/cms", root, { recursive: true })
   await symlink(resolve("node_modules"), join(root, "node_modules"))
-  const declarations = JSON.parse(await readFile(join(root, "docs.sources.json"), "utf8"))
+  const declarations = JSON.parse(await readFile(join(root, "docs.sources.json"), "utf8")) as {
+    sources: Record<string, { request: { groq?: string; version?: string } }>
+  }
   const endpoints = ["notion", "sanity", "contentful"] as const
   const responses = new Map(
     await Promise.all(
@@ -123,8 +125,12 @@ test("three official CMS response formats sync under a lock, then publish indepe
     const data = fact.value.data as { provider: string; original: unknown; remoteId: string }
     const expected =
       name === "notion"
-        ? ["notion-1", "notion-2"].flatMap((key) => JSON.parse(responses.get(key)!).results)
-        : JSON.parse(responses.get(name!)!)[name === "sanity" ? "result" : "items"][0]
+        ? ["notion-1", "notion-2"].flatMap(
+            (key) => (JSON.parse(responses.get(key)!) as { results: unknown[] }).results,
+          )
+        : (JSON.parse(responses.get(name!)!) as Record<string, unknown[]>)[
+            name === "sanity" ? "result" : "items"
+          ][0]
     assert.deepEqual(data.original, expected)
     assert.equal(data.provider, name)
     assert.equal(data.remoteId, id)
@@ -150,20 +156,22 @@ test("incomplete pages, nested Notion content and unsupported rich text carry sn
     stat: async () => undefined,
     read: async () => ({ text: JSON.stringify(raw), revision: "r" }),
   })
-  const notion = JSON.parse(await fixture("notion-2"))
+  const notion = JSON.parse(await fixture("notion-2")) as {
+    results: { has_children?: boolean }[]
+  }
   notion.results[0].has_children = true
   await assert.rejects(
     async () =>
       notionBlocks({ file: "fixture", id: "notes", title: "Notes" }).load(context(notion)),
     { code: "DOCS_CMS_SOURCE", location: { source: "fixture", field: "results[0]" } },
   )
-  const sanity = JSON.parse(await fixture("sanity"))
+  const sanity = JSON.parse(await fixture("sanity")) as { result: { body: { _type: string }[] }[] }
   sanity.result[0].body[0]._type = "image"
   await assert.rejects(async () => sanityDocuments({ file: "fixture" }).load(context(sanity)), {
     code: "DOCS_CMS_SOURCE",
     location: { source: "fixture", field: "result[0].body[0]" },
   })
-  const contentful = JSON.parse(await fixture("contentful"))
+  const contentful = JSON.parse(await fixture("contentful")) as { total: number }
   contentful.total = 99
   await assert.rejects(
     async () => contentfulEntries({ file: "fixture" }).load(context(contentful)),
@@ -178,10 +186,10 @@ test("captured CMS bodies publish natively from sources, collections and Views, 
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/cms-documents-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  const notion = JSON.parse(await fixture("notion-2"))
-  const sanity = JSON.parse(await fixture("sanity"))
-  const contentful = JSON.parse(await fixture("contentful"))
-  const first = sanity.result[0]
+  const notion = JSON.parse(await fixture("notion-2")) as Record<string, unknown>
+  const sanity = JSON.parse(await fixture("sanity")) as { result: Record<string, unknown>[] }
+  const contentful = JSON.parse(await fixture("contentful")) as Record<string, unknown>
+  const first = sanity.result[0] as { body: { children: { text: string }[] }[] }
   sanity.result.push(
     { ...structuredClone(first), _id: "backup", title: "Backup relay" },
     { _id: "pending", _rev: "draft", title: "Scheduled" },

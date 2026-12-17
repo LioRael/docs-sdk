@@ -21,6 +21,7 @@ const config = {
       "*.vue": { loaders: [vueLoader], as: "*.js" },
     },
   },
+  /** @param {{ module: { rules: object[] } }} config */
   webpack(config) {
     config.module.rules.push(
       { test: /\.svelte$/, use: [svelteLoader] },

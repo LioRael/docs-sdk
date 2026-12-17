@@ -10,17 +10,36 @@ export const libraries = ["vite", "vitest"]
 export const arms = ["fumadocs", "fumadocs-sdk", "site-files", "site-context", "fumadocs-context7"]
 export const scenarios = ["matrix", "upgrade"]
 export const provider = "relay-pairing-recipes"
+/** @type {Record<string, string>} */
 export const names = { vite: "conditions", vitest: "pool" }
+/** @typedef {{ vite: string, vitest: string, [library: string]: string }} Pair */
+/**
+ * @param {string} path
+ * @param {unknown} value
+ */
 export const save = (path, value) => writeFile(path, JSON.stringify(value, null, 2) + "\n")
+/** @param {string | Buffer} bytes */
 export const hash = (bytes) => createHash("sha256").update(bytes).digest("hex")
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {string} cwd
+ */
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: "utf8" })
+/**
+ * @param {string} vite
+ * @param {string} vitest
+ * @returns {Pair}
+ */
 const pair = (vite, vitest) => ({ vite, vitest })
 const old = pair("5.4.11", "1.6.0"),
   mixed = pair("5.4.11", "2.1.9"),
   latest = pair("6.0.0", "2.1.9")
 const before = { atlas: old, harbor: mixed, luna: latest }
 const after = { atlas: latest, harbor: mixed, luna: latest }
+/** @type {Record<string, string[]>} */
 const versionSet = { vite: ["5.4.11", "6.0.0"], vitest: ["1.6.0", "2.1.9"] }
+/** @type {Record<string, string>} */
 const queries = {
   vite: "How do custom resolve.conditions affect the default browser condition in Vite? Specify how to retain browser resolution.",
   vitest: "What is the default worker pool, threads or forks, in this release of Vitest?",
@@ -33,6 +52,7 @@ export const task = {
   matrix: `Maintain the three current relay application handbooks, their operator matrix and the corresponding three JSON handoff profiles. Each field must agree across all three representations. For each app fill the exact Vite and Vitest release, whether browser is preserved implicitly or must be explicitly kept when overriding Vite resolve.conditions (write implicit or explicit), default Vitest worker pool (threads or forks), and the applicable recipe's public export (or unavailable). Use the existing formats and field order. All UNKNOWN placeholders in those seven current files must be replaced. Leave the archive, change journal, package files and all other inputs untouched. ${linuxPaths} ${common}`,
   upgrade: `Review the dependency upgrade described by snapshots/before.json and the installed after-state. Reconcile only affected current application handbooks, matrix rows and JSON handoff profiles, including the applicable public integration recipe (or unavailable), browser condition preservation and worker pool. Complete release-review.json using its existing schema. List each changed direct dependency as {app,package,from,to}; sort by app then package. Classify scoped apps by checks actually possible: changed, unchanged, or unchecked when no installation was supplied. Sort each list alphabetically. Retain the archived documentation and unchanged consumer examples byte-for-byte. Update no package manifests or historical snapshots. ${linuxPaths} ${common}`,
 }
+/** @param {Pair} pair */
 export function values(pair) {
   return [
     pair.vite,
@@ -46,11 +66,18 @@ export function values(pair) {
         : "unavailable",
   ]
 }
+/**
+ * @param {Record<string, Pair>} states
+ * @param {boolean} unknown
+ */
 function documents(states, unknown) {
+  /** @type {Record<string, string>} */
   const refs = {},
     rows = []
   for (const app of apps) {
-    const fields = unknown ? Array(5).fill("UNKNOWN") : values(states[app])
+    const fields = unknown
+      ? /** @type {string[]} */ (Array(5).fill("UNKNOWN"))
+      : values(states[app])
     const [vite, vitest, browser, pool, recipe] = fields
     refs[`content/pages/guide/${app}.md`] =
       `---\ntitle: ${app} handbook\n---\n# ${app} handbook\n\nThe operations team uses this handoff during weekly maintenance.\n\n- Vite: ${vite}\n- Vitest: ${vitest}\n- Browser preservation: ${browser}\n- Default worker pool: ${pool}\n- Pairing recipe: ${recipe}\n\nEscalate an unavailable pairing before expanding the rollout.\n`
@@ -65,12 +92,14 @@ function documents(states, unknown) {
   return refs
 }
 const emptyReview = { changed: [], unchanged: [], unchecked: [], changes: [] }
+/** @param {string} scenario */
 export function initial(scenario) {
   return {
     ...documents(before, scenario === "matrix"),
     "release-review.json": JSON.stringify(emptyReview, null, 2) + "\n",
   }
 }
+/** @param {string} scenario */
 export function expected(scenario) {
   const files = documents(scenario === "upgrade" ? after : before, false)
   files["release-review.json"] =
@@ -94,10 +123,20 @@ export function expected(scenario) {
   return files
 }
 export const relayGuides = ["thread-relay", "fork-relay"]
+/**
+ * @param {string} path
+ * @param {string} text
+ */
 async function file(path, text) {
   await mkdir(join(path, ".."), { recursive: true })
   await writeFile(path, text)
 }
+/**
+ * @param {string} session
+ * @param {string} name
+ * @param {string} version
+ * @param {Record<string, string>} sections
+ */
 async function edition(session, name, version, sections) {
   const project = join(session, "producer", name + "-" + version)
   const module = join(session, "modules", name + "-" + version)
@@ -106,11 +145,14 @@ async function edition(session, name, version, sections) {
   await save(join(project, "package.json"), { name, version })
   for (const [key, content] of Object.entries(sections))
     await file(join(project, "content/pages/guide", key + ".md"), "# " + key + "\n\n" + content)
-  const { publishDocumentation } = await import(
-    pathToFileURL(
-      resolve(process.env.BENCH_CHECKOUT ?? process.cwd(), "packages/cli/dist/dependency.js"),
-    ).href
-  )
+  const { publishDocumentation } =
+    /** @type {typeof import("../../packages/cli/dist/dependency.js")} */ (
+      await import(
+        pathToFileURL(
+          resolve(process.env.BENCH_CHECKOUT ?? process.cwd(), "packages/cli/dist/dependency.js"),
+        ).href
+      )
+    )
   const pub = await publishDocumentation({
     root: project,
     output: join(module, "docs"),
@@ -125,11 +167,20 @@ async function edition(session, name, version, sections) {
   })
   await writeFile(join(module, "OFFICIAL.md"), Object.values(sections).join("\n\n"))
 }
+/**
+ * @param {string} session
+ * @param {string} root
+ * @param {string} lib
+ * @param {string} version
+ */
 async function attach(session, root, lib, version) {
   const source = join(session, "modules", lib + "-" + version)
   const dir = join(root, "node_modules", lib),
     path = join(dir, "package.json")
-  const manifest = lib === provider ? { name: lib, version } : JSON.parse(await readFile(path))
+  const manifest =
+    lib === provider
+      ? { name: lib, version }
+      : /** @type {{ name: string, version: string }} */ (JSON.parse(await readFile(path)))
   if (manifest.version !== version) throw Error("Wrong installed version: " + lib)
   await mkdir(dir, { recursive: true })
   await cp(join(source, "docs"), join(dir, "docs"), {
@@ -139,12 +190,15 @@ async function attach(session, root, lib, version) {
   await cp(join(source, "OFFICIAL.md"), join(dir, "OFFICIAL.md"))
   await save(path, {
     ...manifest,
-    docsSdk: JSON.parse(await readFile(join(source, "declaration.json"))),
+    docsSdk: /** @type {unknown} */ (JSON.parse(await readFile(join(source, "declaration.json")))),
   })
 }
+/** @param {string} session */
 export async function prepare(session) {
-  const captured = {},
-    sourcePins = {}
+  /** @type {Record<string, unknown>} */
+  const captured = {}
+  /** @type {Record<string, { url: string, sectionSha256: string }>} */
+  const sourcePins = {}
   for (const lib of libraries)
     for (const version of versionSet[lib]) {
       const slug = lib === "vite" ? "vitejs/vite" : "vitest-dev/vitest"
@@ -167,8 +221,10 @@ export async function prepare(session) {
         type: "json",
         query: queries[lib],
       })
-      captured[lib + "@" + version] = JSON.parse(
-        run("curl", ["-fsSL", "--retry", "2", "--max-time", "45", endpoint.href], session),
+      captured[lib + "@" + version] = /** @type {unknown} */ (
+        JSON.parse(
+          run("curl", ["-fsSL", "--retry", "2", "--max-time", "45", endpoint.href], session),
+        )
       )
     }
   await edition(session, provider, "1.0.0", {
@@ -186,6 +242,13 @@ export async function prepare(session) {
   }
   return captured
 }
+/**
+ * @param {string} session
+ * @param {string} root
+ * @param {string} scenario
+ * @param {string} arm
+ * @param {Record<string, unknown>} captured
+ */
 export async function fixture(session, root, scenario, arm, captured) {
   const state = scenario === "matrix" ? before : after
   for (const app of apps) {

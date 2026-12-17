@@ -19,14 +19,45 @@ import {
   type ContentBlock,
   type ContentTree,
   type Inline,
+  type InlineAnnotation,
+  type JsonValue,
   type ListBlock,
   type LiteralBlock,
+  type TableAlignment,
 } from "@docs-sdk-dev/core/content"
 import type { ContentPatch } from "@docs-sdk-dev/core/edit"
 
+type StructuredBlock = Exclude<LiteralBlock, { type: "markdown" | "media" }>
+
+/** Values stored under each attribute name that this schema declares. */
+interface EditorAttrs {
+  blockId: string | null
+  losses: LiteralBlock["losses"] | null
+  parameters: ContentTree["parameters"] | null
+  block: ContentBlock
+  depth: Extract<StructuredBlock, { type: "heading" }>["depth"]
+  language: string | null
+  meta: string | null
+  start: number | null
+  spread: boolean | null
+  checked: boolean | null
+  align: TableAlignment
+  url: string
+  title: string | null
+  alt: string
+  name: string
+  attrs: JsonValue
+  version: number | null
+}
+
+/** ProseMirror types attributes as `any`; read them through the shapes declared above. */
+const attrsOf = (node: EditorNode) => node.attrs as Readonly<EditorAttrs>
+
 const blockAttrs = { blockId: { default: null }, losses: { default: null } }
-const domAddress = (node: EditorNode) =>
-  node.attrs.blockId ? { "data-block-id": node.attrs.blockId } : {}
+const domAddress = (node: EditorNode) => {
+  const { blockId } = attrsOf(node)
+  return blockId ? { "data-block-id": blockId } : {}
+}
 
 function embeddedSpec(structured: boolean): NodeSpec {
   return {
@@ -39,7 +70,7 @@ function embeddedSpec(structured: boolean): NodeSpec {
         tag: "div[data-docs-block]",
         getAttrs(element) {
           try {
-            const block = JSON.parse(element.getAttribute("data-docs-block")!)
+            const block = JSON.parse(element.getAttribute("data-docs-block")!) as ContentBlock
             if (
               !isContentTree({ schemaVersion: 1, blocks: [block] }) ||
               block.blockId !== undefined
@@ -55,7 +86,7 @@ function embeddedSpec(structured: boolean): NodeSpec {
       },
     ],
     toDOM(node) {
-      const block: ContentBlock = node.attrs.block
+      const { block } = attrsOf(node)
       const label =
         block.type === "media"
           ? block.title
@@ -103,7 +134,7 @@ function listSpec(ordered: boolean): NodeSpec {
     ],
     toDOM: (node) => [
       tag,
-      { ...domAddress(node), start: node.attrs.start, "data-spread": node.attrs.spread },
+      { ...domAddress(node), start: attrsOf(node).start, "data-spread": attrsOf(node).spread },
       0,
     ],
   }
@@ -126,7 +157,7 @@ const schema = new Schema({
       group: "block",
       content: "inline*",
       attrs: { ...blockAttrs, depth: { default: 2 } },
-      toDOM: (node) => ["h" + node.attrs.depth, domAddress(node), 0],
+      toDOM: (node) => ["h" + attrsOf(node).depth, domAddress(node), 0],
       parseDOM: [1, 2, 3, 4, 5, 6].map((depth) => ({ tag: "h" + depth, attrs: { depth } })),
     },
     codeBlock: {
@@ -136,11 +167,14 @@ const schema = new Schema({
       code: true,
       defining: true,
       attrs: { ...blockAttrs, language: { default: null }, meta: { default: null } },
-      toDOM: (node) => [
-        "pre",
-        { ...domAddress(node), "data-language": node.attrs.language, "data-meta": node.attrs.meta },
-        ["code", 0],
-      ],
+      toDOM: (node) => {
+        const { language, meta } = attrsOf(node)
+        return [
+          "pre",
+          { ...domAddress(node), "data-language": language, "data-meta": meta },
+          ["code", 0],
+        ]
+      },
       parseDOM: [
         {
           tag: "pre",
@@ -193,7 +227,7 @@ const schema = new Schema({
         },
       ],
       toDOM(node) {
-        const { checked, spread } = node.attrs
+        const { checked, spread } = attrsOf(node)
         const attrs = { "data-spread": spread }
         if (checked == null) return ["li", attrs, 0]
         return [
@@ -220,7 +254,10 @@ const schema = new Schema({
       group: "inline",
       content: "(text | image | hardBreak | annotation)*",
       attrs: { url: {}, title: { default: null } },
-      toDOM: (node) => ["span", { "data-docs-link": node.attrs.url, title: node.attrs.title }, 0],
+      toDOM: (node) => {
+        const { url, title } = attrsOf(node)
+        return ["span", { "data-docs-link": url, title }, 0]
+      },
       parseDOM: [
         {
           tag: "span[data-docs-link]",
@@ -247,7 +284,9 @@ const schema = new Schema({
           tag: "span[data-docs-annotation]",
           getAttrs: (el) => {
             try {
-              const { name, attrs, version } = JSON.parse(el.getAttribute("data-docs-annotation")!)
+              const { name, attrs, version } = JSON.parse(
+                el.getAttribute("data-docs-annotation")!,
+              ) as Pick<InlineAnnotation, "name" | "attrs"> & { version?: number | null }
               const mark = {
                 type: "annotation",
                 name,
@@ -273,11 +312,10 @@ const schema = new Schema({
       atom: true,
       group: "inline",
       attrs: { url: {}, alt: {}, title: { default: null } },
-      toDOM: (node) => [
-        "span",
-        { "data-docs-image": node.attrs.url, "data-alt": node.attrs.alt, title: node.attrs.title },
-        node.attrs.alt || "Image",
-      ],
+      toDOM: (node) => {
+        const { url, alt, title } = attrsOf(node)
+        return ["span", { "data-docs-image": url, "data-alt": alt, title }, alt || "Image"]
+      },
       parseDOM: [
         {
           tag: "span[data-docs-image]",
@@ -375,7 +413,7 @@ function contentInlines(parent: EditorNode): Inline[] {
   type Format = "strong" | "emphasis" | "strikethrough"
   const open: { type: Format; children: Inline[] }[] = []
   parent.forEach((child) => {
-    const { url, alt, title } = child.attrs
+    const { url, alt, title, name, attrs, version } = attrsOf(child)
     let value: Inline
     if (child.type.name === "hardBreak") value = { type: "hardBreak" }
     else if (child.type.name === "image")
@@ -383,9 +421,9 @@ function contentInlines(parent: EditorNode): Inline[] {
     else if (child.type.name === "annotation")
       value = {
         type: "annotation",
-        name: child.attrs.name,
-        attrs: child.attrs.attrs,
-        ...(child.attrs.version != null && { version: child.attrs.version }),
+        name,
+        attrs,
+        ...(version != null && { version }),
         children: contentInlines(child),
       }
     else if (child.type.name === "link")
@@ -422,21 +460,23 @@ function contentInlines(parent: EditorNode): Inline[] {
 }
 
 function fromEditor(node: EditorNode): ContentBlock {
-  const address = node.attrs.blockId ? { blockId: node.attrs.blockId as string } : {}
-  if (node.type.name === "embedded") return { ...node.attrs.block, ...address }
+  const { blockId } = attrsOf(node)
+  const address = blockId ? { blockId } : {}
+  if (node.type.name === "embedded") return { ...attrsOf(node).block, ...address }
   return { ...structuredBlock(node), ...address }
 }
 
 function contentList(node: EditorNode): ListBlock {
-  const { start, spread } = node.attrs
+  const { start, spread } = attrsOf(node)
   const items: ListBlock["items"] = []
   node.forEach((item) => {
     const blocks: ListBlock["items"][number]["blocks"] = []
     item.forEach((child) => blocks.push(structuredBlock(child)))
+    const itemAttrs = attrsOf(item)
     items.push({
       blocks,
-      ...(item.attrs.checked != null && { checked: item.attrs.checked }),
-      ...(item.attrs.spread != null && { spread: item.attrs.spread }),
+      ...(itemAttrs.checked != null && { checked: itemAttrs.checked }),
+      ...(itemAttrs.spread != null && { spread: itemAttrs.spread }),
     })
   })
   return {
@@ -448,25 +488,26 @@ function contentList(node: EditorNode): ListBlock {
   }
 }
 
-function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markdown" | "media" }> {
-  const evidence = node.attrs.losses == null ? {} : { losses: node.attrs.losses }
+function structuredBlock(node: EditorNode): StructuredBlock {
+  const { losses } = attrsOf(node)
+  const evidence = losses == null ? {} : { losses }
   if (node.type.name === "orderedList" || node.type.name === "bulletList")
     return { ...contentList(node), ...evidence }
   if (node.type.name === "table") {
-    const align = node.child(0).content.content.map((cell) => cell.attrs.align)
+    const align = node.child(0).content.content.map((cell) => attrsOf(cell).align)
     const rows = node.content.content.map((row) =>
       row.content.content.map((cell) => contentInlines(cell.child(0))),
     )
     return { type: "table", align, rows, ...evidence }
   }
-  if (node.type.name === "structuredAtom") return node.attrs.block
+  if (node.type.name === "structuredAtom") return attrsOf(node).block as StructuredBlock
   if (node.type.name === "blockquote") {
     const blocks: Extract<LiteralBlock, { type: "blockquote" }>["blocks"] = []
     node.forEach((child) => blocks.push(structuredBlock(child)))
     return { type: "blockquote", blocks, ...evidence }
   }
   if (node.type.name === "codeBlock") {
-    const { language, meta } = node.attrs
+    const { language, meta } = attrsOf(node)
     return {
       type: "codeBlock",
       value: node.textContent,
@@ -477,7 +518,7 @@ function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markd
   }
   const children = contentInlines(node)
   return node.type.name === "heading"
-    ? { type: "heading", depth: node.attrs.depth, children, ...evidence }
+    ? { type: "heading", depth: attrsOf(node).depth, children, ...evidence }
     : { type: "paragraph", children, ...evidence }
 }
 
@@ -489,10 +530,11 @@ export function editorDocument(content: ContentTree) {
 export function portableDocument(doc: EditorNode): ContentTree {
   const blocks: ContentBlock[] = []
   doc.forEach((node) => blocks.push(fromEditor(node)))
+  const { parameters } = attrsOf(doc)
   const tree: ContentTree = {
     schemaVersion: 1,
     blocks,
-    ...(doc.attrs.parameters != null && { parameters: doc.attrs.parameters }),
+    ...(parameters != null && { parameters }),
   }
   if (!isContentTree(tree)) throw new Error("The document contains unsupported content.")
   return tree
@@ -526,7 +568,7 @@ export function mountEditor(
           const seen = new Set<string>()
           const tr = state.tr
           state.doc.forEach((node, pos) => {
-            const id = node.attrs.blockId
+            const id = attrsOf(node).blockId
             if (!id) return
             if (seen.has(id)) tr.setNodeMarkup(pos, undefined, { ...node.attrs, blockId: null })
             seen.add(id)

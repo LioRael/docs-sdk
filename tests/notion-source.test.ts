@@ -77,7 +77,7 @@ function fixture() {
         )
       case "/v1/data_sources/" + uuid(9) + "/query": {
         assert.equal(init?.method, "POST")
-        const payload = JSON.parse(String(init?.body))
+        const payload = JSON.parse(String(init?.body)) as { start_cursor?: string }
         return payload.start_cursor
           ? listing([page(3, "Secret", "internal")])
           : listing([page(1, title), page(2, "Switch styles")], "more")

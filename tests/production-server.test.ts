@@ -39,7 +39,7 @@ test("docs start renders each page request from the deployed SSR build and serve
     }`,
   )
   const { stdout } = await run(process.execPath, [cli, "build", "--ssr", "--root", root])
-  const result = JSON.parse(stdout)
+  const result = JSON.parse(stdout) as { serverDirectory: string; buildRevision: string }
   const stored = JSON.parse(
     await readFile(join(root, result.serverDirectory, "manifest.json"), "utf8"),
   ) as { codeBlocks: unknown[]; solidStart: boolean }
@@ -167,7 +167,9 @@ test("an empty SSR site forwards the index to its mounted manifest", async (t) =
     'export default { site: { url: "https://example.com/base" } }',
   )
   await run(process.execPath, [cli, "build", "--ssr", "--root", root])
-  const manifest = JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8")) as {
+    documents: unknown[]
+  }
   assert.deepEqual(manifest.documents, [])
   const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
   t.after(() => server.close())
@@ -220,7 +222,10 @@ test("Site SSR initializes native Context from each request without caching pref
     }`,
   )
   const { stdout } = await run(process.execPath, [cli, "build", "--ssr", "--root", root])
-  const { serverDirectory, buildRevision } = JSON.parse(stdout)
+  const { serverDirectory, buildRevision } = JSON.parse(stdout) as {
+    serverDirectory: string
+    buildRevision: string
+  }
   const renderer = await openSiteSsr(join(root, serverDirectory), buildRevision)
   const unchanged = renderer("/guide/read/", false)
   assert.ok(unchanged)

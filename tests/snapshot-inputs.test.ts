@@ -247,7 +247,7 @@ test("a CommonJS configuration import keeps its exports and native require APIs"
   await writeFile(helper, original)
   assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
   const require = createRequire(helper)
-  const hostSettings = require("./settings.cjs")
+  const hostSettings = require("./settings.cjs") as unknown
   const paths = [require.resolve("./settings.cjs"), require.resolve("./label.cjs")]
   t.after(() => {
     for (const path of paths) delete require.cache[path]

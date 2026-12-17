@@ -31,11 +31,19 @@ const model = "gpt-6.2-sol",
   repeats = 2
 const session = process.env.BENCH_SESSION || (await mkdtemp(join(tmpdir(), "docs-maintenance-")))
 console.log("Local results:", session)
+/**
+ * @param {string} cmd
+ * @param {string[]} args
+ * @param {string} cwd
+ */
 const command = (cmd, args, cwd) =>
   execFileSync(cmd, args, { cwd, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 })
 const captured = process.env.BENCH_SESSION
-  ? JSON.parse(await readFile(join(session, "context7.json")))
+  ? /** @type {Record<string, unknown>} */ (
+      JSON.parse(await readFile(join(session, "context7.json")))
+    )
   : await prepare(session)
+/** @type {unknown[]} */
 const results = []
 const contextClient = `import { randomUUID } from "node:crypto"
 import { readFile, writeFile, rename, rm } from "node:fs/promises"
@@ -52,6 +60,11 @@ throw new Error("No local Context response")
 `
 
 // Host only receives a closed set of local operations and app names. No URL or project path can be supplied.
+/**
+ * @param {string} root
+ * @param {string} operation
+ * @param {string} [app]
+ */
 function query(root, operation, app) {
   if (operation === "check" && app === undefined)
     return command("node", [cli, "check", "--root", root], root)
@@ -98,7 +111,7 @@ async function broker(root, control) {
       const path = join(dir, name)
       let reply
       try {
-        const args = JSON.parse(await readFile(path))
+        const args = /** @type {unknown} */ (JSON.parse(await readFile(path)))
         if (!Array.isArray(args) || args.length > 2) throw Error("Invalid request")
         reply = query(root, ...args)
         control.calls.push(args)
@@ -112,6 +125,11 @@ async function broker(root, control) {
     await delay(25)
   }
 }
+/**
+ * @param {string} scenario
+ * @param {string} arm
+ * @param {number} round
+ */
 async function setupTrial(scenario, arm, round) {
   const label = [scenario, round, arm].join("-"),
     root = join(session, label)
@@ -144,6 +162,7 @@ async function setupTrial(scenario, arm, round) {
   const baseline = command("git", ["rev-parse", "HEAD"], root).trim()
   return { scenario, arm, round, label, root, enhanced, baseline }
 }
+/** @param {Awaited<ReturnType<typeof setupTrial>>} setup */
 async function trial({ scenario, arm, round, label, root, enhanced, baseline }) {
   const control = { stop: false, calls: [] }
   const serving = enhanced ? broker(root, control) : Promise.resolve()
@@ -187,10 +206,12 @@ async function trial({ scenario, arm, round, label, root, enhanced, baseline }) 
     timedOut = true
     child.kill("SIGTERM")
   }, timeoutMs)
-  const code = await new Promise((done, fail) => {
-    child.once("close", done)
-    child.once("error", fail)
-  })
+  const code = await /** @type {Promise<number | null>} */ (
+    new Promise((done, fail) => {
+      child.once("close", done)
+      child.once("error", fail)
+    })
+  )
   const elapsedMs = Math.round(performance.now() - start)
   clearTimeout(timer)
   control.stop = true
@@ -207,7 +228,11 @@ async function trial({ scenario, arm, round, label, root, enhanced, baseline }) 
     .split("\n")
     .flatMap((line) => {
       try {
-        return [JSON.parse(line)]
+        return [
+          /** @type {{ type?: string, usage?: Record<string, number>, message?: string }} */ (
+            JSON.parse(line)
+          ),
+        ]
       } catch {
         return []
       }
@@ -290,7 +315,7 @@ if (process.env.BENCH_PREPARE_ONLY) {
     await fixture(session, root, scenario, "site-context", captured)
     for (const app of apps) {
       for (const op of libraries) {
-        const answer = JSON.parse(query(root, op, app))
+        const answer = /** @type {{ status: string }} */ (JSON.parse(query(root, op, app)))
         assert.equal(answer.status, "exact")
       }
       const pairing = /** @type {{
@@ -330,8 +355,11 @@ if (process.env.BENCH_PREPARE_ONLY) {
       if (labels.every((label) => prior.includes(label + ".result.json"))) {
         results.push(
           ...(await Promise.all(
-            labels.map(async (label) =>
-              JSON.parse(await readFile(join(session, label + ".result.json"))),
+            labels.map(
+              async (label) =>
+                /** @type {unknown} */ (
+                  JSON.parse(await readFile(join(session, label + ".result.json")))
+                ),
             ),
           )),
         )
@@ -349,13 +377,20 @@ if (process.env.BENCH_PREPARE_ONLY) {
       // Four balanced blocks, all five isolated arms start in each block. Timing includes provider queueing.
       const setups = await Promise.all(order.map((arm) => setupTrial(scenario, arm, round)))
       const completed = await Promise.allSettled(setups.map(trial))
-      const incomplete = completed.filter((item) => item.status === "rejected")
+      const incomplete = /** @type {PromiseRejectedResult[]} */ (
+        completed.filter((item) => item.status === "rejected")
+      )
       if (incomplete.length)
         throw new AggregateError(
-          incomplete.map((item) => item.reason),
+          incomplete.map((item) => /** @type {unknown} */ (item.reason)),
           "Incomplete benchmark block",
         )
-      results.push(...completed.map((item) => item.value))
+      results.push(
+        ...completed.map(
+          (item) =>
+            /** @type {PromiseFulfilledResult<Awaited<ReturnType<typeof trial>>>} */ (item).value,
+        ),
+      )
       await save(join(session, "results.json"), results)
     }
 }

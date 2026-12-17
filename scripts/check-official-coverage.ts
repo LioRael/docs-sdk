@@ -40,7 +40,7 @@ const reportDirectory = resolve(root, process.argv[3] ?? ".docs-sdk/official-cov
 const faults: string[] = []
 const readText = (path: string) => readFile(join(output, path), "utf8")
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
-const manifest: Manifest = JSON.parse(await readText("manifest.json"))
+const manifest = JSON.parse(await readText("manifest.json")) as Manifest
 if (!manifest.semantic || !manifest.search)
   throw Error("Build the full official publication first.")
 const semantic = createSemanticLoader(manifest.semantic, readText, { digest })
@@ -65,7 +65,7 @@ for (const { identity, route } of manifest.documents) {
 const llms = await readText("llms.txt")
 const agentIndex = new Set([...llms.matchAll(/\]\(\/([^\s)]+)\)/g)].map((match) => match[1]))
 const markdown = new Map<string, Promise<string>>()
-const search: SearchIndex = JSON.parse(await readText(manifest.search.path))
+const search = JSON.parse(await readText(manifest.search.path)) as SearchIndex
 const searchRoutes = new Set(search.entries.map(({ route }) => route.split("#")[0]))
 const memberships = new Map<string, Set<string>>()
 visitProductDocuments(manifest.navigationViews ?? [], (product, key) => {
@@ -174,7 +174,7 @@ const workspace = (
       .filter((entry) => entry.isDirectory())
       .map(async ({ name }) => {
         const path = `packages/${name}/package.json`
-        const manifest: PackageManifest = JSON.parse(await readFile(join(root, path), "utf8"))
+        const manifest = JSON.parse(await readFile(join(root, path), "utf8")) as PackageManifest
         return { ...manifest, path }
       }),
   )

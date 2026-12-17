@@ -189,9 +189,9 @@ try {
       await readFile(join(project, "docs/.docs-sdk/vite-project.d.ts"), "utf8"),
       /"guide\/index"/,
     )
-    const { createServer }: typeof import("vite") = await import(
+    const { createServer } = (await import(
       pathToFileURL(resolveInstalled.resolve("vite")).href
-    )
+    )) as typeof import("vite")
     const vite = await createServer({
       root: project,
       configFile: join(project, "vite.config.mjs"),
@@ -251,7 +251,7 @@ try {
             ],
             site,
           ),
-        )
+        ) as { webCache: string; serverDirectory?: string }
       assert.equal(build("{}").webCache, "miss")
       assert.match(
         await readFile(join(site, "dist/site/index.html"), "utf8"),

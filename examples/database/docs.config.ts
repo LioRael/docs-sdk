@@ -3,6 +3,9 @@ import { defineCollection, postTemplate } from "@docs-sdk-dev/core/authoring"
 import { DocsError } from "@docs-sdk-dev/core"
 
 const source = "content/articles.json"
+/** The exported snapshot is untrusted until its version and article fields are checked. */
+type ArticleExport = { schemaVersion?: unknown; articles?: unknown }
+
 export default {
   collections: [
     defineCollection({
@@ -11,7 +14,7 @@ export default {
       from: defineSource({
         async load({ read, scope }) {
           const snapshot = await read(source)
-          const data = JSON.parse(snapshot.text)
+          const data = JSON.parse(snapshot.text) as ArticleExport | null
           if (data?.schemaVersion !== 1 || !Array.isArray(data.articles))
             throw new DocsError("HELP_SNAPSHOT_INVALID", "Expected a version 1 article export.", {
               source,

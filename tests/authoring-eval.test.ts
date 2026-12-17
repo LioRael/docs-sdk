@@ -8,6 +8,16 @@ import { resolve } from "node:path"
 import { prepareAuthoringEval, gradeAuthoringEval } from "../scripts/eval-authoring.ts"
 import { check } from "../packages/cli/src/check.ts"
 
+type ReviewReply = {
+  status: string
+  snapshot: string
+  sourceRevision: string
+  candidateRevision: string
+  revision: string
+  blocks: { type: string; blockId?: string }[]
+  elements: { component: string; offset: number }[]
+}
+
 test("authoring task grades the published explanation, reference and source scope without advancing the working baseline", async (t) => {
   const { root, run } = await prepareAuthoringEval()
   t.after(async () => {
@@ -190,7 +200,7 @@ test("an MCP author can recover a stale review handoff without losing a concurre
     "already_current",
   )
   assert.deepEqual(await gradeAuthoringEval(task.run), { pass: true, failures: [] })
-  const updated = JSON.parse(await readFile(path, "utf8"))
+  const updated = JSON.parse(await readFile(path, "utf8")) as { blocks: { blockId: string }[] }
   updated.blocks = updated.blocks.filter((block: { blockId: string }) => block.blockId !== "expiry")
   await writeFile(path, JSON.stringify(updated, null, 2) + "\n")
   assert.match((await gradeAuthoringEval(task.run)).failures.join(" "), /published English guide/)
@@ -221,7 +231,7 @@ test("native v2 authoring eval grades a CLI migration and an edit by the new blo
         ],
         { encoding: "utf8" },
       ),
-    )
+    ) as ReviewReply
   assert.match((await gradeAuthoringEval(run)).failures.join(" "), /native JSON v2 upgrade/)
   const review = cli("content-upgrade", "preview", { file })
   assert.equal(
@@ -291,7 +301,7 @@ test("navigation task grades the published route order and preserved folder labe
         ],
         { encoding: "utf8" },
       ),
-    )
+    ) as ReviewReply
   const review = nav("preview", request)
   assert.equal(
     nav("apply", {
@@ -308,7 +318,7 @@ test("navigation task grades the published route order and preserved folder labe
         [resolve("packages/cli/dist/cli.js"), "impact", "--root", root, ...flags],
         { encoding: "utf8" },
       ),
-    )
+    ) as { mode: string; navigation: boolean; recommendation: string; removedRoutes: string[] }
     assert.equal(impact.mode, "semantic")
     assert.equal(impact.navigation, true)
     assert.equal(impact.recommendation, "rebuild-all")
@@ -347,11 +357,11 @@ test("MDX authoring grades an exact property edit and the published HTML and Mar
         [resolve("packages/cli/dist/cli.js"), ...args, "--no-project-code", "--root", root],
         { encoding: "utf8" },
       ),
-    )
+    ) as ReviewReply
   const inspected = cli("mdx", file)
   const { offset } = inspected.elements.find(
     (element: { component: string }) => element.component === "Callout",
-  )
+  )!
   const edit = {
     type: "mdx.attribute",
     component: "Callout",

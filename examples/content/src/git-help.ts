@@ -8,7 +8,7 @@ export function gitHelpSource(cache: string, lockPath: string, file: string) {
     sourceId: "upstream-help",
     implementationRevision: "1",
     async load({ read }) {
-      const lock: GitSourceLock = JSON.parse((await read(lockPath)).text)
+      const lock = JSON.parse((await read(lockPath)).text) as GitSourceLock
       const mount = openGitSource(cache, lock)
       const markdown = await mount.read(file)
       return {

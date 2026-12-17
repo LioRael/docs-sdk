@@ -9,6 +9,11 @@ const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-reading-"))
 console.log(scratch)
 const upstream = "910b8486cb0ff87ff443e35fd6e604b881698ddb"
+/**
+ * @param {string} cmd
+ * @param {string[]} args
+ * @param {string} cwd
+ */
 const run = (cmd, args, cwd) =>
   execFileSync(cmd, args, {
     cwd,
@@ -67,7 +72,10 @@ for (const [root, directory] of [
     await writeFile(join(root, directory, id + (root === docs ? ".md" : ".mdx")), source)
   }
 }
-const fumaPkg = JSON.parse(await readFile(join(fuma, "package.json"), "utf8"))
+const fumaPkg =
+  /** @type {{ dependencies: Record<string, string>, devDependencies: Record<string, string> }} */ (
+    JSON.parse(await readFile(join(fuma, "package.json"), "utf8"))
+  )
 Object.assign(fumaPkg.dependencies, {
   "fumadocs-core": "16.19.7",
   "fumadocs-mdx": "15.6.4",
@@ -99,21 +107,25 @@ const local = [
   "typescript",
   "site",
 ]
-const packed = JSON.parse(
-  run(
-    "npm",
-    [
-      "pack",
-      "--json",
-      "--pack-destination",
-      archive,
-      ...local.flatMap((name) => ["--workspace", "@docs-sdk-dev/" + name]),
-    ],
-    checkout,
-  ),
+const packed = /** @type {{ name: string, filename: string }[]} */ (
+  JSON.parse(
+    run(
+      "npm",
+      [
+        "pack",
+        "--json",
+        "--pack-destination",
+        archive,
+        ...local.flatMap((name) => ["--workspace", "@docs-sdk-dev/" + name]),
+      ],
+      checkout,
+    ),
+  )
 )
 const tarballs = Object.fromEntries(
-  Object.values(packed).map((pkg) => [pkg.name, "file:" + join(archive, pkg.filename)]),
+  Object.values(packed).map(
+    (pkg) => /** @type {const} */ ([pkg.name, "file:" + join(archive, pkg.filename)]),
+  ),
 )
 const site = "@docs-sdk-dev/site"
 const { [site]: entry, ...overrides } = tarballs

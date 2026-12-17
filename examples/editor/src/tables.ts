@@ -1,6 +1,7 @@
 import { keydownHandler } from "prosemirror-keymap"
 import { Plugin } from "prosemirror-state"
 import { addRow, goToNextCell, isInTable, selectedRect, tableNodes } from "prosemirror-tables"
+import type { TableAlignment } from "@docs-sdk-dev/core/content"
 
 export const tables = tableNodes({
   tableGroup: "block",
@@ -66,7 +67,7 @@ export function portableTables(report: (message: string) => void) {
             table.forEach((row, offset, index) => {
               if (index !== rect.bottom) return
               row.forEach((cell, cellOffset, column) => {
-                const align = table.child(0).child(column).attrs.align
+                const align = table.child(0).child(column).attrs.align as TableAlignment
                 if (align)
                   tr.setNodeMarkup(rect.tableStart + offset + 1 + cellOffset, undefined, {
                     ...cell.attrs,

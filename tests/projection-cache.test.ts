@@ -38,7 +38,7 @@ async function build(root: string, command = cli, enabled = true, indexes = fals
       DOCS_SDK_INDEX_CACHE: indexes ? "on" : "off",
     },
   })
-  return JSON.parse(stdout)
+  return JSON.parse(stdout) as Build
 }
 
 test("independent builds reuse verified projections and recover from a damaged cache", async (t) => {
@@ -121,7 +121,11 @@ test("independent builds reuse search text and complete semantic shards", async 
   const rerouted = await cached()
   assert.deepEqual(rerouted.searchTextCache, { hits: 3, misses: 0 })
   const search = async () =>
-    JSON.parse(await readFile(resolve(root, "dist/site/search.json"), "utf8")).entries
+    (
+      JSON.parse(await readFile(resolve(root, "dist/site/search.json"), "utf8")) as {
+        entries: { route: string; title: string; terms: Record<string, number> }[]
+      }
+    ).entries
   assert.ok(
     (await search()).some(
       (entry: { route: string; title: string }) =>

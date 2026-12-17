@@ -8,12 +8,25 @@ console.log("# Tagged project migration receipts\n")
 console.log(
   "Each source row lists its native output, the first located error of each kind with its occurrence count, or the skipped dependency that blocks it. Rebuild the JSON receipts for all diagnostic occurrences. These checks cover the selected content directories.\n",
 )
+/**
+ * @typedef {{
+ *   tag: string, revision: string, source: string, planRevision: string,
+ *   summary: { ready: number, pages: number },
+ *   build: { error?: string, documents: number, redirects: number, inventoryRevision: string },
+ *   skipped: { file: string, reason?: string, findings: { code: string, line?: number, message: string }[] }[],
+ *   pages: { file: string, route: string, oldUrl: string }[],
+ * }} MigrationReceipt
+ */
+
+/** @param {unknown} value */
 const escape = (value) =>
   String(value)
     .replaceAll("|", "\\|")
     .replace(/[\r\n]+/g, " ")
 for (const name of ["mintlify", "docusaurus", "starlight", "vitepress", "nextra"]) {
-  const receipt = JSON.parse(await readFile(join(directory, name + "-receipt.json"), "utf8"))
+  const receipt = /** @type {MigrationReceipt} */ (
+    JSON.parse(await readFile(join(directory, name + "-receipt.json"), "utf8"))
+  )
   const { tag, revision, source, summary, build, planRevision } = receipt
   if (build.error || build.documents !== summary.ready)
     throw Error(name + " has no successful build.")
@@ -27,6 +40,7 @@ for (const name of ["mintlify", "docusaurus", "starlight", "vitepress", "nextra"
   console.log("| Source file | Result |\n| --- | --- |")
   for (const page of receipt.pages) {
     const blocked = skipped.get(page.file)
+    /** @type {Map<string, { count: number, line: number | undefined, message: string }>} */
     const reasons = new Map()
     for (const { code, line, message } of blocked?.findings ?? []) {
       const reason = reasons.get(code)

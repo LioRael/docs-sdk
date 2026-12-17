@@ -22,9 +22,9 @@ export async function frameworkApiSnapshot() {
   for (const entry of await readdir("packages", { withFileTypes: true })) {
     if (!entry.isDirectory()) continue
     const root = resolve("packages", entry.name)
-    const manifest: PublicPackage = JSON.parse(
+    const manifest = JSON.parse(
       await readFile(resolve(root, "package.json"), "utf8"),
-    )
+    ) as PublicPackage
     for (const [key, target] of Object.entries(manifest.exports)) {
       if (key.startsWith("./internal/")) continue
       const id = key === "." ? manifest.name : manifest.name + key.slice(1)

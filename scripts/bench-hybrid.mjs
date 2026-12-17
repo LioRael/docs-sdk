@@ -62,7 +62,7 @@ async function measureReader(output, interactive) {
       await page
         .locator('a[href="' + next + '"]')
         .first()
-        .evaluate((link) => link.click())
+        .evaluate((link) => /** @type {HTMLElement} */ (link).click())
       await page.waitForURL(origin + next)
       await page.waitForFunction(
         (title) => document.querySelector("h1")?.textContent.trim() === title,
@@ -72,8 +72,8 @@ async function measureReader(output, interactive) {
     }
     const after = await memory()
     const lifecycle = await page.evaluate(() => ({
-      mounts: window.benchMounts ?? 0,
-      disposals: window.benchDisposals ?? 0,
+      mounts: /** @type {Window & { benchMounts?: number }} */ (window).benchMounts ?? 0,
+      disposals: /** @type {Window & { benchDisposals?: number }} */ (window).benchDisposals ?? 0,
     }))
     if (
       interactive &&

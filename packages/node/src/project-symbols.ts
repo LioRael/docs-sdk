@@ -323,7 +323,7 @@ function schemaType(value: unknown, depth = 0, root = value): string {
   const alternatives = schema.anyOf ?? schema.oneOf
   if (Array.isArray(alternatives)) return alternatives.map(child).join(" | ") || "never"
   if (Array.isArray(schema.type))
-    return schema.type.map((type) => child({ ...schema, type })).join(" | ") || "never"
+    return schema.type.map((type: unknown) => child({ ...schema, type })).join(" | ") || "never"
   if (schema.type === "array") return `Array<${child(schema.items)}>`
   if (schema.type === "object" || schema.properties) {
     const fields = objectSchema(schema.properties)

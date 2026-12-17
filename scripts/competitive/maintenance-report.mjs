@@ -6,8 +6,31 @@ import { join } from "node:path"
 import { arms, expected, hash, scenarios } from "./maintenance-fixture.mjs"
 import { grade, gradeFields } from "./maintenance-grade.mjs"
 
+/**
+ * @typedef {Record<string, number>} Usage
+ * @typedef {{
+ *   scenario: string, round: number, arm: string, code: number | null, timedOut: boolean,
+ *   elapsedMs: number, rendered: unknown, renderMs: number, usage: Usage[], calls: unknown[],
+ *   traceSha256: string, model: string, reasoning: string, timeoutMs: number
+ * }} SessionResult
+ * @typedef {{
+ *   type?: string,
+ *   item?: { type?: string, exit_code?: number, command?: string, aggregated_output?: string }
+ * }} TraceEvent
+ * @typedef {{ version: string, infoSnippets: unknown[], codeSnippets: unknown[] }} Context7Answer
+ * @typedef {{
+ *   scenario: string, round: number, arm: string, files: Record<string, string | null>,
+ *   outside: string[], exitCode: number | null, timedOut: boolean, elapsedMs: number,
+ *   rendered: unknown, renderMs: number, usage: Usage[], contextCalls: unknown[],
+ *   explicitContext7Reads: number, traceSha256: string
+ * }} Trial
+ * @typedef {{ timeoutMs: number, content: Record<string, string>, trials: Trial[] }} Receipt
+ */
+
 async function capture(session) {
-  const results = JSON.parse(await readFile(join(session, "results.json")))
+  const results = /** @type {SessionResult[]} */ (
+    JSON.parse(await readFile(join(session, "results.json")))
+  )
   const content = {},
     trials = []
   for (const result of results) {
@@ -37,7 +60,7 @@ async function capture(session) {
     const events = raw
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line))
+      .map((line) => /** @type {TraceEvent} */ (JSON.parse(line)))
     const explicitContext7Reads = events.filter(
       (e) =>
         e.type === "item.completed" &&
@@ -65,13 +88,15 @@ async function capture(session) {
       traceSha256: result.traceSha256,
     })
   }
-  const c7 = JSON.parse(await readFile(join(session, "context7.json")))
+  const c7 = /** @type {Record<string, Context7Answer>} */ (
+    JSON.parse(await readFile(join(session, "context7.json")))
+  )
   return {
     schemaVersion: 1,
     model: results[0].model,
     reasoning: results[0].reasoning,
     timeoutMs: results[0].timeoutMs,
-    sources: JSON.parse(await readFile(join(session, "source-pins.json"))),
+    sources: /** @type {unknown} */ (JSON.parse(await readFile(join(session, "source-pins.json")))),
     context7: Object.fromEntries(
       Object.entries(c7).map(([key, value]) => [
         key,
@@ -91,7 +116,7 @@ const path = args[0] === "--capture" ? args[2] : args[0]
 if (!path) throw Error("Supply a receipt path or use --capture <session-directory> <receipt-path>.")
 if (args[0] === "--capture")
   await writeFile(path, JSON.stringify(await capture(args[1]), null, 2) + "\n")
-const receipt = JSON.parse(await readFile(path)),
+const receipt = /** @type {Receipt} */ (JSON.parse(await readFile(path))),
   rows = []
 assert.equal(receipt.trials.length, 20)
 for (const [key, bytes] of Object.entries(receipt.content)) assert.equal(hash(bytes), key)

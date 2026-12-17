@@ -128,7 +128,9 @@ import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     await expect(page.getByText(/This example requires/)).toHaveCount(2)
     expect(loaded).toEqual(["legacy", "current"])
     const output = resolve(root, "dist/site")
-    const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))
+    const manifest = JSON.parse(
+      await readFile(resolve(output, "manifest.json"), "utf8"),
+    ) as Manifest
     const facts = createSemanticLoader(manifest.semantic!, (file) =>
       readFile(resolve(output, file), "utf8"),
     )

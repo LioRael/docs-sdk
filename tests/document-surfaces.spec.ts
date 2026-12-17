@@ -375,7 +375,7 @@ for (const framework of ["solid", "react"] as const) {
       await palette.getByRole("option", { name: "Another topic" }).click()
       await expect(palette).not.toBeVisible()
       await expect
-        .poll(() => page.evaluate(() => Reflect.get(window, "searchSelection")))
+        .poll(() => page.evaluate(() => Reflect.get(window, "searchSelection") as unknown))
         .toBe("/help/other/#instructions")
     } finally {
       await rm(root, { recursive: true, force: true })

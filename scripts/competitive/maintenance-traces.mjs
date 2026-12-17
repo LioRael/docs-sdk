@@ -7,7 +7,10 @@ import { hash } from "./maintenance-fixture.mjs"
 const [session, receiptPath] = process.argv.slice(2)
 if (!session || !receiptPath)
   throw new Error("Pass the completed session directory and its archived receipt.")
-const { trials } = JSON.parse(await readFile(receiptPath))
+const { trials } =
+  /** @type {{ trials: { scenario: string, round: number, arm: string, traceSha256: string, usage: unknown[] }[] }} */ (
+    JSON.parse(await readFile(receiptPath))
+  )
 const rows = []
 for (const trial of trials) {
   const label = [trial.scenario, trial.round, trial.arm].join("-")
@@ -17,7 +20,12 @@ for (const trial of trials) {
     .toString()
     .trim()
     .split("\n")
-    .map((line) => JSON.parse(line))
+    .map(
+      (line) =>
+        /** @type {{ type?: string, usage?: unknown, item: { type?: string, command: string, aggregated_output?: string } }} */ (
+          JSON.parse(line)
+        ),
+    )
   const usage = events
     .filter((event) => event.type === "turn.completed")
     .map((event) => event.usage)

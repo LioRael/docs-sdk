@@ -29,6 +29,9 @@ type Pin = {
 }
 const limit = 16 * 1024 * 1024
 const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
+/** Parsed JSON that can carry named fields; a truthy primitive has no own fields to read. */
+const object = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null
 const invalid = (source: string, message: string) =>
   new DocsError("DOCS_HTTP_SOURCE", message, { source })
 
@@ -173,7 +176,8 @@ async function readPage(
     signal,
   )
   try {
-    return { bytes, data: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) }
+    const data: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+    return { bytes, data }
   } catch {
     throw invalid(name, "Expected a UTF-8 JSON response.")
   }
@@ -237,15 +241,16 @@ export async function syncHttpSource(
       break
     }
     const { items, next, parameter } = spec.pagination
-    if (!page.data || !Object.hasOwn(page.data, items) || !Array.isArray(page.data[items]))
+    const data = page.data
+    const list: unknown = object(data) && Object.hasOwn(data, items) ? data[items] : undefined
+    if (!object(data) || !Array.isArray(list))
       throw invalid(name, "A paginated response must contain the declared item array.")
-    for (const row of page.data[items]) rows.push(row)
+    for (const row of list as unknown[]) rows.push(row)
     pages.push(digest(page.bytes))
-    const cursor = Object.hasOwn(page.data, next) ? page.data[next] : undefined
+    const cursor = Object.hasOwn(data, next) ? data[next] : undefined
     if (
       spec.request?.kind === "notion" &&
-      (page.data.object !== "list" ||
-        page.data.has_more !== (typeof cursor === "string" && !!cursor))
+      (data.object !== "list" || data.has_more !== (typeof cursor === "string" && !!cursor))
     )
       throw invalid(name, "Notion returned inconsistent pagination metadata.")
     if (cursor === null || cursor === undefined) {

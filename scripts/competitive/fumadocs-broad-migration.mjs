@@ -11,6 +11,8 @@ import { markdownLinks, parsePageFrontmatter } from "@docs-sdk-dev/core"
 import { migrateFumadocs, applyFumadocs } from "../../packages/cli/dist/migrate.js"
 import { buildSite } from "../../packages/cli/dist/operations.js"
 
+/** @typedef {import("@docs-sdk-dev/reader").Manifest} Manifest */
+
 const clone = resolve(process.argv[2])
 const revision = "794a87cef5cef0c130a207d64fcd0c79a1fd5516"
 const trial = await mkdtemp(join(tmpdir(), "fumadocs-broad-"))
@@ -22,6 +24,11 @@ const frameworkFolder = prefix + "(framework)/[framework]/"
 const options = {
   i18n: { languages: ["en", "zh-TW", "ja"], defaultLanguage: "en", hideLocale: "default-locale" },
 }
+/**
+ * @param {string} root
+ * @param {string} file
+ * @param {string | Buffer} text
+ */
 async function put(root, file, text) {
   await mkdir(dirname(join(root, file)), { recursive: true })
   await writeFile(join(root, file), text)
@@ -74,7 +81,9 @@ try {
       .filter((entry) => /^100(?:644|755) blob /.test(entry))
       .map((entry) => entry.slice(entry.indexOf("\t") + 1)),
   )
+  /** @type {Map<string, string>} */
   const snippets = new Map()
+  /** @param {string} path */
   function read(path) {
     if (!tracked.has(path)) return undefined
     if (!snippets.has(path))
@@ -106,8 +115,11 @@ try {
       .filter((file) => file.endsWith(".svg"))
       .map((file) => file.slice(0, -4)),
   )
+  /** @type {Set<string>} */
   const usedIcons = new Set()
+  /** @type {Map<string, { path: string, bytes: Buffer }>} */
   const sourceAssets = new Map()
+  /** @type {Map<string, string>} */
   const sources = new Map()
   for (const page of baseline.pages) {
     const template = page.file.startsWith(frameworkFolder)
@@ -115,7 +127,9 @@ try {
     const lines = source.split("\n"),
       header = lines.slice(0, page.bodyLine - 1)
     const body = lines.slice(page.bodyLine - 1).join("\n")
-    const { staticParams } = parsePageFrontmatter(lines, page.file).values
+    const { staticParams } = /** @type {{ staticParams?: Record<string, string>[] }} */ (
+      parsePageFrontmatter(lines, page.file).values
+    )
     const allowed =
       staticParams === undefined
         ? frameworks
@@ -144,6 +158,7 @@ try {
         mdx: destination.endsWith(".mdx"),
         sourceRanges: true,
       })
+      /** @type {Map<number, { end: number, text: string }>} */
       const edits = new Map()
       for (const { url, range, image, media } of links) {
         if (image && url.startsWith("/fumadocs-icons/")) usedIcons.add(posix.basename(url))
@@ -188,6 +203,7 @@ try {
   await put(host, "docs.inputs.json", JSON.stringify({ schemaVersion: 1, include: [] }))
   let plan = await migrateFumadocs(host, options)
   const resolveLink = hostedLinkResolver()
+  /** @type {Awaited<ReturnType<typeof retainHostedLinks>>} */
   const receipts = []
   for (const phase of ["unknown", "dependency", "transitive"]) {
     receipts.push(...(await retainHostedLinks(host, plan, resolveLink, phase)))
@@ -197,6 +213,7 @@ try {
   const skipped = new Map(plan.skipped.map((item) => [item.file, item.reason]))
   assert.equal(plan.summary.pages, sources.size)
   assert.equal(sources.size, 1152, "All published source-locale and framework combinations")
+  /** @type {Map<string, { built: number, expected: number }>} */
   const coverage = new Map()
   for (const [file, source] of sources) {
     const item = coverage.get(source) ?? { built: 0, expected: 0 }
@@ -226,9 +243,14 @@ export default {dimensions:migratedDimensions, editions:migratedEditions, urls:m
   const result = await buildSite(host)
   assert.equal(result.documents, plan.summary.ready)
   const site = join(host, "dist/site")
-  const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
+  const manifest = /** @type {Manifest} */ (
+    JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
+  )
   const documents = new Map(manifest.documents.map((page) => [page.route, page]))
-  const hostedByFile = Map.groupBy(receipts, (receipt) => receipt.file)
+  // The root lib targets ES2023, which does not yet declare Map.groupBy.
+  const hostedByFile = /** @type {Map<string, typeof receipts>} */ (
+    Map.groupBy(receipts, (/** @type {(typeof receipts)[number]} */ receipt) => receipt.file)
+  )
   for (const expected of plan.pages.filter((page) => !skipped.has(page.file))) {
     const doc = documents.get(expected.route)
     assert.equal(doc?.title, expected.title)

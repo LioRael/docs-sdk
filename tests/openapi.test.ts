@@ -13,7 +13,12 @@ import {
   encodeSemanticShards,
 } from "@docs-sdk-dev/core"
 import { checkContracts } from "@docs-sdk-dev/core"
-import { createSemanticLoader, createSemanticReader, semanticOutline } from "@docs-sdk-dev/reader"
+import {
+  createSemanticLoader,
+  createSemanticReader,
+  semanticOutline,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import {
   apiEntities,
   openApiEntities,
@@ -88,7 +93,7 @@ test("a YAML document extracts the same facts as its JSON form, with line ranges
   const fromJson = await extractOpenApi(read, spec)
   const fromYaml = await extractOpenApi(read, "components.openapi.yaml")
   const facts = (api: typeof fromJson) =>
-    JSON.stringify(api, (key, value) =>
+    JSON.stringify(api, (key, value: unknown) =>
       key === "range" || key === "source" || key === "revision" ? undefined : value,
     )
   assert.equal(facts(fromYaml), facts(fromJson))
@@ -1179,7 +1184,9 @@ test("reference pages omit empty sections and pass the API contracts", async () 
   )
   assert.equal(update.split("`Component`:").length - 1, 1)
   assert.match(update, /## Request body[^]*\| `name` \| `string` \| Yes \|[^]*## Responses/)
-  const twice = JSON.parse(await readFile("apps/playground/" + spec, "utf8"))
+  const twice = JSON.parse(await readFile("apps/playground/" + spec, "utf8")) as {
+    paths: Record<string, { get: { responses: Record<string, unknown> } }>
+  }
   twice.paths["/components/{id}"].get.responses["202"] = {
     description: "Queued.",
     content: {
@@ -1202,7 +1209,10 @@ test("reference pages omit empty sections and pass the API contracts", async () 
 })
 
 test("missing operation IDs, unsupported references and non-OpenAPI input are diagnostics", async () => {
-  const base = JSON.parse(await readFile("apps/playground/" + spec, "utf8"))
+  const base = JSON.parse(await readFile("apps/playground/" + spec, "utf8")) as Record<
+    string,
+    unknown
+  >
   const cases: [string, unknown, string][] = [
     [
       "no-id.json",
@@ -1278,7 +1288,11 @@ test("missing operation IDs, unsupported references and non-OpenAPI input are di
 })
 
 test("a field without a description is a contract warning pointing at its line", async () => {
-  const base = JSON.parse(await readFile("apps/playground/" + spec, "utf8"))
+  const base = JSON.parse(await readFile("apps/playground/" + spec, "utf8")) as {
+    components: {
+      schemas: Record<string, { properties: Record<string, { description?: string }> }>
+    }
+  }
   delete base.components.schemas.ComponentInput.properties.deprecated.description
   files.set("bare.json", JSON.stringify(base, null, 2))
   const collection = apiReference({ id: "api", scope: "reference", spec: "bare.json" })
@@ -2141,14 +2155,14 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
   )
   await buildSite(root)
   const file = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
-  const manifest = JSON.parse(await file("manifest.json"))
+  const manifest = JSON.parse(await file("manifest.json")) as Manifest
   assert.ok((await file("index.html")).includes('href="/inventory/manifest.json"'))
   assert.deepEqual(manifest.documents, [])
   assert.deepEqual(
-    manifest.sources[0].reads.map((input: { path: string }) => input.path),
+    manifest.sources![0].reads.map((input: { path: string }) => input.path),
     [model, spec],
   )
-  const reader = createSemanticLoader(manifest.semantic, file, { digest })
+  const reader = createSemanticLoader(manifest.semantic!, file, { digest })
   const discovered = []
   for await (const entity of reader.entities({ subjectPrefix: "inventory/Stock" }))
     discovered.push(entity.id)
@@ -2441,7 +2455,7 @@ test("a split Path Item publishes the mounted URL and resolves encoded component
   )
   await buildSite(root)
   const artifact = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
-  const manifest = JSON.parse(await artifact("manifest.json"))
+  const manifest = JSON.parse(await artifact("manifest.json")) as Manifest
   const doc = manifest.documents.find(
     (document: { route: string }) => document.route === "/inventory/get-stock/",
   )
@@ -2450,7 +2464,7 @@ test("a split Path Item publishes the mounted URL and resolves encoded component
   assert.match(markdown, /GET \/v1\/stock\/\{sku\}/)
   assert.match(markdown, /Available stock/)
   assert.match(markdown, /sku.*path.*string/)
-  const reader = createSemanticLoader(manifest.semantic, artifact, { digest })
+  const reader = createSemanticLoader(manifest.semantic!, artifact, { digest })
   const operation = await reader.resolve("api:inventory/getStock")
   assert.equal(operation.status, "exact")
   if (operation.status !== "exact") throw new Error("Missing API entity")

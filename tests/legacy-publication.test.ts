@@ -20,7 +20,7 @@ test("rollback requires a canonical source map receipt including numeric filenam
     "2",
     "public/logo.png",
     "content/pages/upstream/intro.md",
-  ].map((path) => [path, digest(path)])
+  ].map((path) => [path, digest(path)] as const)
   const revision = digest(JSON.stringify(inputs))
   const directory = join(root, "dist/revisions", buildRevision)
   await mkdir(directory, { recursive: true })

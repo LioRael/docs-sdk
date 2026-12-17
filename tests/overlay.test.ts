@@ -195,7 +195,7 @@ test("a documentation lock detects a transitive include change under an unchange
   assert.deepEqual(next.receipt.slots, old.receipt.slots)
   const locked = await captureDocumentationLock(".", { overlays: { support: old.receipt } })
   assert.equal(locked.status, "locked")
-  const saved = JSON.parse(JSON.stringify(locked.lock))
+  const saved = JSON.parse(JSON.stringify(locked.lock)) as typeof locked.lock
   const stable = await verifyDocumentationLock(".", saved, { overlays: { support: old.receipt } })
   assert.equal(stable.status, "verified")
   const changed = await verifyDocumentationLock(".", saved, { overlays: { support: next.receipt } })

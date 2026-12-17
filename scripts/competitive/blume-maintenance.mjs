@@ -15,7 +15,18 @@ if (!installed || !output || !Number.isSafeInteger(+repeat) || +repeat < 1)
   )
 const blume = resolve(installed),
   bin = join(blume, "node_modules/blume/bin/blume.mjs")
-const pkg = JSON.parse(await readFile(join(blume, "node_modules/blume/package.json"), "utf8"))
+/**
+ * @typedef {{
+ *   nodeName?: string,
+ *   tagName?: string,
+ *   value?: string,
+ *   attrs?: { name: string, value: string }[],
+ *   childNodes?: HtmlNode[],
+ * }} HtmlNode
+ */
+const pkg = /** @type {{ version: string }} */ (
+  JSON.parse(await readFile(join(blume, "node_modules/blume/package.json"), "utf8"))
+)
 assert.equal(pkg.version, "2.2.7")
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex")
 const page = (title, description, text) =>
@@ -50,6 +61,11 @@ const updated = {
   ),
 }
 const fingerprint = (value) => hash(JSON.stringify(Object.entries(value).sort()))
+/**
+ * @param {string} root
+ * @param {string} product
+ * @param {string} action
+ */
 const run = (root, product, action) => {
   const executable = product === "blume" ? bin : join(repo, "packages/cli/dist/cli.js")
   const args = [action]
@@ -71,7 +87,13 @@ const run = (root, product, action) => {
     ms,
   }
 }
+/**
+ * @param {string} directory
+ * @param {string} [prefix]
+ * @returns {Promise<string[]>}
+ */
 async function files(directory, prefix = "") {
+  /** @type {string[]} */
   const list = []
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(prefix, entry.name)
@@ -80,20 +102,35 @@ async function files(directory, prefix = "") {
   }
   return list.sort()
 }
+/**
+ * @param {HtmlNode} node
+ * @returns {string}
+ */
 function visible(node) {
   if (["script", "style", "template"].includes(node.tagName)) return ""
   return node.nodeName === "#text" ? node.value : (node.childNodes ?? []).map(visible).join(" ")
 }
+/**
+ * @param {HtmlNode} node
+ * @returns {string[]}
+ */
 function links(node) {
   const href = node.tagName === "a" && node.attrs?.find((item) => item.name === "href")?.value
   return [...(href ? [href] : []), ...(node.childNodes ?? []).flatMap(links)]
 }
+/**
+ * @param {string} root
+ * @param {string} product
+ * @param {boolean} edited
+ */
 async function verify(root, product, edited) {
   const dist = join(root, product === "blume" ? "dist" : "dist/site")
   const paths = await files(dist)
   const manifest =
     product === "docs-sdk"
-      ? JSON.parse(await readFile(join(dist, "manifest.json"), "utf8"))
+      ? /** @type {import("@docs-sdk-dev/reader").Manifest} */ (
+          JSON.parse(await readFile(join(dist, "manifest.json"), "utf8"))
+        )
       : undefined
   const evidence = []
   for (const [id, needle] of Object.entries({

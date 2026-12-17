@@ -12,6 +12,16 @@ import {
   type GitSourceLock,
 } from "./git-source.js"
 
+/** docs.sources.json before validation; each reader checks the fields it uses and `sourceAccess` checks the grant. */
+type SourcesFile = {
+  schemaVersion?: unknown
+  sources?: Record<
+    string,
+    { kind?: unknown; repository?: unknown; ref?: unknown; directory?: unknown } | null
+  >
+  access?: SourceAccess
+} | null
+
 async function readLock(path: string) {
   return readFile(path, "utf8").catch((error) => {
     if (error.code === "ENOENT") return null
@@ -37,7 +47,7 @@ export async function updateGitSource(
 }> {
   const config = join(root, "docs.sources.json")
   const original = await readFile(config, "utf8")
-  const settings = JSON.parse(original)
+  const settings = JSON.parse(original) as SourcesFile
   if (
     !sourceName.test(name) ||
     settings?.schemaVersion !== 1 ||
@@ -79,7 +89,7 @@ export async function updateGitSource(
       return await syncHttpSource(
         root,
         name,
-        spec,
+        spec as Parameters<typeof syncHttpSource>[2],
         action,
         async () => {
           checkActive()
@@ -105,7 +115,8 @@ export async function updateGitSource(
         "Expected a repository path, ref and optional directory.",
         { source: name },
       )
-    const remote = remoteRepository(spec.repository)
+    const git = { repository: spec.repository, ref: spec.ref, directory: spec.directory }
+    const remote = remoteRepository(git.repository)
     const file = name + ".git-lock.json"
     const path = join(root, file)
     const previous = await readLock(path)
@@ -115,13 +126,13 @@ export async function updateGitSource(
         "Missing tracked source lock. Sync this source first.",
         { source: file },
       )
-    const tracked: GitSourceLock | undefined =
-      action === "restore" ? JSON.parse(previous!) : undefined
+    const tracked =
+      action === "restore" ? (JSON.parse(previous!) as GitSourceLock | null) : undefined
     if (
       action === "restore" &&
       (!tracked ||
         tracked.source !== name ||
-        tracked.directory !== (spec.directory ?? "") ||
+        tracked.directory !== (git.directory ?? "") ||
         tracked.remote !== remote?.href)
     )
       throw new DocsError(
@@ -132,15 +143,14 @@ export async function updateGitSource(
     if (tracked) openGitSource(join(state, "git"), tracked)
     async function restore(repo: string) {
       const pin =
-        tracked ??
-        (await pinGitSource(repo, name, remote ? "FETCH_HEAD" : spec.ref, spec.directory))
+        tracked ?? (await pinGitSource(repo, name, remote ? "FETCH_HEAD" : git.ref, git.directory))
       if (remote) pin.remote = remote.href
       await restoreGitSource(repo, join(state, "git"), pin)
       return pin
     }
     const pin = remote
-      ? await withFetchedGitSource(remote, spec.ref, tracked?.commit, state, restore, signal)
-      : await restore(resolve(root, spec.repository))
+      ? await withFetchedGitSource(remote, git.ref, tracked?.commit, state, restore, signal)
+      : await restore(resolve(root, git.repository))
     const bytes = JSON.stringify(pin, null, 2) + "\n"
     checkActive()
     if ((await readFile(config, "utf8")) !== original)
@@ -192,7 +202,7 @@ export async function mountGitSources(
 ) {
   const configuration = files.get("docs.sources.json")
   if (!configuration) return
-  const settings = JSON.parse(configuration.text)
+  const settings = JSON.parse(configuration.text) as SourcesFile
   if (
     settings?.schemaVersion !== 1 ||
     !settings.sources ||

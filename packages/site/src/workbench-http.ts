@@ -1,4 +1,4 @@
-import { isDocsError, operationDiagnostic } from "@docs-sdk-dev/core"
+import { DocsError, isDocsError, operationDiagnostic } from "@docs-sdk-dev/core"
 import { readFile } from "node:fs/promises"
 import { join, posix } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -29,6 +29,72 @@ import { buildClient, type WorkbenchEditor } from "./workbench-compile.js"
 
 const path = "/__docs/workbench"
 const style = `*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:CanvasText;background:Canvas;color-scheme:light dark}main{max-width:1100px;margin:auto;padding:24px}header,nav,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:12px}h1{font-size:22px;margin:0}h2{font-size:17px}label,[data-slot=field],[data-slot=select-label]{display:grid;gap:6px;margin:14px 0 6px}[data-slot=select-trigger]{display:inline-flex;align-items:center;gap:8px}[data-slot=checkbox]{width:1.75rem;height:1.75rem;padding:0}button,select,textarea,input{font:inherit;color:inherit;background:ButtonFace;border:0;border-radius:4px;padding:6px 10px}textarea,pre{width:100%;font:14px/1.55 ui-monospace,monospace;tab-size:2}textarea{min-height:22rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:ButtonFace;border-radius:4px;padding:8px 12px}.diff{display:grid;grid-template-columns:1fr 1fr;gap:18px}.diff>*{min-width:0}a{color:LinkText}button:disabled{opacity:.55}.workspace{display:grid;grid-template-columns:minmax(12rem,16rem) minmax(0,1fr);gap:24px;margin-top:16px}.documents{display:block;align-self:start;max-height:80vh;overflow:auto}.documents ul{list-style:none;padding:0;margin:0}.documents ul ul{padding-inline-start:12px}.documents summary{padding:5px 0;cursor:pointer}.documents button{display:block;text-align:start;border:0;width:100%;padding:6px}.documents small{display:block;font-size:.8em}.documents [aria-current=page]{background:Highlight;color:HighlightText}.editor{min-width:0}@media(max-width:650px){.workspace{display:block}.documents{max-height:30vh;margin-bottom:16px}main{padding:14px}.diff{display:block}}`
+
+type Fields = Record<string, unknown>
+const isFields = (value: unknown): value is Fields =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+const isStrings = (value: unknown): value is Record<string, string> =>
+  isFields(value) && Object.values(value).every((item) => typeof item === "string")
+/** The request body's fields. JSON arrays and primitives carry none of the fields a route reads. */
+const fieldsOf = (input: unknown): Fields => (isFields(input) ? input : {})
+
+// Each check below reports the error its operation reports for the same field.
+const configError = (message: string) =>
+  new DocsError("DOCS_DEV_CONFIG", message, { source: "docs.config.ts" })
+const fileError = () =>
+  new DocsError(
+    "DOCS_WORKBENCH_SOURCE",
+    "Choose a locally owned Markdown, MDX or native JSON page.",
+  )
+
+function configEdit(input: unknown) {
+  const { expected, candidate, review } = fieldsOf(input)
+  if (typeof expected !== "string")
+    throw configError("The configuration changed on disk. Reload it before saving.")
+  if (typeof candidate !== "string") throw configError("Expected configuration source text.")
+  return { edit: { expected, candidate }, review }
+}
+
+function sourceEdit(input: unknown) {
+  const { file, expected, candidate, review } = fieldsOf(input)
+  if (typeof file !== "string") throw fileError()
+  if (typeof expected !== "string")
+    throw new DocsError("DOCS_PLAN_STALE", "The source changed. Reload it before editing.", {
+      source: file,
+    })
+  if (typeof candidate !== "string")
+    throw new DocsError("DOCS_WORKBENCH_SOURCE", "Expected candidate text.")
+  return { edit: { file, expected, candidate }, review }
+}
+
+function scaffoldRequest(input: unknown) {
+  const { identity, format, review } = fieldsOf(input)
+  if (
+    !isFields(identity) ||
+    typeof identity.scope !== "string" ||
+    typeof identity.id !== "string" ||
+    !(
+      identity.dimensions === undefined ||
+      identity.dimensions === null ||
+      isStrings(identity.dimensions)
+    )
+  )
+    throw new DocsError(
+      "DOCS_SCAFFOLD_SOURCE",
+      "Select an exact generated edition without an authored replacement or overlay.",
+    )
+  const dimensions = identity.dimensions
+  // Scaffolding treats any other format as native JSON.
+  const kind: Parameters<typeof previewScaffold>[1]["format"] =
+    format === "markdown" || format === "mdx" || format === "overlay" ? format : "json"
+  return {
+    scaffold: {
+      identity: { scope: identity.scope, id: identity.id, ...(dimensions && { dimensions }) },
+      format: kind,
+    },
+    review,
+  }
+}
 
 export function workbenchHandler(
   root: string,
@@ -185,23 +251,32 @@ export function workbenchHandler(
         }
         chunks.push(bytes)
       }
-      const input = JSON.parse(Buffer.concat(chunks).toString("utf8"))
+      const input: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"))
       let result
       switch (url.pathname.slice(path.length)) {
         case "/config":
           result = await readDevConfig(root)
           break
-        case "/config-fields":
-          if (typeof input.source !== "string") throw new Error("Expected configuration source.")
-          result = devConfigDraft(input.source)
+        case "/config-fields": {
+          const { source } = fieldsOf(input)
+          if (typeof source !== "string") throw new Error("Expected configuration source.")
+          result = devConfigDraft(source)
           break
+        }
         case "/config-field": {
-          const source = patchDevConfig(input.source, input.field, input.value)
+          const { source: current, field, value } = fieldsOf(input)
+          if (
+            typeof current !== "string" ||
+            typeof field !== "string" ||
+            (value !== null && typeof value !== "string")
+          )
+            throw configError("Choose a supported configuration field.")
+          const source = patchDevConfig(current, field, value)
           result = { source, ...devConfigDraft(source) }
           break
         }
         case "/config-preview": {
-          const checked = await previewDevConfig(root, input)
+          const checked = await previewDevConfig(root, configEdit(input).edit)
           result = devConfigDraft(checked.candidate)
           break
         }
@@ -211,11 +286,15 @@ export function workbenchHandler(
           break
         }
         case "/config-review":
-          result = await previewDevConfig(root, input)
+          result = await previewDevConfig(root, configEdit(input).edit)
           break
-        case "/config-save":
-          result = await saveDevConfig(root, input)
+        case "/config-save": {
+          const { edit, review } = configEdit(input)
+          if (typeof review !== "string")
+            throw configError("Review the current draft before saving.")
+          result = await saveDevConfig(root, { ...edit, review })
           break
+        }
         case "/chrome-layout": {
           const body: unknown = input
           if (body && typeof body === "object" && "revision" in body && "changes" in body) {
@@ -366,7 +445,8 @@ export function workbenchHandler(
               })
             }
           } else if (url.pathname === path + "/inline-source") {
-            const matches = pages.filter(({ route }) => route === input.route)
+            const requestedRoute = fieldsOf(input).route
+            const matches = pages.filter(({ route }) => route === requestedRoute)
             const page = matches.length === 1 && matches[0]
             if (!page || !page.file) throw new Error("This route has no unambiguous local source.")
             const document = manifest.documents.find(({ key }) => key === page.key)
@@ -396,24 +476,38 @@ export function workbenchHandler(
           } else result = pages
           break
         }
-        case "/source":
-          result = await workbenchSource(root, input.file)
+        case "/source": {
+          const { file } = fieldsOf(input)
+          if (typeof file !== "string") throw fileError()
+          result = await workbenchSource(root, file)
           break
+        }
         case "/preview":
-          result = await previewWorkbench(root, input)
+          result = await previewWorkbench(root, sourceEdit(input).edit)
           break
-        case "/apply":
-          result = await applyWorkbench(root, input)
+        case "/apply": {
+          const { edit, review } = sourceEdit(input)
+          if (typeof review !== "string")
+            throw new DocsError("DOCS_OPERATION_INPUT", "Expected a reviewed refactor digest.")
+          result = await applyWorkbench(root, { ...edit, review })
           // Inline editing reloads after apply. Wait for the dev host to publish
           // the edit rather than reloading between the write and the file watcher.
           await publishSourceEdit()
           break
+        }
         case "/scaffold-preview":
-          result = await previewScaffold(root, input)
+          result = await previewScaffold(root, scaffoldRequest(input).scaffold)
           break
-        case "/scaffold-apply":
-          result = await scaffoldWorkbenchSource(root, input)
+        case "/scaffold-apply": {
+          const { scaffold, review } = scaffoldRequest(input)
+          if (typeof review !== "string")
+            throw new DocsError(
+              "DOCS_PLAN_STALE",
+              "Preview the current generated edition before applying.",
+            )
+          result = await scaffoldWorkbenchSource(root, { ...scaffold, review })
           break
+        }
         default:
           send(404, "text/plain", "Unknown Workbench operation.")
           return

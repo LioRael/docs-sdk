@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
-import { createServer } from "node:http"
+import { createServer, type RequestListener } from "node:http"
 import { createHash } from "node:crypto"
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
@@ -12,6 +12,13 @@ import { serveSite } from "@docs-sdk-dev/site/server"
 import { openPinnedReader } from "@docs-sdk-dev/reader"
 import { createApiQuota } from "../packages/node/src/agent-delivery.js"
 import { createPortalHandler } from "../examples/react/src/delivery.js"
+
+type Deployment = {
+  inventoryRevision: string
+  buildRevision: string
+  directory: string
+  publicDirectory: string
+}
 
 const run = promisify(execFile)
 const cli = resolve("packages/cli/dist/cli.js")
@@ -92,7 +99,7 @@ Install Solid.
   )
   async function docs(...args: string[]) {
     const { stdout } = await run(process.execPath, [cli, ...args, "--root", root, "--json"])
-    return JSON.parse(stdout)
+    return JSON.parse(stdout) as Deployment
   }
 
   await docs("build", "--ssr")
@@ -223,7 +230,9 @@ Install Solid.
     vercel.directory,
     ".vercel/output/functions/__docs_sdk_markdown.func/index.mjs",
   )
-  const { default: handler } = await import(pathToFileURL(fnFile).href)
+  const { default: handler } = (await import(pathToFileURL(fnFile).href)) as {
+    default: RequestListener
+  }
   const fn = createServer(handler)
   await new Promise<void>((done) => fn.listen(0, "127.0.0.1", done))
   t.after(() => new Promise<void>((done) => fn.close(() => done())))
@@ -294,7 +303,14 @@ Install Solid.
       (await fetch(target, { headers: { "x-vercel-forwarded-for": "192.0.2.11" } })).status,
       200,
     )
-    const openApi = JSON.parse(await readFile(join(vercel.publicDirectory, "openapi.json"), "utf8"))
+    const openApi = JSON.parse(
+      await readFile(join(vercel.publicDirectory, "openapi.json"), "utf8"),
+    ) as {
+      paths: Record<
+        string,
+        Record<string, { responses: Record<string, { headers: Record<string, unknown> }> }>
+      >
+    }
     assert.ok(openApi.paths["/api/v1/docs"].get.responses["429"].headers["Retry-After"])
   } finally {
     if (oldVercel === undefined) delete process.env.VERCEL
@@ -319,9 +335,9 @@ Install Solid.
     await readFile(join(vercel.publicDirectory, "404.html")),
   )
 
-  const { default: worker } = await import(
+  const { default: worker } = (await import(
     pathToFileURL(join(cloudflare.directory, "worker.mjs")).href
-  )
+  )) as { default: { fetch(request: Request, env: unknown): unknown } }
   const env = {
     ASSETS: {
       async fetch(request: Request) {

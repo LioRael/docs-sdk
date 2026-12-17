@@ -22,7 +22,9 @@ try {
     const page = join(directory, "content/pages/guide")
     await mkdir(page, { recursive: true })
     const manifest = source("packages/" + folder + "/package.json")
-    const pkg = JSON.parse(manifest)
+    const pkg = /** @type {{ name: string, version: string, docsSdk?: unknown }} */ (
+      JSON.parse(manifest)
+    )
     const markdown = source("packages/" + folder + "/README.md")
     const title = markdown.toString().split("\n")[0].replace(/^# /, "")
     await writeFile(join(directory, "package.json"), manifest)

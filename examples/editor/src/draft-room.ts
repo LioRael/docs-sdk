@@ -5,6 +5,14 @@ import { openStepJournal, type LoggedStep } from "./step-journal.js"
 import { Step } from "prosemirror-transform"
 import { editorDocument, portableDocument } from "./adapter.js"
 
+/** The body a client posts; each field is checked before the steps are applied. */
+interface DraftUpdate {
+  epoch: string
+  version: number
+  client: string
+  steps: unknown[]
+}
+
 const initial: ContentTree = {
   schemaVersion: 1,
   blocks: [
@@ -51,11 +59,11 @@ export async function openDraftRoom(path?: string) {
       res.writeHead(405).end()
       return
     }
-    let batch
+    let batch: DraftUpdate | null
     try {
       const chunks: Buffer[] = []
       for await (const chunk of req) chunks.push(Buffer.from(chunk))
-      batch = JSON.parse(Buffer.concat(chunks).toString("utf8"))
+      batch = JSON.parse(Buffer.concat(chunks).toString("utf8")) as DraftUpdate | null
       if (batch === null) throw new Error("Missing draft update.")
     } catch {
       res.writeHead(400).end(JSON.stringify({ error: "Invalid draft update." }))
@@ -77,7 +85,7 @@ export async function openDraftRoom(path?: string) {
       return
     }
     if (batch.version === log.length && batch.steps.length) {
-      const entries = batch.steps.map((step: unknown) => ({ client: batch.client, step }))
+      const entries = batch.steps.map((step) => ({ client: batch.client, step }))
       let candidate
       try {
         candidate = apply(entries)

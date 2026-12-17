@@ -79,7 +79,10 @@ test("Git Sync plans capture navigation, pinned attachments and hint contents an
       "/kb/guide/install/",
     ),
   )
-  const manifest = JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8")) as {
+    documents: unknown[]
+    navigationViews: unknown
+  }
   assert.equal(manifest.documents.length, 3)
   assert.ok(JSON.stringify(manifest.navigationViews).includes("Installation"))
   const generated = "content/pages/kb/readme.md"

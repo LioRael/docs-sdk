@@ -7,6 +7,8 @@ import { applyMigration, migrateDocumentation } from "../packages/cli/src/migrat
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { digest } from "../packages/node/src/project.ts"
 
+type NavigationNode = { title: string; route: string; children: NavigationNode[] }
+
 const fixtures = resolve("tests/fixtures/framework-migrations")
 const cases = {
   mintlify: {
@@ -68,7 +70,12 @@ for (const [from, example] of Object.entries(cases))
       " inputs preserve reviewed routes, navigation, metadata and source diagnostics",
     async (t) => {
       const directory = join(fixtures, from)
-      const pins = JSON.parse(await readFile(join(fixtures, "pins.json"), "utf8"))[from]
+      const pins = (
+        JSON.parse(await readFile(join(fixtures, "pins.json"), "utf8")) as Record<
+          string,
+          { files: unknown; generated?: Record<string, string> }
+        >
+      )[from]
       for (const [path, value] of Object.entries(
         pins.files as Record<string, { sha256: string }>,
       )) {
@@ -100,7 +107,10 @@ for (const [from, example] of Object.entries(cases))
       )
       const built = await buildSite(root)
       const site = join(root, built.directory)
-      const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
+      const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8")) as {
+        documents: { route: string; title: string; description?: string }[]
+        navigationViews: { name: string; nodes: NavigationNode[] }[]
+      }
       assert.equal(manifest.documents.length, plan.summary.ready)
       const ready = plan.pages.filter(
         (page) => !plan.skipped.some((entry) => entry.file === page.file),
@@ -122,15 +132,15 @@ for (const [from, example] of Object.entries(cases))
       if (example.anchor) assert.ok(html.includes('id="' + example.anchor + '"'))
       assert.ok(
         manifest.navigationViews
-          .find((v: { name: string }) => v.name === "sidebar")
+          .find((v: { name: string }) => v.name === "sidebar")!
           .nodes.some((n: { title: string }) => n.title === example.group),
       )
       if (from === "mintlify") {
-        const view = manifest.navigationViews.find((v: { name: string }) => v.name === "sidebar")
-        const community = view.nodes.find((n: { title: string }) => n.title === "Community")
+        const view = manifest.navigationViews.find((v: { name: string }) => v.name === "sidebar")!
+        const community = view.nodes.find((n: { title: string }) => n.title === "Community")!
         const governance = community.children.find(
           (n: { title: string }) => n.title === "Governance",
-        )
+        )!
         assert.deepEqual(
           governance.children.map((child: { route: string }) => child.route),
           ["governance", "sep-guidelines", "working-interest-groups", "antitrust"].map(

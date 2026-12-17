@@ -112,7 +112,7 @@ export default function View() { return <h1>Restricted authoring example</h1> }
   const input = await readNativeWebPublication(root, release.file, privateOutput)
   assert.deepEqual(input.protectedNativeModules, [source])
   const privateFile = resolve(root, privateOutput)
-  const server = JSON.parse(await readFile(privateFile, "utf8"))
+  const server = JSON.parse(await readFile(privateFile, "utf8")) as Record<string, unknown>
   await writeFile(privateFile, JSON.stringify({ ...server, buildRevision: "wrong" }))
   await assert.rejects(() => readNativeWebPublication(root, release.file, privateOutput), {
     code: "DOCS_ACCESS_DELIVERY",
@@ -432,8 +432,9 @@ test("Solid Site and the native React host preserve the compiler's anchors and l
   const output = await buildPublication(root, undefined, {
     privateOutput: ".docs-sdk/next-private.json",
   })
-  const { manifest, documents }: import("@docs-sdk-dev/node/publication").WebPublication =
-    JSON.parse(await readFile(output.file, "utf8"))
+  const { manifest, documents } = JSON.parse(
+    await readFile(output.file, "utf8"),
+  ) as import("@docs-sdk-dev/node/publication").WebPublication
   const document = documents.find((page) => page.identity.id === "start")!
   const react = renderNativePage(document, manifest)
   await buildSite(root, { ssr: true })

@@ -512,7 +512,7 @@ test("invalid compute arguments and changing-argument recursion fail at the orig
     })
   }
   assert.equal(reads, 0)
-  const cyclic: Record<string, any> = {}
+  const cyclic: Record<string, NonNullable<Parameters<typeof value.compute>[1]>> = {}
   cyclic.self = cyclic
   assert.throws(() => resolveValue(value.compute("invalid", cyclic), {}, at), {
     code: "DOCS_VALUE_REFERENCE",

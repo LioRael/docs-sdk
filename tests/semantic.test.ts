@@ -875,10 +875,13 @@ test("context selection handles a large candidate set and keeps only the most sp
   const { resolveContext } = await import("@docs-sdk-dev/reader")
   const generic = { context: {} }
   const specific = { context: { locale: "en" } }
-  assert.deepEqual(resolveContext([...Array(150000).fill(generic), specific], { locale: "en" }), {
-    status: "exact",
-    value: specific,
-  })
+  assert.deepEqual(
+    resolveContext([...Array<typeof generic>(150000).fill(generic), specific], { locale: "en" }),
+    {
+      status: "exact",
+      value: specific,
+    },
+  )
   assert.deepEqual(resolveContext([generic, specific, specific], { locale: "en" }), {
     status: "ambiguous",
     candidates: [specific.context, specific.context],

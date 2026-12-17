@@ -8,6 +8,11 @@ import { reviewTagUpgrade } from "../examples/blog/src/archive.ts"
 import { blogSite } from "../examples/blog/src/site.ts"
 import { createFetchServer } from "../examples/react/src/node-server.ts"
 
+type PortableText = Record<string, unknown> & { marks?: string[] }
+type PortablePost = Record<string, unknown> & {
+  body: (Record<string, unknown> & { children?: PortableText[] })[]
+}
+
 test("Markdown and native articles share a published browser archive and RSS feed", async ({
   page,
 }) => {
@@ -165,7 +170,7 @@ test("Markdown and native articles share a published browser archive and RSS fee
       )
       await writeFile(draft, unpublished)
       const cms = join(root, "posts/sowing-notes.portable.json")
-      const exported = JSON.parse(await readFile(cms, "utf8"))
+      const exported = JSON.parse(await readFile(cms, "utf8")) as PortablePost
       const mediaUrl = origin + "/cms-media/tray.svg?size=24&view=top"
       const canonicalImage = new URL(
         "../../cms-media/tray.svg",
@@ -181,7 +186,7 @@ test("Markdown and native articles share a published browser archive and RSS fee
         alt: "Tray [A]",
         title: 'Seed tray "A"',
       }
-      exported.body[0].children.push(inlineImage)
+      exported.body[0].children!.push(inlineImage)
       exported.body.push({
         _type: "image",
         _key: "overview",
@@ -293,7 +298,7 @@ test("Markdown and native articles share a published browser archive and RSS fee
         replacement: '{"tag":"Shade","title":"Browse shade notes"}',
       }).candidate.source
       const video = { ...recording, type: "video/webm", url: origin + "/greenhouse.webm" }
-      const edited = JSON.parse(titled)
+      const edited = JSON.parse(titled) as { post: Record<string, unknown> }
       edited.post.recording = video
       await writeFile(seedlings, JSON.stringify(edited))
       live = await blogSite(canonical, files)
@@ -303,7 +308,7 @@ test("Markdown and native articles share a published browser archive and RSS fee
       const annotation = page.getByRole("link", { name: "afternoon shade" })
       await expect(annotation).toHaveAttribute("href", canonical.href + "tags/Shade/")
       await expect(annotation).toHaveAttribute("title", "Browse shade notes")
-      const unpublishedTarget = JSON.parse(seedSource)
+      const unpublishedTarget = JSON.parse(seedSource) as { post: Record<string, unknown> }
       unpublishedTarget.post.draft = true
       await writeFile(seedlings, JSON.stringify(unpublishedTarget))
       await expect(blogSite(canonical, files)).rejects.toMatchObject({
@@ -320,7 +325,7 @@ test("Markdown and native articles share a published browser archive and RSS fee
         expect((await withdrawn(new Request(new URL(path, canonical)))).status).toBe(404)
       await writeFile(seedlings, seedSource)
       const overlapping = structuredClone(exported)
-      overlapping.body[0].children[4].marks.push("ledger")
+      overlapping.body[0].children![4].marks!.push("ledger")
       await writeFile(cms, JSON.stringify(overlapping))
       await expect(blogSite(canonical, files)).rejects.toMatchObject({
         code: "BLOG_PORTABLE_TEXT",
@@ -337,7 +342,7 @@ test("Markdown and native articles share a published browser archive and RSS fee
       expect(
         (await page.request.get(origin + "/notebook/posts/drafts.sowing-notes/")).status(),
       ).toBe(404)
-      exported.body[0].children[0].marks = ["botanist-comment"]
+      exported.body[0].children![0].marks = ["botanist-comment"]
       const original = JSON.stringify(exported)
       await writeFile(cms, original)
       await expect(blogSite(canonical, files)).rejects.toMatchObject({

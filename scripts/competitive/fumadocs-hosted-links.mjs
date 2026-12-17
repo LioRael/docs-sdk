@@ -8,11 +8,34 @@ import { markdownLinks } from "@docs-sdk-dev/core"
 const deployment = "https://fumadocs-3wpi97e9n-fumadocs.vercel.app"
 const publicOrigin = "https://www.fumadocs.dev"
 
+/**
+ * @typedef {{ attrs?: { name: string, value: string }[], tagName?: string, childNodes?: ParsedNode[] }} ParsedNode
+ * @typedef {{ status: number, canonical?: string, ids?: string[], sha256?: string }} HostRecord
+ * @typedef {{ target: string, deploymentUrl: string, sha256: string | undefined }} LinkProof
+ * @typedef {{
+ *   severity: string, source: string, code: string, message: string,
+ *   fix: { to: string, range: { start: number, end: number } }
+ * }} PlanDiagnostic
+ * @typedef {{
+ *   pages: { file: string, bodyLine: number, oldUrl: string }[],
+ *   diagnostics: PlanDiagnostic[],
+ *   skipped: { file: string }[],
+ * }} MigrationPlan
+ */
+
+/** @param {string} html */
 function inspectHtml(html) {
-  let canonical, title
+  /** @type {string | undefined} */
+  let canonical
+  /** @type {string | undefined} */
+  let title
+  /** @type {Set<string>} */
   const ids = new Set()
+  /** @param {ParsedNode} node */
   function visit(node) {
-    const attrs = Object.fromEntries((node.attrs ?? []).map((attr) => [attr.name, attr.value]))
+    const attrs = Object.fromEntries(
+      (node.attrs ?? []).map((attr) => /** @type {const} */ ([attr.name, attr.value])),
+    )
     if (attrs.id) ids.add(attrs.id)
     if (node.tagName === "meta" && attrs.property === "og:url") canonical = attrs.content
     if (node.tagName === "meta" && attrs.property === "og:title") title = attrs.content
@@ -27,7 +50,12 @@ function inspectHtml(html) {
   }
 }
 
+/** @param {Map<string, Promise<HostRecord>>} [cache] */
 export function hostedLinkResolver(cache = new Map()) {
+  /**
+   * @param {string} path
+   * @returns {Promise<HostRecord>}
+   */
   async function verify(path) {
     const cacheDir = process.env.FUMADOCS_HOST_CACHE
     const cacheFile =
@@ -40,7 +68,7 @@ export function hostedLinkResolver(cache = new Map()) {
       )
     if (cacheFile) {
       try {
-        return JSON.parse(await readFile(cacheFile, "utf8"))
+        return /** @type {HostRecord} */ (JSON.parse(await readFile(cacheFile, "utf8")))
       } catch (error) {
         if (error.code !== "ENOENT") throw error
       }
@@ -82,6 +110,7 @@ export function hostedLinkResolver(cache = new Map()) {
     }
     return record
   }
+  /** @param {string} url */
   return async function resolveLink(url) {
     const { pathname, search, hash } = new URL(url, deployment)
     if (!cache.has(pathname)) cache.set(pathname, verify(pathname))
@@ -96,27 +125,37 @@ export function hostedLinkResolver(cache = new Map()) {
 }
 
 /** Only replace a destination when its original HTML and requested anchor exist in the pinned deployment. */
+/**
+ * @param {string} host
+ * @param {MigrationPlan} plan
+ * @param {(url: string) => Promise<LinkProof | undefined>} resolveLink
+ * @param {string} phase
+ */
 export async function retainHostedLinks(host, plan, resolveLink, phase) {
   const pages = new Map(plan.pages.map((page) => [page.file, page]))
   const direct = new Set(
     plan.diagnostics.filter((item) => item.severity === "error").map((item) => item.source),
   )
   const blocked = phase === "transitive" ? new Set(plan.skipped.map((item) => item.file)) : direct
-  const groups = Map.groupBy(
-    plan.diagnostics.filter((item) =>
-      phase === "unknown"
-        ? item.code === "MIGRATE_LINK_UNKNOWN"
-        : item.code === "MIGRATE_LINK" &&
-          !direct.has(item.source) &&
-          (phase !== "transitive" || blocked.has(item.source)),
-    ),
-    (item) => item.source,
+  // The root lib targets ES2023, which does not yet declare Map.groupBy.
+  const groups = /** @type {Map<string, PlanDiagnostic[]>} */ (
+    Map.groupBy(
+      plan.diagnostics.filter((item) =>
+        phase === "unknown"
+          ? item.code === "MIGRATE_LINK_UNKNOWN"
+          : item.code === "MIGRATE_LINK" &&
+            !direct.has(item.source) &&
+            (phase !== "transitive" || blocked.has(item.source)),
+      ),
+      (/** @type {PlanDiagnostic} */ item) => item.source,
+    )
   )
   const queue = [...groups]
+  /** @type {({ file: string, url: string } & LinkProof)[]} */
   const receipts = []
   async function worker() {
     while (queue.length) {
-      const [file, diagnostics] = queue.pop()
+      const [file, diagnostics] = /** @type {[string, PlanDiagnostic[]]} */ (queue.pop())
       const page = pages.get(file)
       const path = join(host, file)
       let source = await readFile(path, "utf8")
@@ -125,6 +164,7 @@ export async function retainHostedLinks(host, plan, resolveLink, phase) {
         .slice(page.bodyLine - 1)
         .join("\n")
       const offset = source.length - body.length
+      /** @type {{ start: number, end: number, url: string, suffix?: string }[]} */
       const edits = []
       if (phase === "unknown") {
         const unknown = new Set(

@@ -16,7 +16,7 @@ const exportsSource = defineSource({
   async load({ read }) {
     const file = await read(source)
     // This editable recipe consumes its own typed capture. The artifact records the capture as well as the upstream declarations.
-    const exports: EntityInput<SdkExport>[] = JSON.parse(file.text)
+    const exports = JSON.parse(file.text) as EntityInput<SdkExport>[]
     return {
       facts: exports.map((entity) => ({
         ...entity,

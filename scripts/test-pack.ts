@@ -61,8 +61,36 @@ async function createProject(root: string) {
   await writeFile(join(root, "package.json"), JSON.stringify({ private: true, type: "module" }))
 }
 
-function docs(root: string, ...args: string[]) {
-  return JSON.parse(run(join(root, "node_modules/.bin/docs"), args, root))
+type BuildReport = {
+  documents: number
+  buildRevision: string
+  inventoryRevision: string
+  snapshotRevision: string
+  directory: string
+  serverDirectory: string
+}
+type CacheCounts = { hits: number; misses: number }
+type ReadResult = { buildRevision: string; markdown: string }
+type PackageManifest = {
+  version: string
+  dependencies?: Record<string, string>
+  overrides?: Record<string, string>
+  scripts: Record<string, string>
+}
+// Each MCP reply carries the result of one request in the scripted session.
+type McpResult = {
+  protocolVersion: string
+  tools: { annotations: { readOnlyHint: boolean } }[]
+  content: { text: string }[]
+  contents: unknown
+}
+type BundleMetafile = {
+  inputs: Record<string, unknown>
+  outputs: Record<string, Chunk>
+}
+
+function docs<T>(root: string, ...args: string[]) {
+  return JSON.parse(run(join(root, "node_modules/.bin/docs"), args, root)) as T
 }
 
 const disclosure = { scope: "components", id: "disclosure", dimensions: {} }
@@ -172,7 +200,7 @@ try {
       packages.map(async (name) => {
         const pkg = JSON.parse(
           await readFile(join(checkout, "packages", name, "package.json"), "utf8"),
-        )
+        ) as PackageManifest
         const dependencies = Object.keys(pkg.dependencies ?? {}).flatMap((dependency) =>
           dependency.startsWith("@docs-sdk-dev/") ? [dependency.split("/")[1]!] : [],
         )
@@ -340,15 +368,16 @@ try {
       ["verify-examples", "--example", "counter", "--allow-execute", "--json"],
       previewHost,
     ),
-  )
+  ) as {
+    status: string
+    examples: { id: string; checks: { kind: string; status: string }[] }[]
+  }
   assert.equal(verification.status, "pass")
   assert.deepEqual(
-    verification.examples.map(
-      (example: { id: string; checks: { kind: string; status: string }[] }) => [
-        example.id,
-        ...example.checks.map((check) => [check.kind, check.status]),
-      ],
-    ),
+    verification.examples.map((example) => [
+      example.id,
+      ...example.checks.map((check) => [check.kind, check.status]),
+    ]),
     [["counter", ["build", "passed"]]],
   )
   for (const route of ["guide/preview", "reference/preview"]) {
@@ -453,7 +482,7 @@ try {
   )
   const sourceFact = JSON.parse(
     run(sourceCli, ["entity", "prop:components/button#label"], sourceHost),
-  )
+  ) as { status: string }
   assert.equal(sourceFact.status, "found")
   await rm(sourceHost, { recursive: true })
 
@@ -485,15 +514,26 @@ try {
     app,
   )
 
-  const before = docs(app, "build")
+  const before = docs<BuildReport>(app, "build")
   assert.equal(before.documents, 4)
   const output = join(app, "dist/site")
   const current = await realpath(output)
-  const initial = docs(app, "template", "inspect", "components")
+  const initial = docs<{
+    template: { source: string }
+    effectiveOrder: string[]
+    binding: unknown
+    snapshot: string
+  }>(app, "template", "inspect", "components")
   assert.equal(initial.template.source, "@docs-sdk-dev/solid/component-reference")
   assert.ok(initial.effectiveOrder.indexOf("examples") < initial.effectiveOrder.indexOf("props"))
 
-  const plan = docs(
+  const plan = docs<{
+    status: string
+    planId: string
+    validation: { requiredTargets: string[] }
+    impact: { changed: number }
+    preconditions: { toolchainRevision: string }
+  }>(
     app,
     "plan",
     JSON.stringify({
@@ -522,14 +562,11 @@ try {
   const rows: { path: string; revision: string }[] = []
   let nextOffset: number | null = 0
   do {
-    const page = docs(
-      app,
-      "plan-inputs",
-      plan.planId,
-      String(nextOffset),
-      "10",
-      "--no-project-code",
-    )
+    const page: {
+      snapshot: string
+      rows: { path: string; revision: string }[]
+      nextOffset: number | null
+    } = docs(app, "plan-inputs", plan.planId, String(nextOffset), "10", "--no-project-code")
     assert.equal(page.snapshot, initial.snapshot)
     rows.push(...page.rows)
     nextOffset = page.nextOffset
@@ -538,22 +575,24 @@ try {
     rows.find((row) => row.path === "package-lock.json")?.revision,
     plan.preconditions.toolchainRevision,
   )
-  const apply = () => docs(app, "apply", plan.planId)
+  const apply = () => docs<{ status: string }>(app, "apply", plan.planId)
   const stale = spawnSync(join(app, "node_modules/.bin/docs"), ["apply", plan.planId], {
     cwd: app,
     encoding: "utf8",
   })
   assert.equal(stale.status, 1)
-  const [diagnostic] = JSON.parse(stale.stderr).diagnostics
+  const [diagnostic] = (
+    JSON.parse(stale.stderr) as { diagnostics: { code: string; source: string }[] }
+  ).diagnostics
   assert.equal(diagnostic.code, "DOCS_PLAN_STALE")
   assert.equal(diagnostic.source, "package-lock.json")
   await writeFile(lockPath, lockfile)
   assert.deepEqual(apply(), { status: "applied", sourceApplied: true, artifactsPublished: false })
   assert.equal(await realpath(output), current)
   assert.equal(apply().status, "already_current")
-  const after = docs(app, "build")
+  const after = docs<BuildReport>(app, "build")
   assert.notEqual(after.buildRevision, before.buildRevision)
-  const manifest: Manifest = JSON.parse(await readFile(join(output, "manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(output, "manifest.json"), "utf8")) as Manifest
   assert.equal(manifest.buildRevision, after.buildRevision)
   for (const identity of [disclosure, callout]) {
     const doc = manifest.documents.find(
@@ -589,8 +628,13 @@ try {
     "",
   ].join("\r\n")
   await writeFile(join(app, mdxFile), originalMdx)
-  const mdxBaseline = docs(app, "build")
-  const inspected = docs(app, "mdx-inspect", JSON.stringify({ file: mdxFile }), "--no-project-code")
+  const mdxBaseline = docs<BuildReport>(app, "build")
+  const inspected = docs<{ elements: { offset: number }[]; revision: string }>(
+    app,
+    "mdx-inspect",
+    JSON.stringify({ file: mdxFile }),
+    "--no-project-code",
+  )
   assert.equal(inspected.elements.length, 1)
   const edit = {
     type: "mdx.attribute",
@@ -600,14 +644,10 @@ try {
     expected: "Maintenance window",
     value: "Scheduled maintenance",
   }
-  const preview = docs(
-    app,
-    "mdx",
-    mdxFile,
-    JSON.stringify(edit),
-    inspected.revision,
-    "--no-project-code",
-  )
+  const preview = docs<{
+    preview: { html: string; markdown: string }
+    candidateRevision: string
+  }>(app, "mdx", mdxFile, JSON.stringify(edit), inspected.revision, "--no-project-code")
   assert.match(preview.preview.html, /Scheduled maintenance/)
   assert.match(preview.preview.markdown, /Scheduled maintenance/)
   const reviewed = {
@@ -616,7 +656,8 @@ try {
     expectedRevision: inspected.revision,
     candidateRevision: preview.candidateRevision,
   }
-  const applyMdx = () => docs(app, "mdx-apply", JSON.stringify(reviewed), "--no-project-code")
+  const applyMdx = () =>
+    docs<{ status: string }>(app, "mdx-apply", JSON.stringify(reviewed), "--no-project-code")
   assert.equal(applyMdx().status, "applied")
   assert.equal(
     await readFile(join(app, mdxFile), "utf8"),
@@ -624,16 +665,16 @@ try {
   )
   assert.equal(applyMdx().status, "already_current")
   const maintenance = { scope: "guide", id: "maintenance" }
-  const publishedBeforeEdit = docs(app, "read", JSON.stringify(maintenance))
+  const publishedBeforeEdit = docs<ReadResult>(app, "read", JSON.stringify(maintenance))
   assert.equal(publishedBeforeEdit.buildRevision, mdxBaseline.buildRevision)
   assert.match(publishedBeforeEdit.markdown, /Maintenance window/)
 
-  const rebuilt = docs(app, "build")
+  const rebuilt = docs<BuildReport>(app, "build")
   assert.notEqual(rebuilt.buildRevision, mdxBaseline.buildRevision)
-  const published = docs(app, "verify")
-  const updatedManifest: Manifest = JSON.parse(
+  const published = docs<{ inventoryRevision: string }>(app, "verify")
+  const updatedManifest = JSON.parse(
     await readFile(join(output, "manifest.json"), "utf8"),
-  )
+  ) as Manifest
   const edited = updatedManifest.documents.find(
     (doc) => doc.identity.scope === maintenance.scope && doc.identity.id === maintenance.id,
   )!
@@ -652,12 +693,16 @@ try {
   const readerInstallStart = performance.now()
   install(readerOnly, ["reader"])
   const readerPackage = join(readerOnly, "node_modules/@docs-sdk-dev/reader")
-  const readerRelease = JSON.parse(await readFile(join(readerPackage, "package.json"), "utf8"))
+  const readerRelease = JSON.parse(
+    await readFile(join(readerPackage, "package.json"), "utf8"),
+  ) as PackageManifest
   const readerManual = await readFile(join(readerPackage, "docs/index.md"), "utf8")
   assert.ok(readerManual.includes(`(@docs-sdk-dev/reader ${readerRelease.version})`))
   assert.ok(readerManual.includes("(./sdk/reader.md)"))
   const readerInstallMs = Math.round(performance.now() - readerInstallStart)
-  const installed = JSON.parse(await readFile(join(readerOnly, "package-lock.json"), "utf8"))
+  const installed = JSON.parse(await readFile(join(readerOnly, "package-lock.json"), "utf8")) as {
+    packages: Record<string, unknown>
+  }
   assert.deepEqual(Object.keys(installed.packages).sort(), [
     "",
     "node_modules/@docs-sdk-dev/reader",
@@ -816,7 +861,11 @@ try {
   assert.ok(handoff, "the published Core README contains the executable handoff recipe")
   await writeFile(join(headless, "handoff.mjs"), handoff)
   const handoffStart = performance.now()
-  const board = JSON.parse(run(process.execPath, ["handoff.mjs"], headless))
+  const board = JSON.parse(run(process.execPath, ["handoff.mjs"], headless)) as {
+    html: string
+    markdown: string
+    losses: unknown[]
+  }[]
   const handoffRunMs = Math.round(performance.now() - handoffStart)
   assert.equal(board.length, 1)
   assert.match(board[0].html, /Vérifiez le <strong>liquide de refroidissement<\/strong>/)
@@ -834,8 +883,8 @@ try {
     ],
     headless,
   )
-  const handoffChunks: Record<string, Chunk> = JSON.parse(
-    await readFile(join(headless, "handoff-build.json"), "utf8"),
+  const handoffChunks = (
+    JSON.parse(await readFile(join(headless, "handoff-build.json"), "utf8")) as BundleMetafile
   ).outputs
   assert.ok(
     !Object.values(handoffChunks).some((chunk) =>
@@ -917,7 +966,9 @@ try {
     ],
     headless,
   )
-  const graph = JSON.parse(await readFile(join(headless, "native-build.json"), "utf8"))
+  const graph = JSON.parse(
+    await readFile(join(headless, "native-build.json"), "utf8"),
+  ) as BundleMetafile
   assert.ok(Object.keys(graph.inputs).some((path) => path.includes("jsonc-parser")))
   assert.ok(
     !Object.keys(graph.inputs).some((path) =>
@@ -942,8 +993,8 @@ try {
     ],
     headless,
   )
-  const chunks: Record<string, Chunk> = JSON.parse(
-    await readFile(join(headless, "pinned.json"), "utf8"),
+  const chunks = (
+    JSON.parse(await readFile(join(headless, "pinned.json"), "utf8")) as BundleMetafile
   ).outputs
   assert.ok(Object.values(chunks).some(({ entryPoint }) => entryPoint === "pinned.mjs"))
   for (const chunk of Object.values(chunks))
@@ -1071,7 +1122,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     ],
     headless,
   )
-  const guide = docs(
+  const guide = docs<ReadResult>(
     headless,
     "read",
     JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }),
@@ -1189,7 +1240,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     "output",
     "host-state",
   ])
-  const response = docs(
+  const response = docs<{ status: string; effect: string; result: { markdown: string } }>(
     headless,
     "op",
     "docs.read",
@@ -1232,23 +1283,20 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   const replies = served.stdout
     .trim()
     .split("\n")
-    .map((line) => JSON.parse(line))
+    .map((line) => JSON.parse(line) as { id: number; result: McpResult })
   assert.deepEqual(
     replies.map((reply) => reply.id).sort(),
     [1, 2, 3, 4],
     "one reply per request, none for the notification",
   )
-  const byId = new Map(replies.map((reply) => [reply.id, reply.result]))
-  assert.equal(byId.get(1).protocolVersion, "2025-06-18")
-  assert.ok(
-    byId
-      .get(2)
-      .tools.every(
-        (tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint,
-      ),
+  const byId = new Map(replies.map((reply) => [reply.id, reply.result] as const))
+  assert.equal(byId.get(1)!.protocolVersion, "2025-06-18")
+  assert.ok(byId.get(2)!.tools.every((tool) => tool.annotations.readOnlyHint))
+  assert.match(
+    (JSON.parse(byId.get(3)!.content[0].text) as ReadResult).markdown,
+    /Serve the generated static files/,
   )
-  assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
-  assert.deepEqual(byId.get(4).contents, [
+  assert.deepEqual(byId.get(4)!.contents, [
     { uri: pinnedUri, mimeType: "text/markdown", text: publishedMarkdown },
   ])
   const semanticOnly = join(headless, "semantic-author")
@@ -1271,7 +1319,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
   const moduleRelease = JSON.parse(
     run(join(headless, "node_modules/.bin/docs"), ["module", "publish"], semanticOnly),
-  )
+  ) as { inventoryRevision: string; directory: string }
   await writeFile(semanticFile, 'throw new Error("A Reader must not execute this file")')
   run(
     process.execPath,
@@ -1430,12 +1478,16 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     ],
     created,
   )
-  const { valid, documents, snapshotRevision } = docs(created, "validate")
+  const { valid, documents, snapshotRevision } = docs<{
+    valid: boolean
+    documents: number
+    snapshotRevision: string
+  }>(created, "validate")
   assert.equal(valid, true)
   assert.equal(documents, 3)
   assert.match(snapshotRevision, /^[0-9a-f]{64}$/)
-  assert.equal(docs(created, "check").status, "pass")
-  const built = docs(created, "build", "--expected-snapshot", snapshotRevision)
+  assert.equal(docs<{ status: string }>(created, "check").status, "pass")
+  const built = docs<BuildReport>(created, "build", "--expected-snapshot", snapshotRevision)
   assert.equal(built.documents, 3)
   assert.equal(built.snapshotRevision, snapshotRevision)
   const cacheBuild = () => {
@@ -1445,7 +1497,12 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
       encoding: "utf8",
     })
     assert.equal(result.status, 0, result.stderr)
-    return JSON.parse(result.stdout)
+    return JSON.parse(result.stdout) as {
+      projectionCache: CacheCounts
+      searchTextCache: CacheCounts
+      semanticShardCache: CacheCounts
+      inventoryRevision: string
+    }
   }
   const coldCache = cacheBuild()
   assert.deepEqual(coldCache.projectionCache, { hits: 0, misses: 3 })
@@ -1536,7 +1593,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     staticServer.closeAllConnections()
     await new Promise<void>((done) => staticServer.close(() => done()))
   }
-  const ssr = docs(created, "build", "--ssr")
+  const ssr = docs<BuildReport>(created, "build", "--ssr")
   const serverRoot = join(scratch, "ssr-deployment")
   await cp(await realpath(join(created, ssr.directory)), join(serverRoot, "dist/site"), {
     recursive: true,
@@ -1580,7 +1637,9 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   await cp(join(created, "content/guide"), join(markdownOnly, "content/guide"), { recursive: true })
   const canonicalCommand = join(created, "node_modules/.bin/docs")
   const initialized = join(scratch, "initialized-with-docs")
-  const fresh = JSON.parse(run(canonicalCommand, ["init", initialized], created))
+  const fresh = JSON.parse(run(canonicalCommand, ["init", initialized], created)) as {
+    files: string[]
+  }
   assert.ok(
     fresh.files.includes("content/pages/guide/welcome.md") ||
       fresh.files.some((file: string) => file.endsWith(".md") && file.startsWith("content/")),
@@ -1590,14 +1649,16 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     "docs dev",
   )
   const siteCommand = join(created, "node_modules/.bin/docs-site")
-  const plain = JSON.parse(run(siteCommand, ["build", "--root", markdownOnly], created))
+  const plain = JSON.parse(
+    run(siteCommand, ["build", "--root", markdownOnly], created),
+  ) as BuildReport
   assert.equal(plain.documents, 2)
   assert.match(
     await readFile(join(markdownOnly, "dist/site/index.html"), "utf8"),
     /Introduction · Documentation/,
   )
 
-  const plugin = docs(created, "add", "page-actions")
+  const plugin = docs<{ file: string; review: string }>(created, "add", "page-actions")
   assert.equal(plugin.file, "content/extensions/page-actions.extension.ts")
   docs(created, "add", "page-actions", "--apply", plugin.review)
   docs(created, "build")
@@ -1606,7 +1667,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   assert.match(pluginHtml, /Copy page/)
   console.log("Verified a registry-installed Site theme plugin from production tarballs.")
 
-  const exported = docs(created, "deploy", "static")
+  const exported = docs<{ target: string; publicDirectory: string }>(created, "deploy", "static")
   assert.equal(exported.target, "static")
   assert.deepEqual(docs(created, "deploy", "verify", "static"), exported)
   assert.match(
@@ -1633,7 +1694,9 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     assert.ok(routes.length > 0)
 
     const packageFile = join(upgrading, "package.json")
-    const project = JSON.parse(await readFile(packageFile, "utf8"))
+    const project = JSON.parse(await readFile(packageFile, "utf8")) as PackageManifest & {
+      dependencies: Record<string, string>
+    }
     const overrides = Object.fromEntries(
       [...tarballs].map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path]),
     )
@@ -1693,7 +1756,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     export default function Page() { return <section data-installed-native><Content content={body} /></section> }
   `,
   )
-  const universal = docs(created, "build")
+  const universal = docs<BuildReport>(created, "build")
   assert.equal(universal.documents, built.documents + 4)
   const universalPath = join(created, "dist/site")
   const universalHtml = await readFile(join(universalPath, "guide/native/index.html"), "utf8")
@@ -1705,7 +1768,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     ["native", /Installed native authoring/],
     ["semantic", /Installed semantic authoring/],
   ] as const) {
-    const document = docs(created, "read", JSON.stringify({ scope: "guide", id }))
+    const document = docs<ReadResult>(created, "read", JSON.stringify({ scope: "guide", id }))
     assert.match(document.markdown, expected)
   }
   run(

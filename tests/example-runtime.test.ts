@@ -57,14 +57,18 @@ test("two upstream verification reports contribute independent multi-file exampl
       { code: "DOCS_EXAMPLE_EVIDENCE" },
     )
   }
-  const report = JSON.parse((await read(reportPath)).text)
+  const report = JSON.parse((await read(reportPath)).text) as {
+    status: string
+    checks: { status: string }[]
+    observation: { revision: string }
+  }
   report.status = "failed"
   report.checks[1].status = "failed"
   async function withReport() {
     const text = JSON.stringify(report)
-    const manifest = JSON.parse(original.text)
+    const manifest = JSON.parse(original.text) as { files: { path: string }[] }
     Object.assign(
-      manifest.files.find((file: { path: string }) => file.path === "evidence/report.json"),
+      manifest.files.find((file: { path: string }) => file.path === "evidence/report.json")!,
       { bytes: Buffer.byteLength(text), sha256: digest(text) },
     )
     const bytes = JSON.stringify(manifest)
@@ -84,14 +88,17 @@ test("two upstream verification reports contribute independent multi-file exampl
 
 test("refresh captures only verified documentation inputs and refuses mismatched live evidence", async () => {
   const root = "examples/runtime/content/snapshots/react"
-  const manifest = JSON.parse(await readFile(join(root, "manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(root, "manifest.json"), "utf8")) as Record<
+    string,
+    unknown
+  >
   const files = await Promise.all(
     ["example.json", "evidence/report.json"].map(async (path) => ({
       path,
       content: await readFile(join(root, path)),
     })),
   )
-  const report = JSON.parse(files[1]!.content.toString())
+  const report = JSON.parse(files[1]!.content.toString()) as Record<string, unknown>
   const session = { verify: async () => report, snapshot: async () => ({ manifest, files }) }
   files.push({ path: "preview/unrelated.js", content: Buffer.from("not a documentation input") })
   const result = await captureExampleRuntimeEvidence(session)

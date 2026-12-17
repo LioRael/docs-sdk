@@ -64,7 +64,12 @@ test(
     const journal = await openStepJournal(join(dir, "room.db"), seed)
     journal.close()
     const first = await start()
-    const state = async (url: string) => (await fetch(url)).json()
+    const state = async (url: string) =>
+      (await fetch(url)).json() as Promise<{
+        epoch: string
+        version: number
+        content: ContentTree & { blocks: { children: { value: string }[] }[] }
+      }>
     const { epoch, content } = await state(first.url)
     assert.deepEqual(content, seed)
     const batch = (version: number, client: string) => ({
@@ -97,7 +102,9 @@ test(
     const a = batch(1, "left"),
       b = batch(1, "right")
     const responses = await Promise.all([post(left.url, a), post(right.url, b)])
-    const [accepted, competing] = await Promise.all(responses.map((response) => response.json()))
+    const [accepted, competing] = await Promise.all(
+      responses.map((response) => response.json() as Promise<{ client: string }[]>),
+    )
     assert.deepEqual(competing, accepted)
     assert.equal(accepted.length, 1)
     assert.ok(["left", "right"].includes(accepted[0].client))

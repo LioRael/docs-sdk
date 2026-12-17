@@ -11,6 +11,14 @@ import { check } from "../packages/cli/src/check.ts"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 import { createMcpServer } from "../packages/cli/src/mcp.ts"
 
+type ToolResponse<T> = {
+  result: {
+    isError: boolean
+    content: { type: string; text: string }[]
+    structuredContent: T
+  }
+}
+
 test("a validated source snapshot pins CLI and MCP builds and impact reports", async (t) => {
   const { execFileSync, spawnSync } = await import("node:child_process")
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
@@ -34,20 +42,43 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
   const cli = resolve("packages/cli/dist/cli.js")
   const env = { ...process.env, DOCS_TEST_SITE_TITLE: "Reviewed site" }
   const args = (...command: string[]) => [cli, ...command, "--root", root]
-  const run = (...command: string[]) =>
-    JSON.parse(execFileSync(process.execPath, args(...command), { env, encoding: "utf8" }))
-  const validated = run("validate")
+  const run = <T>(...command: string[]) =>
+    JSON.parse(execFileSync(process.execPath, args(...command), { env, encoding: "utf8" })) as T
+  type Impact = {
+    current: string
+    baseline: { snapshot: string; inventoryRevision: string }
+    documents: { route: string }[]
+    changes?: unknown[]
+    relations?: unknown[]
+    evidence?: unknown[]
+    externalReferences?: unknown[]
+    removedRoutes?: unknown[]
+  }
+  type ImpactPage = {
+    current: string
+    mode?: string
+    baseline: Impact["baseline"]
+    total: number
+    items: unknown[]
+    reportRevision: string
+    nextCursor?: string
+  }
+  const validated = run<{ valid: boolean; snapshotRevision: string }>("validate")
   assert.equal(validated.valid, true)
   assert.match(validated.snapshotRevision, /^[0-9a-f]{64}$/)
   const expectedSnapshot = validated.snapshotRevision as string
   assert.deepEqual(run("validate", "--expected-snapshot", expectedSnapshot), validated)
-  const built = run("build", "--expected-snapshot", expectedSnapshot)
+  const built = run<{ snapshotRevision: string; buildRevision: string; inventoryRevision: string }>(
+    "build",
+    "--expected-snapshot",
+    expectedSnapshot,
+  )
   assert.equal(built.snapshotRevision, expectedSnapshot)
   const file = resolve(root, "dist/site/manifest.json")
   const published = await readFile(file, "utf8")
   assert.equal(JSON.parse(published).snapshot.revision, expectedSnapshot)
   assert.equal(
-    run("impact", "--files", "--expected-snapshot", expectedSnapshot).current,
+    run<Impact>("impact", "--files", "--expected-snapshot", expectedSnapshot).current,
     expectedSnapshot,
   )
 
@@ -65,7 +96,7 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
   await writeFile(source, "# Start\n\nEdited content.")
   await writeFile(topic, "# Topic\n\nEdited topic.")
 
-  const currentSnapshot = run("validate").snapshotRevision as string
+  const currentSnapshot = run<{ snapshotRevision: string }>("validate").snapshotRevision
   const against = "dist/revisions/" + built.buildRevision
   const impactFlags = [
     "impact",
@@ -76,7 +107,7 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
     "--expected-snapshot",
     currentSnapshot,
   ]
-  const compared = run(...impactFlags)
+  const compared = run<Impact>(...impactFlags)
   assert.equal(compared.current, currentSnapshot)
   assert.equal(compared.baseline.snapshot, expectedSnapshot)
   assert.equal(compared.baseline.inventoryRevision, built.inventoryRevision)
@@ -89,7 +120,7 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
     baselinePin: built.inventoryRevision,
     expectedSnapshot: currentSnapshot,
   }
-  const firstPage = run(
+  const firstPage = run<ImpactPage>(
     "impact-page",
     JSON.stringify({ ...impactArgs, section: "documents", limit: 1 }),
   )
@@ -97,12 +128,12 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
   assert.deepEqual(firstPage.baseline, compared.baseline)
   assert.equal(firstPage.total, 2)
   assert.deepEqual(firstPage.items, compared.documents.slice(0, 1))
-  const fileMode = run(
+  const fileMode = run<ImpactPage>(
     "impact-page",
     JSON.stringify({ mode: "files", section: "documents", expectedSnapshot: currentSnapshot }),
   )
   assert.equal(fileMode.mode, "files")
-  assert.deepEqual(fileMode.items, run("impact", "--files").documents)
+  assert.deepEqual(fileMode.items, run<Impact>("impact", "--files").documents)
   const rendered = execFileSync(process.execPath, args(...impactFlags, "--format", "markdown"), {
     env,
     encoding: "utf8",
@@ -199,14 +230,17 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
     })
     assert.equal(wrongBaseline.isError, true)
     assert.match(JSON.stringify(wrongBaseline.content), /DOCS_IMPACT_CURSOR/)
-    const manifest = JSON.parse(await readFile(file, "utf8"))
+    const manifest = JSON.parse(await readFile(file, "utf8")) as {
+      snapshot: { revision: string }
+      documents: { route: string; markdown: string }[]
+    }
     assert.equal(manifest.snapshot.revision, snapshotRevision)
     assert.match(
       await readFile(
         resolve(
           root,
           "dist/site",
-          manifest.documents.find((item: { route: string }) => item.route === "/guide/start/")
+          manifest.documents.find((item: { route: string }) => item.route === "/guide/start/")!
             .markdown,
         ),
         "utf8",
@@ -214,7 +248,8 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
       /Edited content\./,
     )
     assert.equal(
-      run("verify", "--revision", receipt.inventoryRevision).inventoryRevision,
+      run<{ inventoryRevision: string }>("verify", "--revision", receipt.inventoryRevision)
+        .inventoryRevision,
       receipt.inventoryRevision,
     )
   } finally {
@@ -560,7 +595,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     const log = (await readFile(resolve(fixture, ".docs-sdk/audit.jsonl"), "utf8"))
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line))
+      .map((line) => JSON.parse(line) as { operation: string; status: string })
     assert.deepEqual(
       log.map((record) => [record.operation, record.status]),
       [["template.apply", "denied"]],
@@ -585,7 +620,14 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
           context: { version: "v1", locale: "en" },
         },
       },
-    })) as { result: any }
+    })) as ToolResponse<{
+      value: {
+        type: string
+        entity: string
+        data: { type: string; required: boolean }
+        provenance: { source: string; range: { start: number } }[]
+      }[]
+    }>
     assert.equal(called.result.isError, false)
     assert.ok(
       called.result.structuredContent.value.some(
@@ -595,7 +637,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     )
     const title = called.result.structuredContent.value.find(
       (step: { entity: string }) => step.entity === "prop:components/disclosure#title",
-    )
+    )!
     assert.deepEqual(
       [title.data.type, title.data.required, title.provenance[0].range.start],
       ["string", true, 5],
@@ -641,12 +683,23 @@ export default { site, collections: Object.values(collections()) }
     const captured = await capture(root)
     const { execFileSync } = await import("node:child_process")
     const cli = resolve("packages/cli/dist/cli.js")
-    const run = (...command: string[]) =>
+    const run = <T>(...command: string[]) =>
       JSON.parse(
         execFileSync(process.execPath, [cli, ...command, "--root", root], { encoding: "utf8" }),
-      )
-    const inspected = run("template", "inspect", "help", "--expected-snapshot", captured.revision)
-    assert.deepEqual(run("template", "inspect", "guide").editable.operations, [])
+      ) as T
+    type Inspection = {
+      snapshot: string
+      consumers: unknown[]
+      editable: { operations: unknown[] }
+    }
+    const inspected = run<Inspection>(
+      "template",
+      "inspect",
+      "help",
+      "--expected-snapshot",
+      captured.revision,
+    )
+    assert.deepEqual(run<Inspection>("template", "inspect", "guide").editable.operations, [])
     const denied = await plan(root, {
       schemaVersion: 1,
       binding: "guide",
@@ -657,7 +710,14 @@ export default { site, collections: Object.values(collections()) }
     assert.equal(denied.diagnostics?.[0]?.code, "DOCS_TEMPLATE_OPERATION_DENIED")
     assert.equal(await readFile(resolve(root, "content/order.json"), "utf8"), "{}")
     const selection = { binding: "help", expectedSnapshot: captured.revision, limit: 1 }
-    const consumers = run("inspect-page", JSON.stringify(selection))
+    type ConsumerPage = {
+      snapshot: string
+      total: number
+      consumers: unknown[]
+      reportRevision: string
+      nextCursor?: string
+    }
+    const consumers = run<ConsumerPage>("inspect-page", JSON.stringify(selection))
     assert.equal(consumers.snapshot, captured.revision)
     assert.equal(consumers.total, 15)
     assert.deepEqual(consumers.consumers, inspected.consumers.slice(0, 1))
@@ -677,7 +737,7 @@ export default { site, collections: Object.values(collections()) }
           name: "template_inspect_page",
           arguments: { ...selection, binding, cursor: consumers.nextCursor, limit: 100 },
         },
-      })) as { result: any }
+      })) as ToolResponse<ConsumerPage>
       return response.result
     }
     const lastConsumers = await nextConsumers()
@@ -717,9 +777,13 @@ export default { site, collections: Object.values(collections()) }
           name: "template_apply",
           arguments: { planId: proposed.planId },
         },
-      })) as { result: any }
+      })) as ToolResponse<unknown>
       assert.equal(reply.result.isError, true)
-      const [diagnostic] = JSON.parse(reply.result.content[0].text).diagnostics
+      const [diagnostic] = (
+        JSON.parse(reply.result.content[0].text) as {
+          diagnostics: { code: string; field?: string; source?: string }[]
+        }
+      ).diagnostics
       assert.equal(diagnostic.code, "DOCS_PLAN_STALE")
       return diagnostic
     }
@@ -761,18 +825,19 @@ export default { site, collections: Object.values(collections()) }
       key: document.key,
       maxBytes: 7,
     }
+    type PlanBytes = { text: string; revision: string; bytes: number; nextCursor?: string }
     const firstBytes = JSON.parse(
       execFileSync(process.execPath, [cli, "plan-read", JSON.stringify(selector), "--root", root], {
         encoding: "utf8",
       }),
-    )
+    ) as PlanBytes
     const read = async (input: Record<string, unknown>) => {
       const response = (await agent.handle({
         jsonrpc: "2.0",
         id: 5,
         method: "tools/call",
         params: { name: "template_read", arguments: input },
-      })) as { result: any }
+      })) as ToolResponse<PlanBytes>
       return response.result
     }
     const otherSide = await read({ ...selector, side: "before", cursor: firstBytes.nextCursor })
@@ -807,7 +872,13 @@ export default { site, collections: Object.values(collections()) }
           name: "template_inputs",
           arguments: { planId: proposed.planId, offset, limit: 2 },
         },
-      })) as { result: any }
+      })) as ToolResponse<{
+        snapshot: string
+        environmentRevision: string
+        total: number
+        rows: { path: string; revision: string }[]
+        nextOffset: number | null
+      }>
       assert.equal(response.result.isError, false)
       const page = response.result.structuredContent
       assert.equal(page.snapshot, captured.revision)
@@ -829,7 +900,7 @@ export default { site, collections: Object.values(collections()) }
         name: "template_preview",
         arguments: { planId: proposed.planId, offset: first.nextOffset },
       },
-    })) as { result: any }
+    })) as ToolResponse<unknown>
     assert.equal(reviewedPage.result.isError, false)
     const last = await preview(root, proposed.planId, first.nextOffset!)
     assert.deepEqual(reviewedPage.result.structuredContent, last)
@@ -846,7 +917,7 @@ export default { site, collections: Object.values(collections()) }
     assert.deepEqual((await preview(root, proposed.planId, 33)).rows, [])
     await assert.rejects(preview(root, proposed.planId, 0, 101), { code: "DOCS_OPERATION_INPUT" })
     const saved = resolve(root, ".docs-sdk/plans", proposed.planId + ".json")
-    const legacy = JSON.parse(await readFile(saved, "utf8"))
+    const legacy = JSON.parse(await readFile(saved, "utf8")) as Record<string, unknown>
     delete legacy.inputs
     delete legacy.environmentRevision
     delete legacy.original
@@ -925,18 +996,27 @@ test("template inspection and candidate validation report the project's actual d
   `,
   )
   const { execFileSync } = await import("node:child_process")
-  const cli = (...args: string[]) =>
+  const cli = <T>(...args: string[]) =>
     JSON.parse(
       execFileSync(
         process.execPath,
         [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--json"],
         { encoding: "utf8" },
       ),
-    )
-  const descriptor = cli("template", "inspect", "guide")
+    ) as T
+  const descriptor = cli<{ snapshot: string; template: { targets: string[] } }>(
+    "template",
+    "inspect",
+    "guide",
+  )
   const expected = ["markdown", "manifest", "semantic", "search", "delivery/outline"]
   assert.deepEqual(descriptor.template.targets, expected)
-  const candidate = cli(
+  const candidate = cli<{
+    status: string
+    planId: string
+    validation: { requiredTargets: string[] }
+    diff: { artifacts: number }
+  }>(
     "plan",
     JSON.stringify({
       schemaVersion: 1,
@@ -955,9 +1035,10 @@ test("template inspection and candidate validation report the project's actual d
     before?: { sha256: string; bytes: number }
     after?: { sha256: string; bytes: number }
   }[] = []
+  type ArtifactPage = { total: number; rows: typeof rows; nextOffset: number | null }
   let nextOffset: number | null = 0
   do {
-    const page = cli(
+    const page: ArtifactPage = cli<ArtifactPage>(
       "plan-artifacts",
       candidate.planId,
       String(nextOffset),
@@ -1043,20 +1124,22 @@ test("a plan predicts the exact applied publication when config and Web import t
     export default {renderers:{callout: p => <aside data-section-order={binding.order.join("-")}>{p.renderDefault()}</aside>}}
   `,
   )
-  const cli = (...args: string[]) =>
+  const cli = <T>(...args: string[]) =>
     JSON.parse(
       execFileSync(
         process.execPath,
         [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--json"],
         { encoding: "utf8" },
       ),
-    )
+    ) as T
   const output = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
   const capturePublication = async (order: string) => {
     cli("build")
-    const manifest = JSON.parse(await output("manifest.json"))
+    const manifest = JSON.parse(await output("manifest.json")) as {
+      documents: { route: string; title: string }[]
+    }
     assert.equal(
-      manifest.documents.find((doc: { route: string }) => doc.route === "/guide/page/").title,
+      manifest.documents.find((doc: { route: string }) => doc.route === "/guide/page/")!.title,
       order,
     )
     assert.ok(
@@ -1067,8 +1150,8 @@ test("a plan predicts the exact applied publication when config and Web import t
     ) as import("@docs-sdk-dev/reader").ArtifactInventory
   }
   const original = await capturePublication("a-b")
-  const snapshot = cli("template", "inspect", "guide").snapshot
-  const candidate = cli(
+  const snapshot = cli<{ snapshot: string }>("template", "inspect", "guide").snapshot
+  const candidate = cli<{ status: string; planId: string }>(
     "plan",
     JSON.stringify({
       schemaVersion: 1,
@@ -1079,9 +1162,15 @@ test("a plan predicts the exact applied publication when config and Web import t
     }),
   )
   assert.equal(candidate.status, "ready", JSON.stringify(candidate))
-  const preview = cli("plan-artifacts", candidate.planId, "0", "100", "--no-project-code")
+  const preview = cli<{ nextOffset: number | null; rows: unknown[] }>(
+    "plan-artifacts",
+    candidate.planId,
+    "0",
+    "100",
+    "--no-project-code",
+  )
   assert.equal(preview.nextOffset, null)
-  assert.equal(cli("template", "inspect", "guide").snapshot, snapshot)
+  assert.equal(cli<{ snapshot: string }>("template", "inspect", "guide").snapshot, snapshot)
   cli("apply", candidate.planId)
   const applied = await capturePublication("b-a")
   const changes = diffArtifacts(original, applied)

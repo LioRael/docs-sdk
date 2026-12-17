@@ -205,7 +205,7 @@ test("one checked-out catalog lists, pins and upgrades templates and Site source
   const location = ["--registry", "upstream/package.json"]
   const command = (...args: string[]) => parseCommand("registry", [...args, ...location])!
   const list = await execute(root, command("list"), ["read"], false)
-  assert.deepEqual((list.result as any).entries, [
+  assert.deepEqual((list.result as { entries: unknown }).entries, [
     { name: "legacy", kind: "template" },
     { name: "recipe", kind: "template" },
     { name: "theme", kind: "source" },
@@ -235,11 +235,18 @@ test("one checked-out catalog lists, pins and upgrades templates and Site source
     ["read"],
     false,
   )
-  assert.equal((upgrade.result as any).status, "upgrade")
+  assert.equal((upgrade.result as { status: string }).status, "upgrade")
   await publish("3")
   const stale = await execute(
     root,
-    command("apply", "recipe", "--mode", "package", "--review", (upgrade.result as any).review),
+    command(
+      "apply",
+      "recipe",
+      "--mode",
+      "package",
+      "--review",
+      (upgrade.result as { review: string }).review,
+    ),
     ["read", "write"],
     false,
   )
@@ -249,7 +256,9 @@ test("one checked-out catalog lists, pins and upgrades templates and Site source
     (await execute(root, command("preview", "theme"), ["read"], false)).diagnostics[0]?.code,
     "DOCS_WRITE_CONFLICT",
   )
-  const invalid = JSON.parse(await readFile(manifest, "utf8"))
+  const invalid = JSON.parse(await readFile(manifest, "utf8")) as {
+    docsSdkRegistry: Record<string, unknown>
+  }
   invalid.docsSdkRegistry.legacy = invalid.docsSdkRegistry.recipe
   await writeFile(manifest, JSON.stringify(invalid))
   assert.equal(

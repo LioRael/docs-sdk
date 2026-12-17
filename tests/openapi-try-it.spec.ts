@@ -32,7 +32,7 @@ function fixtureApi() {
           dryRun: url.searchParams.get("dryRun"),
           authorization: request.headers.authorization ?? null,
           trace: request.headers["x-trace"] ?? null,
-          body: body ? JSON.parse(body) : null,
+          body: body ? (JSON.parse(body) as unknown) : null,
         }),
       )
     })

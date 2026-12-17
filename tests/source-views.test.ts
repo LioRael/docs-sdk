@@ -298,7 +298,7 @@ export default {editions:{defaultLocale:"en",locales:["en","fr"]},urls:{editions
   async function publish() {
     const result = await buildSite(root)
     const site = join(root, result.directory)
-    const manifest: Manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
+    const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8")) as Manifest
     const files = await Promise.all(
       manifest.documents
         .filter((page) => page.identity.scope === "views")

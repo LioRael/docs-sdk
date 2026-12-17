@@ -27,7 +27,7 @@ function connect(url: string, headers: Record<string, string> = {}) {
           const event = buffer.slice(0, end)
           buffer = buffer.slice(end + 2)
           if (!event.startsWith("data: ")) continue
-          const message = JSON.parse(event.slice(6))
+          const message = JSON.parse(event.slice(6)) as unknown
           const done = waiting.shift()
           if (done) done(message)
           else queue.push(message)

@@ -82,7 +82,7 @@ test("Workbench reviews, writes, restores and detects concurrent source edits", 
     expect(saved.ok()).toBe(true)
     const replay = await page.request.post(saved.url(), {
       headers: { origin: new URL(saved.url()).origin },
-      data: saved.request().postDataJSON(),
+      data: saved.request().postDataJSON() as unknown,
     })
     expect(replay.ok()).toBe(true)
     expect((await replay.json()).status).toBe("already-current")
@@ -168,7 +168,10 @@ export default { collections: [{ id: "auto",
     await page.getByRole("button", { name: "Save reviewed changes" }).click()
     await expect(page.getByRole("status")).toContainText("Saved")
     expect(requestsAfterReview).not.toContain("/__docs/workbench/source")
-    const edited = JSON.parse(await readFile(file, "utf8"))
+    const edited = JSON.parse(await readFile(file, "utf8")) as {
+      data: { summary: string }
+      sectionOrder: string[]
+    }
     expect(edited.data.summary).toBe("Edited from the schema form")
     expect(edited.sectionOrder).toEqual(["footer", "lead"])
     const generated = documents.getByRole("button", { name: /Generated news/ })
@@ -187,7 +190,7 @@ export default { collections: [{ id: "auto",
     expect(requestsAfterReview).not.toContain("/__docs/workbench/source")
     const overlay = JSON.parse(
       await readFile(join(root, "content/pages/auto/news.doc.json"), "utf8"),
-    )
+    ) as { kind: string; upstreamRevision: string }
     expect(overlay.kind).toBe("overlay")
     expect(overlay.upstreamRevision).toMatch(/^[0-9a-f]{64}$/)
   } finally {

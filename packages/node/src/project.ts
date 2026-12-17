@@ -337,18 +337,21 @@ export async function normalizeProject(
     return currentScope.use(run, () => verifyModuleInputs(currentScope, moduleRoot, snapshot))
   }
   let definition = await verifyResult<ProjectDefinition>(async (loader) => {
-    const importFile = async (path: string) =>
+    const importFile = async (path: string): Promise<{ default: unknown }> =>
       /(?:^|[/.])(?:value|navigation)\.json$/.test(path)
-        ? { default: JSON.parse(snapshot.files.get(path)!.text) }
+        ? { default: JSON.parse(snapshot.files.get(path)!.text) as unknown }
         : path.endsWith(".template.json") || path.endsWith("/template.json")
           ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
-          : loader.import(
+          : ((await loader.import(
               pathToFileURL(resolve(moduleRoot, path)).href,
               import.meta.url + "?docs-config-entry",
-            )
-    const module = entry ? await importFile(entry) : {}
+            )) as { default: unknown })
+    // loadConfig checks the exported declaration before reading it.
+    const exported = (entry ? (await importFile(entry)).default : {}) as Parameters<
+      typeof loadConfig
+    >[0]
     const definition = await loadConfig(
-      entry ? module.default : {},
+      exported,
       entry,
       extensions,
       importFile,
@@ -360,11 +363,13 @@ export async function normalizeProject(
           options,
         ),
       async () =>
-        JSON.parse(
-          await readFile(
-            new URL("../package.json", import.meta.resolve("@docs-sdk-dev/core")),
-            "utf8",
-          ),
+        (
+          JSON.parse(
+            await readFile(
+              new URL("../package.json", import.meta.resolve("@docs-sdk-dev/core")),
+              "utf8",
+            ),
+          ) as { version: string }
         ).version,
     )
     if (definition.metadataLayers?.length)
@@ -375,7 +380,9 @@ export async function normalizeProject(
       }
       if (validPersistenceId(name)) definition.site = { ...definition.site, persistenceId: name }
     }
-    if (moduleFile && !definition.module) definition.module = (await importFile(moduleFile)).default
+    // The trusted project module file default-exports its `defineModule` declaration.
+    if (moduleFile && !definition.module)
+      definition.module = (await importFile(moduleFile)).default as ProjectDefinition["module"]
     if (definition.ogTemplates?.length || definition.ogRenderers?.length) {
       const resources = [...(definition.ogTemplates ?? []), ...(definition.ogRenderers ?? [])]
       const receipts = new Map<string, readonly Provenance[]>()
@@ -515,10 +522,10 @@ export async function normalizeProject(
               { source: path },
             )
           return (
-            await loader.import(
+            (await loader.import(
               pathToFileURL(resolve(root, path)).href,
               import.meta.url + "?docs-config-entry",
-            )
+            )) as { default: unknown }
           ).default
         },
         snapshotRevisionWith,

@@ -28,14 +28,17 @@ if (action === "worker") {
     const elapsed = performance.now() - start,
       usage = process.cpuUsage(cpu)
     const after = assemblies.sources?.stats()
-    const manifest = JSON.parse(
-      await readFile(join(param, result.directory, "manifest.json"), "utf8"),
+    const manifest = /** @type {import("@docs-sdk-dev/reader").Manifest} */ (
+      JSON.parse(await readFile(join(param, result.directory, "manifest.json"), "utf8"))
     )
     const counts = Object.fromEntries(
-      [...new Set(manifest.documents.map((doc) => doc.identity.scope))].map((scope) => [
-        scope,
-        manifest.documents.filter((doc) => doc.identity.scope === scope).length,
-      ]),
+      [...new Set(manifest.documents.map((doc) => doc.identity.scope))].map(
+        (scope) =>
+          /** @type {const} */ ([
+            scope,
+            manifest.documents.filter((doc) => doc.identity.scope === scope).length,
+          ]),
+      ),
     )
     assert.equal(counts.widgets, 16)
     assert.equal(counts.operations, 24)
@@ -151,7 +154,9 @@ export default { publication: { targets: [publish.markdown(), publish.semantic()
           },
         )
         assert.equal(run.status, 0, run.stderr || run.error?.message)
-        const phases = JSON.parse(run.stdout)
+        const phases = /** @type {{ wallMs: number, inventoryRevision: string }[]} */ (
+          JSON.parse(run.stdout)
+        )
         results.push({ round, arm, phases })
         console.error(
           round,

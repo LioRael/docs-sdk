@@ -8,9 +8,10 @@ import { applyMigration, migrateDocumentation } from "../../packages/cli/dist/mi
 import { buildSite } from "../../packages/cli/dist/operations.js"
 
 const repo = fileURLToPath(new URL("../../", import.meta.url))
-const pins = JSON.parse(
-  await readFile(join(repo, "tests/fixtures/framework-migrations/pins.json"), "utf8"),
+const pins = /** @type {Record<string, { sha: string, repo: string, tag: string }>} */ (
+  JSON.parse(await readFile(join(repo, "tests/fixtures/framework-migrations/pins.json"), "utf8"))
 )
+/** @type {Record<string, { source: string, base: string, extras: string[] }>} */
 const policy = {
   mintlify: { source: "docs", base: "/", extras: [] },
   docusaurus: {
@@ -62,6 +63,7 @@ for (const path of [settings.source, ...settings.extras]) {
 }
 const input = { from, source: settings.source, scope: "reference", sourceBasePath: settings.base }
 const plan = await migrateDocumentation(root, input)
+/** @type {Record<string, number>} */
 const counts = {}
 for (const row of plan.diagnostics) counts[row.code] = (counts[row.code] ?? 0) + 1
 const receipt = {
@@ -91,7 +93,9 @@ try {
   )
   const site = await buildSite(root)
   const out = join(root, site.directory)
-  const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"))
+  const manifest = /** @type {import("@docs-sdk-dev/reader").Manifest} */ (
+    JSON.parse(await readFile(join(out, "manifest.json"), "utf8"))
+  )
   const documents = new Map(manifest.documents.map((doc) => [doc.route, doc]))
   const skipped = new Set(plan.skipped.map((entry) => entry.file))
   const ready = plan.pages.filter((page) => !skipped.has(page.file))
@@ -113,10 +117,12 @@ try {
     inventoryRevision: site.inventoryRevision,
   }
 } catch (error) {
+  const failure =
+    /** @type {{ code?: string, name: string, message: string, location?: unknown }} */ (error)
   receipt.build = {
-    error: error.code ?? error.name,
-    message: error.message,
-    location: error.location,
+    error: failure.code ?? failure.name,
+    message: failure.message,
+    location: failure.location,
   }
   process.exitCode = 1
 }

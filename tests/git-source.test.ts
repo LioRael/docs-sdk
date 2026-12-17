@@ -18,7 +18,7 @@ import { join } from "node:path"
 import { openGitSource, pinGitSource, restoreGitSource } from "@docs-sdk-dev/node/git-source"
 import { composeView, projectContent } from "@docs-sdk-dev/core/content"
 import { buildSemanticIndex } from "@docs-sdk-dev/core"
-import { createSemanticReader } from "@docs-sdk-dev/reader"
+import { createSemanticReader, type Manifest } from "@docs-sdk-dev/reader"
 import { digest } from "../packages/node/src/project.ts"
 import { gitHelpSource } from "../examples/content/src/git-help.ts"
 
@@ -208,8 +208,8 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   await rename(repo, join(root, "offline"))
   const { inventoryRevision } = await buildSite(project)
   const out = join(project, "dist/site")
-  const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"))
-  const intro = manifest.documents.find((item: { title: string }) => item.title === "Welcome")
+  const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8")) as Manifest
+  const intro = manifest.documents.find((item: { title: string }) => item.title === "Welcome")!
   assert.equal(intro.route, "/handbook/locale/en/intro/")
   assert.deepEqual(intro.provenance[0].git, {
     source: "upstream",
@@ -243,9 +243,9 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   await buildSite(project)
   const localPage = await readFile(join(out, intro.route, "index.html"), "utf8")
   assert.match(localPage, /Local reading order/)
-  const locallyOrdered = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"))
+  const locallyOrdered = JSON.parse(await readFile(join(out, "manifest.json"), "utf8")) as Manifest
   assert.deepEqual(
-    locallyOrdered.documents.find((item: { title: string }) => item.title === "Welcome")
+    locallyOrdered.documents.find((item: { title: string }) => item.title === "Welcome")!
       .provenance[0].git,
     intro.provenance[0].git,
   )
@@ -464,7 +464,9 @@ test("fresh CLI builds compose selective Git inputs into reference pages, indepe
   git("init", "-q")
   const api = JSON.parse(
     await readFile("examples/content/content/sources/sessions.openapi.json", "utf8"),
-  )
+  ) as {
+    paths: Record<string, Record<string, { responses: Record<string, unknown> }>>
+  }
   api.paths["/session"].post.responses["400"] = {
     description: "Invalid request",
     content: {
@@ -576,12 +578,12 @@ import { defineConfig } from "@docs-sdk-dev/node/config"
       "--root",
       dir,
     ])
-    const report = JSON.parse(stdout)
+    const report = JSON.parse(stdout) as { buildRevision: string; inventoryRevision: string }
     const site = join(dir, "dist/site")
-    const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
-    const receipt = manifest.sources.find(
+    const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8")) as Manifest
+    const receipt = manifest.sources!.find(
       (item: { adapter: string }) => item.adapter === "sessions",
-    )
+    )!
     assert.deepEqual(receipt.declaration, {
       outputs: ["facts", "relations"],
       entityTypes: ["api", "schema", "field"],
@@ -615,7 +617,7 @@ import { defineConfig } from "@docs-sdk-dev/node/config"
     assert.equal(entity.status, "ok")
     assert.match(JSON.stringify(entity.result), /content\/sources\/archive\/models\.json/)
     assert.ok(JSON.stringify(entity.result).includes(commit))
-    return [manifest.snapshot.revision, report.buildRevision, report.inventoryRevision]
+    return [manifest.snapshot!.revision, report.buildRevision, report.inventoryRevision]
   }
   assert.deepEqual(await build(fresh), await build(project))
   await mkdir(join(fresh, "content/sources/sessions"), { recursive: true })

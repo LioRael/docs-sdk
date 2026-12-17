@@ -37,7 +37,10 @@ test("query an installed registry and a real configuration schema as independent
   assert.deepEqual((theme.data as { dependencies: string[] }).dependencies, ["@docs-sdk-dev/solid"])
   const access = facts.find((item) => item.id === "configuration:changesets/access")!
   const bytes = await readFile(join(root, schema))
-  const original = JSON.parse(bytes.toString())
+  const original = JSON.parse(bytes.toString()) as {
+    properties: Record<string, unknown>
+    required?: string[]
+  }
   assert.deepEqual(access.data, {
     name: "access",
     schema: original.properties.access,
@@ -53,7 +56,7 @@ test("query an installed registry and a real configuration schema as independent
   const malformed = await capture(root)
   await assert.rejects(
     () => loadProject(root, malformed),
-    (error: any) =>
+    (error: { code: string; location: { field: string } }) =>
       error.code === "DOCS_SOURCE_INVALID" && error.location.field === "properties.missing",
   )
   await writeFile(join(root, schema), bytes)
@@ -70,7 +73,7 @@ test("query an installed registry and a real configuration schema as independent
   const bad = await capture(root)
   await assert.rejects(
     () => loadProject(root, bad),
-    (error: any) =>
+    (error: { code: string; location: { field: string } }) =>
       error.code === "DOCS_SOURCE_INVALID" && error.location.field === "docsSdkRegistry.unsafe",
   )
 })

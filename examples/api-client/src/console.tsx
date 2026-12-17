@@ -3,9 +3,21 @@ import { createSignal } from "solid-js"
 import { Button } from "@ui-sdk/solid/button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 
-const spec = await (await fetch("/openapi.json")).json()
-const operation = spec.paths["/session"]?.post
-if (!operation) throw new Error("The published specification has no POST /session operation.")
+/** The parts of the published OpenAPI document that this console reads. */
+interface OpenApiDocument {
+  info: { title: string }
+  paths: Record<string, { post?: OpenApiOperation } | undefined>
+}
+interface OpenApiOperation {
+  summary?: string
+  operationId?: string
+  responses: Record<string, { description?: string } | undefined>
+}
+
+const spec = (await (await fetch("/openapi.json")).json()) as OpenApiDocument
+const session = spec.paths["/session"]
+if (!session?.post) throw new Error("The published specification has no POST /session operation.")
+const operation = session.post
 
 function SessionConsole() {
   const [result, setResult] = createSignal("")

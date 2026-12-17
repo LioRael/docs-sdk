@@ -834,9 +834,13 @@ export function sourceSession(
     const sort = collection.sortBy
     if (sort)
       records.sort((a, b) => {
-        const left = a.data?.[sort],
-          right = b.data?.[sort]
-        if (typeof left !== typeof right || (typeof left !== "string" && typeof left !== "number"))
+        const left: unknown = a.data?.[sort],
+          right: unknown = b.data?.[sort]
+        if (
+          typeof left !== typeof right ||
+          (typeof left !== "string" && typeof left !== "number") ||
+          (typeof right !== "string" && typeof right !== "number")
+        )
           throw new DocsError(
             "DOCS_SOURCE_INVALID",
             "Sort field must contain comparable strings or numbers.",

@@ -82,7 +82,7 @@ test("only the experimental tool page registers a read-only published Markdown t
           }
         ).modelContext
         const tool = (await model.getTools()).find((item) => item.name === "read_documentation")!
-        const [doc] = JSON.parse(await model.executeTool(tool, {}))
+        const [doc] = JSON.parse(await model.executeTool(tool, {})) as { key: string }[]
         return [tool.annotations.readOnlyHint, await model.executeTool(tool, { key: doc.key })]
       })
       expect(result[0]).toBe(true)

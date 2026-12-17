@@ -46,6 +46,23 @@ const startupLimits = {
   headFonts: 0,
   islandAssets: 0,
 }
+/**
+ * @typedef {{
+ *   searchLocale?: string,
+ *   islands?: boolean,
+ *   twoslash?: boolean | "runtime",
+ *   diagrams?: boolean,
+ *   budgets?: Record<string, number>,
+ * }} FixtureOptions
+ * @typedef {{ tagName?: string, attrs?: { name: string, value: string }[], childNodes?: ParsedNode[], value?: string }} ParsedNode
+ * @typedef {{ href: string, bytes?: number, kind: string }} PlannedFile
+ * @typedef {{ version: number, fixtures?: Record<string, Record<string, Record<string, number>>> }} Reference
+ */
+
+/**
+ * @param {string} route
+ * @param {FixtureOptions} [options]
+ */
 const fixture = (route, { budgets, ...options } = {}) => ({
   route,
   islands: false,
@@ -115,12 +132,15 @@ function filePath(root, pathname) {
   return file
 }
 
+/** @param {ParsedNode} document */
 function inspectNodes(document) {
+  /** @type {{ node: ParsedNode, head: boolean, attributes: Record<string, string> }[]} */
   const nodes = []
+  /** @param {ParsedNode} node */
   function visit(node, inHead = false) {
     const head = inHead || node.tagName === "head"
     const attributes = Object.fromEntries(
-      (node.attrs ?? []).map(({ name, value }) => [name, value]),
+      (node.attrs ?? []).map(({ name, value }) => /** @type {const} */ ([name, value])),
     )
     if (node.tagName) nodes.push({ node, head, attributes })
     for (const child of node.childNodes ?? []) visit(child, head)
@@ -146,8 +166,16 @@ async function inventory(root, paths, page, inspectCss = false) {
   )
 }
 
+/**
+ * @param {{ raw: number, gzip: number }[]} assets
+ * @param {"raw" | "gzip"} key
+ */
 const sum = (assets, key) => assets.reduce((total, asset) => total + asset[key], 0)
 
+/**
+ * @param {string} root
+ * @param {{ route: string, searchLocale?: string }} spec
+ */
 async function measure(root, { route, searchLocale }) {
   const page = new URL(route, origin)
   const html = await readFile(filePath(root, route + "index.html"))
@@ -155,6 +183,7 @@ async function measure(root, { route, searchLocale }) {
   const modulePaths = []
   const speculationPaths = []
   const fontPreloads = []
+  /** @type {{ files?: PlannedFile[] } | null | undefined} */
   let islandResources
   let islandPlanDeclared = false
   let twoslashMarkup = false
@@ -177,7 +206,9 @@ async function measure(root, { route, searchLocale }) {
       eagerDiagram = true
     if ("data-docs-island-resources" in attributes) {
       islandPlanDeclared = true
-      islandResources = JSON.parse(node.childNodes?.[0]?.value ?? "null")
+      islandResources = /** @type {{ files?: PlannedFile[] } | null} */ (
+        JSON.parse(node.childNodes?.[0]?.value ?? "null")
+      )
     }
     if (node.tagName === "link" && attributes.rel === "stylesheet") cssPaths.push(attributes.href)
     if (node.tagName === "link" && attributes.rel === "preload" && attributes.as === "font")
@@ -215,6 +246,7 @@ async function measure(root, { route, searchLocale }) {
       !["module", "style"].includes(kind) ||
       (bytes !== undefined && planSizes.get(new URL(href, origin).pathname) !== bytes),
   )
+  /** @type {Record<string, number>} */
   const size = {
     html: gzipSync(html).length,
     blockingCss: sum(stylesheets, "gzip"),
@@ -246,10 +278,15 @@ async function measure(root, { route, searchLocale }) {
 const selected = [official, playground].filter(({ root }) => root)
 const referenceVersion = 1
 const referencePath = values.reference && resolve(values.reference)
-const reference = referencePath && JSON.parse(await readFile(referencePath, "utf8"))
+const reference =
+  referencePath && /** @type {Reference} */ (JSON.parse(await readFile(referencePath, "utf8")))
 if (reference && reference.version !== referenceVersion)
   throw new Error(`Unsupported resource budget reference version in ${referencePath}.`)
 
+/**
+ * @param {string} name
+ * @param {{ route: string, budgets: Record<string, number> }} spec
+ */
 function referenceMetrics(name, spec) {
   if (!reference) return
   const record = reference.fixtures?.[name]?.[spec.route]

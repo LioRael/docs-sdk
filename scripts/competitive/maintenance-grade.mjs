@@ -2,6 +2,13 @@ import assert from "node:assert/strict"
 import { expected, initial } from "./maintenance-fixture.mjs"
 
 /** Archived target bytes are indexed by digest, so scoring needs neither a checkout of a model's worktree nor a model account. */
+/**
+ * @param {string} scenario
+ * @param {Record<string, string | null>} observed
+ * @param {string[]} changedOutside
+ * @param {boolean} rendered
+ * @param {boolean} exited
+ */
 export function grade(scenario, observed, changedOutside, rendered, exited) {
   const truth = expected(scenario),
     start = initial(scenario)
@@ -36,18 +43,25 @@ export function grade(scenario, observed, changedOutside, rendered, exited) {
 }
 
 /** Count individual handbook facts, matrix cells, profile fields and release-journal decisions. */
+/**
+ * @param {string} scenario
+ * @param {Record<string, string | null>} observed
+ */
 export function gradeFields(scenario, observed) {
   const baseline = initial(scenario),
     truth = expected(scenario)
   const keys = ["vite", "vitest", "browser", "pool", "recipe"]
   const labels = ["Vite", "Vitest", "Browser preservation", "Default worker pool", "Pairing recipe"]
+  /** @param {Record<string, string | null>} files */
   function cells(files) {
+    /** @type {Record<string, unknown>} */
     const items = {}
     for (const [path, text] of Object.entries(files)) {
       if (path === "release-review.json" || path.endsWith("/handoff.json")) {
+        /** @type {Record<string, unknown> | null | undefined} */
         let data
         try {
-          data = JSON.parse(text)
+          data = /** @type {Record<string, unknown> | null} */ (JSON.parse(text))
         } catch {}
         for (const key of path === "release-review.json"
           ? ["changed", "unchanged", "unchecked", "changes"]
@@ -79,6 +93,10 @@ export function gradeFields(scenario, observed) {
   const reference = cells(truth),
     start = cells(baseline),
     actual = cells(observed)
+  /**
+   * @param {unknown} a
+   * @param {unknown} b
+   */
   const same = (a, b) => {
     try {
       assert.deepEqual(a, b)

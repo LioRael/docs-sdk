@@ -95,7 +95,9 @@ for (const framework of ["solid", "react"] as const) {
             headers: { accept: "text/markdown" },
           })
           expect(await setupMarkdown.text()).toContain("Install the toolkit.")
-          const manifest = await (await request.get(url("/manifest.json"))).json()
+          const manifest = (await (await request.get(url("/manifest.json"))).json()) as {
+            documents: unknown[]
+          }
           expect(manifest.documents).toContainEqual(
             expect.objectContaining({
               route: referenceRoute,

@@ -116,13 +116,13 @@ const panelOf = (document: Document): PanelProps | undefined => {
     overview(document).html,
   )
   return match
-    ? JSON.parse(
+    ? (JSON.parse(
         match[1]!
           .replaceAll("&quot;", '"')
           .replaceAll("&lt;", "<")
           .replaceAll("&gt;", ">")
           .replaceAll("&amp;", "&"),
-      )
+      ) as PanelProps)
     : undefined
 }
 

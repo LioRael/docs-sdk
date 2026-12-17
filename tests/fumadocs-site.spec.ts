@@ -18,7 +18,7 @@ test("the host routes authored help and provider-backed reference pages through 
     await writeFile(faq, prose)
     const spec = JSON.parse(
       await readFile("apps/playground/content/api/components.openapi.json", "utf8"),
-    )
+    ) as { paths: Record<string, { get?: { summary?: string } }> }
     const file = join(dir, "registry.json")
     await writeFile(file, JSON.stringify(spec))
     let live = await handbook(faq, file)
@@ -52,7 +52,7 @@ test("the host routes authored help and provider-backed reference pages through 
       await expect(page.getByRole("main")).toContainText("No component has this ID.")
       expect((await page.request.get(page.url() + "?format=markdown")).status()).toBe(406)
       delete spec.paths["/components/{id}"].get
-      spec.paths["/components"].get.summary = "Browse registry"
+      spec.paths["/components"].get!.summary = "Browse registry"
       await writeFile(file, JSON.stringify(spec))
       expect(await readFile(faq, "utf8")).toBe(prose)
       await writeFile(faq, prose.replace("receipt", "invoice"))
@@ -145,8 +145,8 @@ test("an explicitly adapted executable Fumadocs page keeps its portable projecti
       ["--import", "tsx", "--import", "./src/register-mdx.mjs", "./src/generated.mjs"],
       { cwd: host, encoding: "utf8" },
     ),
-  )
-  const terms = rendered.find((item: { url: string }) => item.url === "/support/terms")
+  ) as { url: string; html: string }[]
+  const terms = rendered.find((item: { url: string }) => item.url === "/support/terms")!
   await writeFile(join(project, "public/legacy.html"), terms.html)
   await writeFile(
     join(project, "legacy.mdx"),

@@ -280,9 +280,11 @@ test("the web build cache reuses identical builds and misses on any bundled sour
       assert.doesNotMatch(chunks, /LATER_EXAMPLE|LATER_JSON/)
       assert.match(chunks, /CAPTURED_JSON/)
       assert.match(chunks, /spaced raw value/)
-      const manifest = JSON.parse(await readFile(join(web.output, ".vite/manifest.json"), "utf8"))
+      const manifest = JSON.parse(
+        await readFile(join(web.output, ".vite/manifest.json"), "utf8"),
+      ) as Record<string, { file: string }>
       const asset = manifest["site/cover.png"].file
-      assert.ok(chunks.includes(asset.split("/").pop()))
+      assert.ok(chunks.includes(asset.split("/").pop()!))
       assert.deepEqual(await readFile(join(web.output, asset)), oldCover)
     })
     await rename(exampleEntry + ".moved", exampleEntry)

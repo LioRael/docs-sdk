@@ -819,9 +819,10 @@ test("the official Steps example switches between its live preview and actual so
     const { label, input, right } = await row.evaluate((element) => {
       const label = element.querySelector(".playground-prop-name")!.getBoundingClientRect()
       const input = element.querySelector("input")!.getBoundingClientRect()
+      type Box = { top: number; right: number; bottom: number; left: number }
       return {
-        label: label.toJSON(),
-        input: input.toJSON(),
+        label: label.toJSON() as Box,
+        input: input.toJSON() as Box,
         right: element.getBoundingClientRect().right,
       }
     })

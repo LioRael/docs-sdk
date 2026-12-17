@@ -2,8 +2,13 @@ import { writeFile } from "node:fs/promises"
 import { relative } from "node:path"
 
 export default class TestTimings {
+  /** @type {{ file: string, test: string, durationMs: number, status: string, retry: number }[]} */
   rows = []
 
+  /**
+   * @param {import("@playwright/test/reporter").TestCase} test
+   * @param {import("@playwright/test/reporter").TestResult} result
+   */
   onTestEnd(test, result) {
     this.rows.push({
       file: relative(process.cwd(), test.location.file).replaceAll("\\", "/"),

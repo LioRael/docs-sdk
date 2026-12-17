@@ -14,11 +14,21 @@ if (!destination)
 const revision = "794a87cef5cef0c130a207d64fcd0c79a1fd5516"
 const host = "https://fumadocs-3wpi97e9n-fumadocs.vercel.app"
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex")
-const pins = JSON.parse(
-  await readFile(new URL("./fumadocs-hosted-captures.json", import.meta.url), "utf8"),
+/**
+ * @typedef {{ oldUrl: string, route: string, source: string, locale: string, status: string }} CoverageRoute
+ * @typedef {{
+ *   original: string, originalSha: string, projection: string, captureSha: string,
+ *   scope: string, id: string | undefined
+ * }} HostedReceipt
+ */
+const pins = /** @type {{ files: Record<string, string> }} */ (
+  JSON.parse(await readFile(new URL("./fumadocs-hosted-captures.json", import.meta.url), "utf8"))
 )
-const coverage = JSON.parse(await readFile(join(trial, "coverage.json"), "utf8"))
+const coverage = /** @type {{ revision: string, routes: CoverageRoute[] }} */ (
+  JSON.parse(await readFile(join(trial, "coverage.json"), "utf8"))
+)
 assert.equal(coverage.revision, revision)
+/** @type {Map<string, { title: string, source: string, body: string }>} */
 const captures = new Map()
 for (const [path, sha] of Object.entries(pins.files)) {
   let bytes
@@ -56,9 +66,12 @@ await mkdir(root) // Never overwrite a previous trial.
 for (const item of ["content", "public", "package.json", "docs.inputs.json"])
   await cp(join(trial, "host", item), join(root, item), { recursive: true })
 await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-const groups = new Map(),
-  sources = new Map(),
-  receipts = new Map()
+/** @type {Map<string, unknown[]>} */
+const groups = new Map()
+/** @type {Map<string, string>} */
+const sources = new Map()
+/** @type {Map<string, HostedReceipt>} */
+const receipts = new Map()
 const native = new Set()
 for (const route of coverage.routes) {
   const captured = captures.get(route.oldUrl)
@@ -116,7 +129,9 @@ const oldRoutes = coverage.routes
 await writeFile(join(root, "content/original-redirects.json"), JSON.stringify(oldRoutes))
 const originalConfig = await readFile(join(trial, "host/docs.config.ts"), "utf8")
 await writeFile(join(root, "native.config.ts"), originalConfig)
-const selection = JSON.parse(await readFile(join(root, "docs.inputs.json"), "utf8"))
+const selection = /** @type {{ include: string[] }} */ (
+  JSON.parse(await readFile(join(root, "docs.inputs.json"), "utf8"))
+)
 selection.include.push("native.config.ts")
 await writeFile(join(root, "docs.inputs.json"), JSON.stringify(selection))
 await writeFile(
@@ -131,11 +146,13 @@ export default {...native, redirects, collections: [...(native.collections ?? []
 `,
 )
 const cli = resolve("packages/cli/dist/cli.js")
-const build = JSON.parse(
-  execFileSync(process.execPath, [cli, "build", "--root", root], {
-    encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024,
-  }),
+const build = /** @type {{ directory: string, inventoryRevision: string }} */ (
+  JSON.parse(
+    execFileSync(process.execPath, [cli, "build", "--root", root], {
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024,
+    }),
+  )
 )
 const output = join(root, build.directory)
 const publication = await openPinnedReader(build.inventoryRevision, {
