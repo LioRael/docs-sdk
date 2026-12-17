@@ -2,7 +2,7 @@ import { readFile, readdir } from "node:fs/promises"
 import { createServer } from "node:http"
 import { extname, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
-import { brotliCompressSync, constants, gzipSync } from "node:zlib"
+import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
@@ -108,7 +108,12 @@ async function openRuntime() {
       gzip: type.startsWith("text/") ? gzipSync(body) : undefined,
       br:
         type === "text/javascript" && !dev
-          ? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } })
+          ? await readFile(new URL(path + ".br", new URL("browser/", bundleDirectory))).catch(
+              (error) => {
+                if (error.code !== "ENOENT") throw error
+                return undefined
+              },
+            )
           : undefined,
     })
   }
@@ -433,7 +438,7 @@ if (dev) {
   closeWatch = await watchProjectInputs(process.cwd(), async () => {
     const result = await writeWebPublication(process.cwd(), undefined, undefined, { cache })
     if (revision === result.buildRevision) return
-    await buildReact()
+    await buildReact({ precompress: false })
     current = await openRuntime()
     revision = result.buildRevision
     for (const response of clients) response.write("event: change\ndata: ready\n\n")

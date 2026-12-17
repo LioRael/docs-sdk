@@ -1,5 +1,13 @@
 # @docs-sdk-dev/core
 
+## 0.12.1
+
+### Patch Changes
+
+- aa7e426: Type the unused input side of Standard Schema and portable schema parameters as `unknown` instead of `any`. Every schema accepted before is still accepted, and `InputOf` and `OutputOf` infer the same types.
+- Reuse Markdown projections across page compilers, keep equivalent heading and search evidence instead of parsing sections twice, and serialize each semantic entity's data once.
+- @docs-sdk-dev/reader@0.12.1
+
 ## 0.12.0
 
 ### Minor Changes

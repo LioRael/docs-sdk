@@ -1,5 +1,11 @@
 # create-docs-sdk
 
+## 0.12.1
+
+### Patch Changes
+
+- Precompress generated React documentation JavaScript with Brotli at build time, reducing startup transfer size without moving compression work onto server startup. Gzip and identity remain available.
+
 ## 0.12.0
 
 No changes in this release.
