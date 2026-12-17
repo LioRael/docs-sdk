@@ -48,6 +48,7 @@ import {
   createExtractionSession,
   factPayload,
   createCompiler,
+  createProjectionCache,
   type DiscoveredPage,
   applyFolderDefaults,
   type PageInput,
@@ -668,6 +669,8 @@ export function project(
     parsePlainMarkdown?: NonNullable<Parameters<typeof createCompiler>[3]>["parsePlainMarkdown"]
   },
 ) {
+  // Every page compiler in this project shares route-independent Markdown, such as grouped example fallbacks.
+  fragments ??= createProjectionCache()
   const includeDrafts = options?.includeDrafts === true
   const editorSource = options?.editorSource === true
   const draftFiles = new Set<string>()

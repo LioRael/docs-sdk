@@ -3,7 +3,6 @@ import { prepareProjectAnalysis } from "./project-analysis.js"
 import { relative, resolve, sep } from "node:path"
 import {
   createDocumentationEvents,
-  createProjectionCache,
   createSemanticIndexBuilder,
   createSearchRecordBuilder,
   createSemanticShardEncoder,
@@ -105,11 +104,8 @@ export async function buildSnapshot(
   const analysis = await prepareProjectAnalysis(root, snapshot, {
     sourceHost,
     includeDrafts,
-    // Page compilers share route-independent Markdown, including grouped example fallbacks,
-    // even when the persistent projection cache is disabled.
-    projections: canReuseCompiled
-      ? (projections ?? disk?.cache ?? createProjectionCache())
-      : undefined,
+    // Without a persistent cache, the project's page compilers still share one in memory.
+    projections: canReuseCompiled ? (projections ?? disk?.cache) : undefined,
     editorSource,
     assemblies: pageAssemblies,
     parsePlainMarkdown,
