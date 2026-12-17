@@ -1,5 +1,6 @@
 import { contextKey, semanticOutline, type OutlineContribution } from "@docs-sdk-dev/reader"
 import {
+  artifactEvidence,
   copyPlainParagraph,
   headingPositions,
   headingRanges,
@@ -48,8 +49,9 @@ function publishedHeadings(section: Section, markdown: string, locate: typeof he
   const headingIndexes = section.artifacts.some((artifact) => artifact.headingIndexes)
     ? { count, indexes }
     : undefined
-  const original = section.artifacts.length === 1 ? section.artifacts[0]!.headings : undefined
-  const projection = original && projectedHeadings.get(original)
+  // Parsing the artifact once here also leaves its search text for the search index.
+  const projection =
+    section.artifacts.length === 1 ? artifactEvidence(section.artifacts[0]!) : undefined
   const title = section.title && sectionTitleMarkdown(section.title)
   // An ATX title line and the blank line after it close their blocks, so the artifact below
   // them parses exactly as it did alone. A bare carriage return would split the title line.
