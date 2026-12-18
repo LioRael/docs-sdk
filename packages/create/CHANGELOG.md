@@ -1,5 +1,11 @@
 # create-docs-sdk
 
+## 0.12.2
+
+### Patch Changes
+
+- 6f50da2: Use TypeScript 7.1.2 in new Docs Site and Docs Framework projects without changing the SDK’s classic compiler API dependencies.
+
 ## 0.12.1
 
 ### Patch Changes
