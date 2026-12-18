@@ -15,14 +15,24 @@ test("create-docs-sdk creates a type-checkable starter and refuses to overwrite 
     await assert.rejects(readFile(join(root, "docs.config.ts")), { code: "ENOENT" })
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as {
       name: string
-      devDependencies: { vite: string }
+      devDependencies: { vite: string; typescript: string }
     }
     assert.equal(pkg.name, "my-docs")
     const site = JSON.parse(await readFile("packages/site/package.json", "utf8")) as {
       dependencies: { vite: string }
     }
     assert.equal(pkg.devDependencies.vite, site.dependencies.vite)
+    const nativeCompiler = resolve(checkout, "node_modules/typescript-native")
+    const compiler = JSON.parse(await readFile(join(nativeCompiler, "package.json"), "utf8")) as {
+      version: string
+    }
+    assert.equal(pkg.devDependencies.typescript, compiler.version)
     await symlink(resolve(checkout, "node_modules"), join(root, "node_modules"), "dir")
+    execFileSync(process.execPath, [join(nativeCompiler, "bin/tsc"), "--noEmit"], {
+      cwd: root,
+      stdio: "pipe",
+    })
+    // A TypeScript upgrade in the generator must not break consumers on the classic compiler.
     execFileSync(
       process.execPath,
       [resolve(checkout, "node_modules/typescript/bin/tsc"), "--noEmit"],
