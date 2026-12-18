@@ -1,5 +1,15 @@
 # @docs-sdk-dev/next
 
+## 0.12.2
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.12.2
+  - @docs-sdk-dev/node@0.12.2
+  - @docs-sdk-dev/react@0.12.2
+  - @docs-sdk-dev/reader@0.12.2
+  - @docs-sdk-dev/web@0.12.2
+
 ## 0.12.1
 
 ### Patch Changes
