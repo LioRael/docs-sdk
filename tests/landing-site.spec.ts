@@ -18,8 +18,27 @@ for (const renderer of ["solid", "react"] as const) {
       const home = resolve(root, "content/pages/index.tsx")
       const source = await readFile(home, "utf8")
       expect(source).not.toContain("previews:")
+      for (const layout of ["poster", "index"]) {
+        await writeFile(
+          resolve(root, `content/pages/${layout}-design.tsx`),
+          source
+            .replace('layout: "mark"', `layout: "${layout}"`)
+            .replace('id: "landing"', `id: "${layout}-home"`)
+            .replace('route: "/"', `route: "/${layout}-design/"`)
+            .replaceAll('href: "./guide/', 'href: "/guide/')
+            .replace("  actions:", '  height: 680, visual: "none",\n  actions:'),
+        )
+      }
+      await writeFile(
+        home,
+        source.replace(
+          /return (<div data-docs-islands-landing=.*\/>)/,
+          "return <>$1<section><h2>Community</h2></section></>",
+        ),
+      )
       const withPreviews = source
-        .replace("./guide/introduction/", "../guide/introduction/")
+        .replace('layout: "mark",', "")
+        .replaceAll('href: "./guide/', 'href: "/guide/')
         .replace(
           "  actions:",
           `  previews: {
@@ -54,7 +73,7 @@ for (const renderer of ["solid", "react"] as const) {
       ])
       const published = resolve(root, "dist/site")
       const homeHtml = await readFile(resolve(published, "index.html"), "utf8")
-      expect(homeHtml).toContain('data-landing-previews="none"')
+      expect(homeHtml).toContain('data-layout="mark"')
       expect(homeHtml).not.toContain("data-landing-entering")
       const stillHtml = await readFile(resolve(published, "still/index.html"), "utf8")
       expect(stillHtml).not.toContain("data-landing-entering")
@@ -63,6 +82,32 @@ for (const renderer of ["solid", "react"] as const) {
       preview = await servePreview(root, { port: 0 })
       await page.setViewportSize({ width: 1440, height: 900 })
       await page.emulateMedia({ reducedMotion: "no-preference" })
+      for (const layout of ["mark", "poster", "index"]) {
+        await page.goto(
+          new URL(layout === "mark" ? "/" : "/" + layout + "-design/", preview.url).href,
+        )
+        const region = page.locator(".landing-composition")
+        await expect(region).toHaveAttribute("data-layout", layout)
+        await expect(region.getByRole("heading", { level: 1 })).toBeVisible()
+        await expect(region.getByRole("link")).toHaveCount(3)
+        await expect(region.locator("canvas")).toHaveCount(layout === "mark" ? 1 : 0)
+        if (layout === "mark") {
+          const extra = page.getByRole("heading", { name: "Community" })
+          await expect(extra).not.toBeInViewport()
+          await extra.scrollIntoViewIfNeeded()
+          await expect(extra).toBeInViewport()
+        }
+        if (layout !== "mark") await expect(region).toHaveCSS("min-height", "680px")
+        if (layout === "index") {
+          const row = region.getByRole("link", { name: /Project structure/ })
+          await expect(row).toContainText("Find your pages and assets.")
+          await row.focus()
+          await page.keyboard.press("Enter")
+          await expect(page).toHaveURL(
+            new URL("/guide/introduction/#project-structure", preview.url).href,
+          )
+        }
+      }
       await page.goto(new URL("/still/", preview.url).href)
       await expect(page.locator(".landing-stage-desktop")).toHaveCSS("animation-name", "none")
       await page.addInitScript(() => {
@@ -95,7 +140,7 @@ for (const renderer of ["solid", "react"] as const) {
       await expect(hero.locator(".landing-intro")).toHaveCSS("animation-name", "none")
       await expect(page.locator("html")).not.toHaveAttribute("data-landing-played")
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
-      await hero.getByRole("link", { name: "Read the docs" }).click()
+      await hero.getByRole("link", { name: "Introduction" }).click()
       await expect(page).toHaveURL(new URL("/guide/introduction/", preview.url).href)
     } finally {
       await preview?.close()

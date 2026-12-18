@@ -1,3 +1,5 @@
+import { silkScript } from "./landing-silk.js"
+
 /** An image shown in the Islands landing-page preview, with an optional dark version. */
 export interface LandingPreview {
   src: string
@@ -9,14 +11,26 @@ export interface LandingPreview {
 export interface LandingAction {
   label: string
   href: string
-  icon?: "arrow" | "github"
+  icon?: "arrow" | "github" | "book" | "cube" | "pen" | LandingPreview
+  description?: string
+  indicator?: "forward" | "external" | "none"
 }
 
 /** Content for the Islands landing hero, independent of the Site renderer. */
 export interface LandingHero {
   title: string
+  layout?: "mark" | "poster" | "index"
+  headline?: readonly string[]
+  visual?: "silk" | "none" | LandingPreview
+  height?: number | `${number}svh` | `${number}rem` | "auto"
+  silk?: {
+    speed?: number
+    interactive?: boolean
+    playLabel?: string
+    pauseLabel?: string
+  }
   description?: string | readonly string[]
-  logo?: { src: string; alt?: string }
+  logo?: { src: string; alt?: string } | "book" | false
   actions?: readonly LandingAction[]
   previews?: { desktop?: LandingPreview; mobile?: LandingPreview }
   /** Animate the hero panels above 760px on direct entry and reload. Defaults to false. */
@@ -88,11 +102,13 @@ function previewImage(preview: LandingPreview, kind: "desktop" | "mobile") {
  */
 export function renderLandingHero(options: LandingHero): string {
   const { title, description, logo, actions, previews, entrance } = options
+  if (options.layout !== undefined) return renderLayout(options, options.layout)
   const desktop = previews?.desktop
   const mobile = previews?.mobile
   const descriptionLines = typeof description === "string" ? [description] : description
   const intro = [
     logo &&
+      typeof logo === "object" &&
       `<img class="landing-mark" src="${html(url(logo.src))}" width="58" height="58" alt="${html(logo.alt ?? "")}">`,
     `<h1>${html(title)}</h1>`,
     descriptionLines?.length &&
@@ -115,4 +131,86 @@ export function renderLandingHero(options: LandingHero): string {
       `<div class="landing-stage landing-stage-mobile landing-island"><div class="landing-phone">${previewImage(mobile, "mobile")}</div></div>`,
   ].filter(Boolean)
   return `<section class="landing-hero" aria-label="${html(title)}" data-landing-previews="${desktop && mobile ? "both" : desktop ? "desktop" : mobile ? "mobile" : "none"}">${entrance === true ? prepareEntrance : ""}${panels.join("")}</section>`
+}
+
+const symbols = {
+  book: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
+  cube: "m12 2 9.5 5.2v9.6L12 22l-9.5-5.2V7.2L12 2ZM2.5 7.2 12 12.5l9.5-5.3M12 12.5V22m-4.8-12.2 9.5-5.2",
+  pen: "m4 16 13-13 4 4-13 13-5 1Z M14 6l4 4",
+}
+
+function symbol(icon: LandingAction["icon"]) {
+  if (!icon || icon === "arrow") return ""
+  if (icon === "github") return github
+  if (typeof icon === "object") return image(icon)
+  return forward.replace("M4 12h15m-6-6 6 6-6 6", symbols[icon])
+}
+
+function image(asset: { src: string; alt?: string; darkSrc?: string }) {
+  const dark = asset.darkSrc
+    ? `<source media="(prefers-color-scheme: dark)" srcset="${html(url(asset.darkSrc))}">`
+    : ""
+  return `<picture>${dark}<img src="${html(url(asset.src))}" alt="${html(asset.alt ?? "")}"></picture>`
+}
+
+function actionLink(action: LandingAction, index: number, row: boolean) {
+  const { href, label, description, icon, indicator } = action
+  const direction =
+    indicator ?? (icon === "github" ? "external" : row || icon === "arrow" ? "forward" : "none")
+  const suffix = direction === "external" ? arrow : direction === "forward" ? forward : ""
+  const leading = symbol(icon)
+  const style = row ? "row" : index === 0 ? "primary" : index === 1 ? "secondary" : "quiet"
+  return `<a class="landing-link landing-link-${style}" data-direction="${html(direction)}" href="${html(url(href, true))}">${leading ? `<span class="landing-symbol" aria-hidden="true">${leading}</span>` : ""}<span>${html(label)}${row && description ? `<small>${html(description)}</small>` : ""}</span>${suffix}</a>`
+}
+
+function visualPanel({ visual = "silk", silk = {} }: LandingHero) {
+  if (visual === "none") return ""
+  if (typeof visual === "object")
+    return `<div class="landing-art landing-island">${image(visual)}</div>`
+  const {
+    speed = 1,
+    interactive = true,
+    playLabel = "Play animation",
+    pauseLabel = "Pause animation",
+  } = silk
+  if (!Number.isFinite(speed) || speed < 0)
+    throw new RangeError("Expected a non-negative Silk speed.")
+  return `<div class="landing-art landing-island landing-silk" data-speed="${Number(speed)}" data-interactive="${!!interactive}"><canvas aria-hidden="true"></canvas><button type="button" hidden data-play="${html(playLabel)}" data-pause="${html(pauseLabel)}"></button><script>${silkScript}</script></div>`
+}
+
+function renderLayout(options: LandingHero, layout: NonNullable<LandingHero["layout"]>) {
+  if (!["mark", "poster", "index"].includes(layout)) throw new TypeError("Unknown landing layout.")
+  const { title, description, logo = "book", actions = [], headline = [], height } = options
+  const size = typeof height === "number" ? height + "px" : height
+  if (size !== undefined && !/^(?:auto|\d+(?:\.\d+)?(?:px|rem|svh))$/.test(size))
+    throw new TypeError("Invalid landing height.")
+  const mark = logo
+    ? `<div class="landing-emblem"><span>${logo === "book" ? symbol("book") : image(logo)}</span></div>`
+    : ""
+  const copy = description
+    ? `<p class="landing-summary">${(typeof description === "string" ? [description] : description).map(html).join("<br>")}</p>`
+    : ""
+  const links = actions.map((action, i) => actionLink(action, i, layout === "index"))
+  const buttons = links.length
+    ? `<div class="landing-buttons">${links.slice(0, 2).join("")}</div>`
+    : ""
+  const more = links.length > 2 ? `<div class="landing-more">${links.slice(2).join("")}</div>` : ""
+  const name = html(title)
+  const heading = `<h1>${name}</h1>`
+  let intro: string
+  if (layout === "index") {
+    const directory = links.length
+      ? `<nav class="landing-directory landing-island" aria-label="${name}">${links.join("")}</nav>`
+      : ""
+    intro = `<div class="landing-cover landing-island">${mark}<div>${heading}${copy}</div></div>${directory}`
+  } else if (layout === "poster") {
+    const lines = headline
+      .map((line, i) => (i === headline.length - 1 ? `<em>${html(line)}</em>` : html(line)))
+      .join("<br>")
+    intro = `<div class="landing-poster landing-island"><div class="landing-mast"><div>${mark}${lines ? name : ""}</div>${more}</div>${lines ? `<h1>${lines}</h1>` : heading}<div>${copy}${buttons}</div></div>`
+  } else {
+    intro = `<div class="landing-center landing-island">${mark}${heading}${copy}${buttons}${more}</div>`
+  }
+  const art = visualPanel(options)
+  return `<section class="landing-hero landing-composition" data-layout="${layout}"${size ? ` style="--docs-landing-height:${html(size)}"` : ""} aria-label="${name}"><div class="landing-content">${intro}</div>${art}</section>`
 }

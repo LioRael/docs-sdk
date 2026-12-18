@@ -37,10 +37,13 @@ const hosts = fileURLToPath(new URL("../hosts/", import.meta.url))
 export type StarterFramework = "solid" | "react" | "next"
 export type SiteRenderer = "solid" | "react"
 
+export type StarterLanding = "mark" | "poster" | "index"
+
 export function starterArgs(args: readonly string[]): {
   target: string | undefined
   framework: StarterFramework | undefined
   renderer?: SiteRenderer
+  landing?: StarterLanding
   components?: boolean
 } {
   const { positionals, values, tokens } = parseArgs({
@@ -48,6 +51,7 @@ export function starterArgs(args: readonly string[]): {
     options: {
       framework: { type: "string" },
       renderer: { type: "string" },
+      landing: { type: "string" },
       components: { type: "boolean" },
     },
     allowPositionals: true,
@@ -60,7 +64,7 @@ export function starterArgs(args: readonly string[]): {
     seen.add(token.name)
   }
   if (positionals.length > 1) throw new Error("Expected one new or empty directory.")
-  const { framework, renderer } = values
+  const { framework, renderer, landing } = values
   if (
     framework !== undefined &&
     framework !== "solid" &&
@@ -71,7 +75,10 @@ export function starterArgs(args: readonly string[]): {
   if (renderer !== undefined && renderer !== "solid" && renderer !== "react")
     throw new Error("Expected --renderer solid or react.")
   if (framework && renderer) throw new Error("Choose --framework or --renderer.")
+  if (landing !== undefined && landing !== "mark" && landing !== "poster" && landing !== "index")
+    throw new Error("Expected --landing mark, poster or index.")
   return {
+    ...(landing && { landing }),
     target: positionals[0],
     framework,
     ...(renderer && { renderer }),
@@ -84,12 +91,19 @@ interface StarterOptions {
   version?: string
   framework?: StarterFramework
   renderer?: SiteRenderer
+  landing?: StarterLanding
   components?: boolean
 }
 
 /** Create a project in `target`; returns the files written, relative to it. */
 export async function createProject(target: string, options: StarterOptions = {}) {
   if (options.framework && options.renderer) throw new Error("Choose --framework or --renderer.")
+  if (options.landing !== undefined) {
+    if (!["mark", "poster", "index"].includes(options.landing))
+      throw new Error("Expected --landing mark, poster or index.")
+    if (options.framework && options.framework !== "solid")
+      throw new Error("--landing requires a Site project.")
+  }
   const directory = resolve(target)
   await mkdir(directory, { recursive: true })
   const existing = (await readdir(directory)).filter((name) => name !== ".git")
@@ -280,6 +294,7 @@ async function prepareStarter(directory: string, name: string, options: StarterO
           .replaceAll("{{name}}", name)
           .replaceAll("{{version}}", version)
           .replaceAll("{{vite}}", viteVersion)
+          .replaceAll("{{landing}}", options.landing ?? "mark")
         if (content !== text) await writeFile(path, content)
       }
     }

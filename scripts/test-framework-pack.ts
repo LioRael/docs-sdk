@@ -1262,7 +1262,7 @@ Record field notes.
     let reactScriptBytes = 0
     if (framework === "solid") {
       const home = await readFile(join(project, "dist/site/index.html"), "utf8")
-      assert.match(home, /data-landing-previews="none"/)
+      assert.match(home, /data-layout="mark"/)
       assert.match(home, /<h1>Documentation<\/h1>/)
       verifyLocalized(
         await readFile(join(project, "dist/site", localizedPath, "index.html"), "utf8"),

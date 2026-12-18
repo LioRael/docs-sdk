@@ -17,7 +17,33 @@ Add a `.ts` semantic document or a Solid `.tsx` view under `content`. This start
 
 ## Theme customization
 
-Edit `content/pages/index.tsx` to customize the Islands homepage. See [the homepage guide](https://docs-sdk.dev/site/authoring/#customize-the-islands-homepage) for optional desktop and mobile previews.
+Edit `content/pages/index.tsx` to customize the Islands homepage. Switch `landing.layout` between `mark`, `poster` and `index` without recreating the project. See [the homepage guide](https://docs-sdk.dev/site/authoring/#customize-the-islands-homepage) for artwork, links, sizing and theme options.
+
+To add content below the hero, wrap the existing landing element and your own sections in a JSX fragment. Keep the sections outside the element that renders the hero HTML. Include their text and links in `projection.markdown` for agent readers.
+
+For a directory with shorter rows and a slower background, keep the existing title, description and actions and set these fields in `landing`:
+
+```ts
+const appearance = {
+  layout: "index",
+  height: "80svh",
+  silk: { speed: 0.6, interactive: false },
+} as const
+```
+
+Spread `...appearance` into `landing` in place of its `layout` field. The height is a minimum. Longer text can expand the panel. Use `logo: false` to hide the mark or set `logo` to an image with `src` and `alt`. For an action, use a built-in icon (`book`, `cube`, `pen`, `github`, `arrow`) or your own image. Set `indicator` to `forward`, `external` or `none`.
+
+Silk respects reduced motion. Translate its controls with `silk.playLabel` and `silk.pauseLabel`. Replace it with `visual: { src: "/cover.webp", alt: "Project cover" }` or remove it with `visual: "none"`.
+
+To adjust just the directory, add this to `site/style.css`:
+
+```css
+[data-docs-islands-landing] [data-layout="index"] {
+  --docs-landing-share: 44%;
+  --docs-landing-row-height: 4rem;
+  --docs-landing-accent: light-dark(#254e40, #afe2d0);
+}
+```
 
 Create `docs.config.ts` to set the site title or theme. Put additional CSS in `site/style.css`.
 
