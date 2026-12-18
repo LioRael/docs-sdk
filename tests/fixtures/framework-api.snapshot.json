@@ -102,7 +102,7 @@
   "@docs-sdk-dev/site/build-profile": "SHA-256 a74d590c f7de5e43 fdaff5dd 8626a14f 2fa0567a 7b431f24 30916d74 f922f1cc",
   "@docs-sdk-dev/site/config": "SHA-256 27964de3 dcb1fe8d 8db36341 c6279a0a d2a836dd 10527db4 4f5b3f34 da4ae413",
   "@docs-sdk-dev/site/dev": "SHA-256 62245d35 f0bff01a 3d09ef6b 80e406d9 a9c37e31 ced373e1 0a11b2b0 c144a7e9",
-  "@docs-sdk-dev/site/landing": "SHA-256 1fb5e75b cf957883 d166c3a5 6bdfb97c 8b746d14 7d13dccd 02b294d1 6af09ac1",
+  "@docs-sdk-dev/site/landing": "SHA-256 f7d41ec7 dab572a0 40b506ed da021638 a5212e84 f49b62bb 63d34d02 235c2b1e",
   "@docs-sdk-dev/site/landing.css": "SHA-256 4f53cda1 8c2baa0c 0354bb5f 9a3ecbe5 ed12ab4d 8e11ba87 3c2f1116 1202b945",
   "@docs-sdk-dev/site/plugins/ask-ai": "SHA-256 e9cf23fb 349a5897 d56a29f0 3752dce4 68582a04 6c18c42a 04167527 d9b898a0",
   "@docs-sdk-dev/site/plugins/image-zoom": "SHA-256 2394339b 8c471252 2f381a0b 2ef7ba25 38c5d91f c18c2567 1784ddd8 a11d77a4",
@@ -222,5 +222,5 @@
   "@docs-sdk-dev/web/ui-sdk-layout.css": null,
   "@docs-sdk-dev/web/verified-examples": "SHA-256 86ca5272 b9b7d32f 3df793f7 834ab3a3 9a463dbc d806c8a9 ad5cb977 f09d1360",
   "@docs-sdk-dev/web/verified-examples.css": null,
-  "create-docs-sdk": "SHA-256 e93a402a 09f733dd 341cdb12 46dd856d b50bdf6e 7ae2594d 99ca1a06 5800c50a"
+  "create-docs-sdk": "SHA-256 259c99eb ebf981f1 a28ec0b2 13aac3e4 94ff2b9a 88f3adcd 92191eee e5f1d333"
 }

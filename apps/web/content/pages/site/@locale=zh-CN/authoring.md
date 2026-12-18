@@ -181,11 +181,17 @@ export default function RetryPlayground() {
 
 ### 定制 Islands 首页 [#customize-the-islands-homepage]
 
-新建独立 Site 时会包含 `content/pages/index.tsx`，可以直接改标题、简介和链接。要启用三栏布局，为 `previews.desktop` 和 `previews.mobile` 配置图片的 `src`、`alt` 和可选的 `darkSrc`，地址使用公开资源路径。不配置某个预览就不会留下空栏；平板优先展示桌面图，手机优先展示移动图。只配一张时，各种屏幕尺寸都会展示它。
+独立 Site 可交互选择首页，或传入 `--landing index`。非交互模式默认为 `mark`。随时可在 `content/pages/index.tsx` 修改 `landing.layout`。
 
-从 `@docs-sdk-dev/site/landing` 导入 `renderLandingHero`，并在首页导入 `@docs-sdk-dev/site/landing.css`。外层元素加上 `data-docs-islands-landing`，再用 Solid 的 `innerHTML` 或 React 的 `dangerouslySetInnerHTML` 渲染。辅助函数会转义输入，且无需客户端激活。首屏下面可以继续添加站点自己的区块；修改简介时也同步元数据和 Markdown 投影，让搜索和 Agent 读到同样的内容。已有站点可以自行改造首页，主题不会自动覆盖它。 在站点样式中覆写 `--docs-landing-action`、`--docs-landing-action-hover` 和 `--docs-landing-preview` 即可更改首页配色。
+- `mark` 居中展示标志和两个主要链接。
+- `poster` 突出 `headline` 的最后一行。
+- `index` 逐行列出链接，可配 `icon`、`description` 和 `indicator`。
 
-在 `renderLandingHero` 的选项中设为 `entrance: true`，视口宽度大于 760px 时，直接打开或刷新首页会让可见的面板依次入场。设为 `entrance: false` 或省略该选项即可直接显示静态首屏。窄屏、通过浏览器历史返回或启用「减少动态效果」时，面板也会直接显示。
+用 `height` 设置最小高度，支持像素数值、`rem`、`svh` 或 `auto`。用 `logo: false` 隐藏标志。可调节 `silk.speed` 和 `silk.interactive`，或把 `visual` 设为 `"none"` 或 `{ src, alt }`。在 `site/style.css` 中为 `[data-docs-islands-landing]` 设置 `--docs-landing-share`、`--docs-landing-row-height` 和 `--docs-landing-accent`。
+
+自建路由从 `@docs-sdk-dev/site/landing` 导入 `renderLandingHero`，加载 `@docs-sdk-dev/site/landing.css`，在 `[data-docs-islands-landing]` 内渲染返回的 HTML。同步更新元数据和 Markdown 投影。
+
+省略 `layout` 可保留截图布局。将 `previews.desktop` 或 `previews.mobile` 设为 `{ src, alt, darkSrc? }`。两者都有时平板优先桌面图，手机优先移动图。`entrance: true` 在宽度超过 760px 且未启用减少动态效果时，为直接访问和刷新添加入场动画。
 
 ## 在视图中渲染语义内容
 

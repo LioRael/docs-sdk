@@ -71,7 +71,6 @@ async function mountSettings(document: Document, signal: AbortSignal) {
   )
   const appearance = document.querySelector<HTMLElement>("[data-docs-appearance-select]")
   if (!plugin || !appearance) return
-  // The landing page already renders the launcher and needs no client renderer to bind it.
   if (!appearance.querySelector("[data-official-reader-settings]")) {
     const [render, ReaderSettingsLauncher] = await Promise.all([
       import("@solidjs/web").then((module) => module.render),

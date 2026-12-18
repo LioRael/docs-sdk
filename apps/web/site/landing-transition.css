@@ -4,16 +4,12 @@
   }
 
   html:active-view-transition {
-    .landing-intro {
+    .landing-center {
       view-transition-name: docs-entry-navigation;
     }
 
-    .landing-stage-desktop {
+    .landing-art {
       view-transition-name: docs-entry-article;
-    }
-
-    .landing-stage-mobile {
-      view-transition-name: docs-entry-outline;
     }
 
     &:has(link[rel="canonical"][href$="/get-started/quick-start/"]) {
@@ -36,10 +32,6 @@
     }
 
     @media (width <= 760px) {
-      .landing-stage-mobile {
-        view-transition-name: docs-entry-article;
-      }
-
       &:has(link[rel="canonical"][href$="/get-started/quick-start/"]) > body > .bar {
         view-transition-name: docs-entry-navigation;
       }

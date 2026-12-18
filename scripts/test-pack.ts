@@ -1520,10 +1520,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"),
     /<h1>Writing pages<\/h1>/,
   )
-  assert.match(
-    await readFile(join(created, "dist/site/index.html"), "utf8"),
-    /data-landing-previews="none"/,
-  )
+  assert.match(await readFile(join(created, "dist/site/index.html"), "utf8"), /data-layout="mark"/)
   // A static origin receives only the publication, in a sibling with no project, install or SDK server.
   const deployment = join(scratch, "static-deployment")
   await cp(await realpath(join(created, "dist/site")), deployment, { recursive: true })

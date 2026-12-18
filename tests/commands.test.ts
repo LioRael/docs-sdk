@@ -347,6 +347,11 @@ test("aliases accept inline option values and keep strict duplicate checks", () 
 })
 
 test("starter and migration options honor the literal argument separator", () => {
+  for (const landing of ["mark", "poster", "index"]) {
+    assert.equal(starterArgs(["handbook", "--landing", landing]).landing, landing)
+  }
+  assert.throws(() => starterArgs(["--landing=unknown"]), /--landing/)
+  assert.throws(() => starterArgs(["--landing=index", "--landing=mark"]), /Unexpected option/)
   assert.deepEqual(starterArgs(["--framework=react", "--", "--workspace"]), {
     target: "--workspace",
     framework: "react",

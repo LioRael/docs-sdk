@@ -177,11 +177,17 @@ Export `layout = "full"` for the theme's full-width page or `layout = false` for
 
 ### Customize the Islands homepage
 
-New standalone Sites include `content/pages/index.tsx`. Edit its title, description and links. To add the three-panel layout, set `previews.desktop` and `previews.mobile` to images with `src`, `alt` and, optionally, `darkSrc`. Use public asset URLs. Either preview can be omitted without leaving an empty panel. On tablets the desktop preview takes priority, and on small screens the mobile preview takes priority. With one preview configured, it remains visible on all screen sizes.
+Choose a standalone Site homepage interactively or pass `--landing index`. Non-interactive runs default to `mark`. Edit `landing.layout` in `content/pages/index.tsx` anytime.
 
-Import `renderLandingHero` from `@docs-sdk-dev/site/landing` and import `@docs-sdk-dev/site/landing.css` on that route. Give the surrounding element `data-docs-islands-landing`. Render the returned HTML with Solid's `innerHTML` or React's `dangerouslySetInnerHTML`; the helper escapes its input and does not require hydration. Add your own sections below the hero. Keep the page's metadata and Markdown projection up to date so search and agent readers see the same introduction. Existing sites opt in by editing their own home route; no theme setting replaces it. Override `--docs-landing-action`, `--docs-landing-action-hover` and `--docs-landing-preview` in your site styles to change the landing palette.
+* `mark` centers the logo and two main links.
+* `poster` emphasizes the last line of `headline`.
+* `index` lists actions with optional `icon`, `description` and `indicator`.
 
-Set `entrance: true` in the `renderLandingHero` options to animate the visible panels above 760px when readers open the homepage directly or reload it. Use `entrance: false` or omit the option for a static entrance. The panels also stay still on smaller screens, on history navigation, and when the reader prefers reduced motion.
+Set `height` to a minimum in pixels (number), `rem`, `svh` or `auto`. Use `logo: false` to hide the logo. Adjust `silk.speed` and `silk.interactive`, or set `visual` to `"none"` or `{ src, alt }`. In `site/style.css`, override `--docs-landing-share`, `--docs-landing-row-height` and `--docs-landing-accent` on `[data-docs-islands-landing]`.
+
+On custom routes, import `renderLandingHero` from `@docs-sdk-dev/site/landing` and load `@docs-sdk-dev/site/landing.css`. Render its HTML inside `[data-docs-islands-landing]`. Keep metadata and Markdown projection in sync.
+
+Omit `layout` for screenshots. Set `previews.desktop` or `previews.mobile` to `{ src, alt, darkSrc? }`. With both, tablets prefer desktop and phones prefer mobile. `entrance: true` animates panels above 760px on direct entry or reload unless reduced motion is enabled.
 
 ## Combine a view with semantic content
 

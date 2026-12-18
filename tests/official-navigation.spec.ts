@@ -14,7 +14,7 @@ const contentTypes: Record<string, string> = {
   ".webp": "image/webp",
 }
 
-test("the official landing is static and the desktop preview extends past the right edge", async ({
+test("the official Mark landing keeps text still while Silk fills the second island", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 900 })
@@ -30,23 +30,21 @@ test("the official landing is static and the desktop preview extends past the ri
     { width: 2560, height: 1440 },
   ]) {
     await page.setViewportSize({ width, height })
-    const stage = await hero.locator(".landing-stage-desktop").boundingBox()
-    const frame = await hero.locator(".landing-desktop-frame").boundingBox()
-    expect(stage).not.toBeNull()
-    expect(frame).not.toBeNull()
-    if (!stage || !frame) throw new Error("The desktop preview is missing")
-    expect(stage.height).toBeCloseTo(height - 12, 0)
-    expect(frame.height).toBeLessThanOrEqual(Math.min(height * 0.72, 960) + 1)
-    const crop = frame.x + frame.width - (stage.x + stage.width)
-    expect(frame.x).toBeGreaterThan(stage.x)
-    expect(crop / stage.width).toBeGreaterThan(0.025)
-    expect(crop / stage.width).toBeLessThan(0.035)
-    expect(frame.y + frame.height / 2).toBeCloseTo(stage.y + stage.height / 2, 0)
-    expect(frame.width / frame.height).toBeCloseTo(1904 / 1372, 2)
+    await expect(hero).toHaveAttribute("data-layout", "mark")
+    const art = await hero.locator(".landing-art").boundingBox()
+    const intro = await hero.locator(".landing-center").boundingBox()
+    if (!art || !intro) throw new Error("Missing Mark islands")
+    expect(art.height).toBeCloseTo(height - 12, 0)
+    expect(art.height).toEqual(intro.height)
+    expect(art.x - intro.x - intro.width).toBeCloseTo(6, 0)
+    expect(art.x + art.width).toBeCloseTo(width - 6, 0)
   }
-
+  await expect(hero.getByRole("link", { name: "Playground" })).toHaveAttribute(
+    "href",
+    "/playground/",
+  )
   await page.reload()
-  await expect(hero.locator(".landing-intro")).toHaveCSS("animation-name", "none")
+  await expect(hero.locator(".landing-center")).toHaveCSS("animation-name", "none")
 })
 
 test("Quick Start tab labels stay still while the hover background fades in and out", async ({
@@ -121,7 +119,7 @@ async function expectStableHover(page: Page, list: Locator, label: Locator, targ
   expect(await label.screenshot()).toEqual(before)
 }
 
-test("the three desktop Landing Islands persist into Quick Start", async ({ page }) => {
+test("Mark and Silk transition to Quick Start navigation and article", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "no-preference" })
   await page.addInitScript(() => {
@@ -147,7 +145,7 @@ test("the three desktop Landing Islands persist into Quick Start", async ({ page
   const snapshots: unknown = JSON.parse(
     (await root.getAttribute("data-transition-snapshots")) ?? "[]",
   )
-  for (const region of ["navigation", "article", "outline"]) {
+  for (const region of ["navigation", "article"]) {
     for (const frame of ["old", "new"]) {
       expect(snapshots).toContain(`::view-transition-${frame}(docs-entry-${region})`)
     }
@@ -358,35 +356,20 @@ for (const width of [390, 1440]) {
     }
   })
 
-  test(`the landing page opens Quick Start and the published Markdown at ${width}px`, async ({
-    page,
-  }) => {
+  test(`the landing page fits one screen and opens Quick Start at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
     await page.emulateMedia({ reducedMotion: "reduce" })
     await openSite(page, "/")
-    await expect(
-      page.locator(".landing-footer").getByRole("link", { name: "简体中文" }),
-    ).toHaveCount(0)
+    await expect(page.locator(".landing > *")).toHaveCount(1)
+    await expect(page.locator(".landing > .landing-hero")).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(844)
     await expect(
       page.getByRole("heading", { name: "Docs SDK", exact: true, level: 1 }),
     ).toBeVisible()
     const mobile = width < 760
-    const preview = page.getByRole("img", {
-      name: mobile
-        ? "Quick Start in the mobile documentation layout"
-        : "Quick Start in the desktop documentation layout",
-    })
+    const preview = page.locator(".landing-art")
     await expect(preview).toBeVisible()
-    const previewAsset = mobile ? "quick-start-mobile" : "quick-start-desktop"
-    await expect(preview).toHaveCSS("background-image", new RegExp(previewAsset + "\\.webp"))
-    expect(
-      await preview.evaluate(async (element) => {
-        const image = new Image()
-        image.src = getComputedStyle(element).backgroundImage.slice(5, -2)
-        await image.decode()
-        return image.naturalWidth
-      }),
-    ).toBeGreaterThan(0)
+    await expect(preview.locator("canvas")).toHaveCount(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     const islands = page.locator(".landing-hero > :visible")
     expect((await islands.first().boundingBox())?.y).toBe(6)
@@ -396,30 +379,17 @@ for (const width of [390, 1440]) {
         return [x, y, width, height]
       }),
     )
-    await page.getByRole("combobox", { name: "Appearance" }).click()
-    await page.getByRole("option", { name: "Dark", exact: true }).click()
-    await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "dark")
-    await expect(preview).toHaveCSS("background-image", new RegExp(previewAsset + "-dark\\.webp"))
+    expect(landingBoxes.length).toBe(2)
+    expect(landingBoxes[1][mobile ? 1 : 0]).toBeGreaterThan(landingBoxes[0][mobile ? 1 : 0])
+    await expect(preview).toBeVisible()
     await page.getByRole("link", { name: "Read the docs", exact: true }).click()
     await expect(page).toHaveURL(origin + "/get-started/quick-start/")
     await expect(
       page.getByRole("heading", { name: "Quick Start", exact: true, level: 1 }),
     ).toBeVisible()
-    await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "dark")
-    if (!mobile) {
-      const docsBoxes = await page
-        .locator(".layout > :is(.ui-sidebar-rail, main, .ui-outline-rail)")
-        .evaluateAll((nodes) =>
-          nodes.map((node) => {
-            const { x, y, width, height } = node.getBoundingClientRect()
-            return [x, y, width, height]
-          }),
-        )
-      expect(docsBoxes).toEqual(landingBoxes)
-    }
     await page.goBack()
-    await page.getByRole("link", { name: "Open the Quick Start Markdown" }).click()
-    await expect(page).toHaveURL(origin + "/content/get-started/quick-start/index.md")
+    await expect(page.locator(".landing-hero")).toBeVisible()
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
   })
 
   test(`rapid component navigation retains the framework picker at ${width}px`, async ({
@@ -1486,9 +1456,8 @@ test("component references keep the page introduction and omit the duplicate liv
 test("the Simplified Chinese landing page opens its Quick Start", async ({ page }) => {
   await openSite(page, "/zh-CN/")
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
-  await expect(page.locator(".landing-footer").getByRole("link", { name: "English" })).toHaveCount(
-    0,
-  )
+  await expect(page.locator(".landing > *")).toHaveCount(1)
+  await expect(page.locator(".landing > .landing-hero")).toBeVisible()
   await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
     "href",
     "https://docs-sdk.dev/",

@@ -1094,7 +1094,7 @@
         "variant": "document:site/authoring@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "f0f26ae348827b4c75e5f872d6c390c6dbc89499b4e7c6106981b87f34102127"
+        "revision": "8796fe98fe6afa385d5d14aee3110c576781194f77ccbdd33833d2e3da9ee688"
       }
     },
     "document:site/composition@locale=zh-CN": {
@@ -1150,7 +1150,7 @@
         "variant": "document:site/landing@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "28ddf72798eb31d4ed90f0176290de3a2011fcf4bde6dc512f1da154abf20e3c"
+        "revision": "6562737c66799b518014286392e7b8383ac46a6ba9f051b8e098c0e43d32e37c"
       }
     },
     "document:site/metadata@locale=zh-CN": {
