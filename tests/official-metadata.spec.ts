@@ -116,8 +116,18 @@ test("official developer resources are linked and React theme reference topics r
       expect(organization?.contactPoint?.url).toBe("https://docs-sdk.dev/contact/")
       expect(software?.author?.["@id"]).toBe(organization?.["@id"])
       expect(home).toContain(locale ? "开源文档框架" : "documentation framework")
-      for (const path of ["/developers/", "/mcp/", "/reference/cli/"]) {
-        expect(home).toContain('href="' + locale + path + '"')
+      await expect(page.locator(".landing-hero a").first()).toHaveAttribute(
+        "href",
+        locale + "/get-started/quick-start/",
+      )
+
+      await page.goto(url(locale + "/get-started/introduction/"))
+      await expect(page.locator(`main a[href="${locale}/developers/"]`)).toBeVisible()
+      const api = await page.goto(url(locale + "/developers/"))
+      expect(api?.status()).toBe(200)
+      await expect(page).toHaveTitle(/.+Docs SDK/)
+      for (const path of ["/mcp/", "/reference/cli/"]) {
+        await expect(page.locator(`main a[href="${locale}${path}"]`)).toBeVisible()
         const resource = await request.get(url(locale + path))
         expect(resource.status()).toBe(200)
         expect(await resource.text()).toMatch(/<title>[^<]*Docs SDK/)
