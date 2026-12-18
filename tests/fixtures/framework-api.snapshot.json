@@ -187,6 +187,7 @@
   "@docs-sdk-dev/web/feedback": "SHA-256 a759cefc 9b79ac94 9787c877 fba80a36 0fff11d9 6e4d64b8 1863ba1b fd1ecfd5",
   "@docs-sdk-dev/web/fonts.css": null,
   "@docs-sdk-dev/web/fonts/*": null,
+  "@docs-sdk-dev/web/headless": "SHA-256 ada82a2d 0beb98f6 6568714c 79ff2e7e f6565968 33013446 c8d272fa def71ae1",
   "@docs-sdk-dev/web/image-zoom": "SHA-256 8c8aae29 c80a580b 3c9d4118 552299d2 c55bb6c8 60723422 e6c4ba32 c1e7e617",
   "@docs-sdk-dev/web/image-zoom.css": null,
   "@docs-sdk-dev/web/island-adapter": "SHA-256 286cf235 3e960c76 af4e0d56 779350e6 fe4b6129 24474dad db025582 9ad918e7",

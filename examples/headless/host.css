@@ -1,0 +1,63 @@
+:root {
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  background: #fffaf3;
+  color: #2d241e;
+}
+body {
+  margin: 0;
+}
+a {
+  color: #7b3825;
+}
+#product-header {
+  background: #2e3830;
+  color: #fffaf3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px clamp(18px, 5vw, 64px);
+}
+#product-header strong {
+  font-size: 1.25rem;
+}
+#product-header span {
+  font-weight: 400;
+  color: #eed1a6;
+}
+input,
+select {
+  font: inherit;
+}
+#results {
+  margin-inline: clamp(18px, 5vw, 64px);
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr) minmax(7rem, 1fr);
+  gap: clamp(16px, 4vw, 64px);
+  padding: clamp(18px, 5vw, 64px);
+}
+#topics ul,
+#outline ul {
+  padding-inline-start: 1rem;
+}
+[aria-current="page"] {
+  font-weight: 700;
+}
+main h1 {
+  font:
+    700 clamp(2rem, 5vw, 3.25rem)/1.02 Georgia,
+    serif;
+  margin-block-start: 0;
+}
+@media (width < 750px) {
+  #product-header {
+    flex-wrap: wrap;
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}

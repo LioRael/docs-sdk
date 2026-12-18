@@ -100,6 +100,37 @@ Framework 宿主自行装配区域时，可以沿用相同的主题规则。从�
 
 使用 `site.theme.cssMode: "extend"` 可在默认皮肤之后加载 `site/style.css`。选择 `"replace-skin"` 时，该文件提供外观样式，并可使用生成的全局和作用域 CSS 令牌。如果样式表也自行提供所有令牌，使用 `"replace"`。两种替换模式都需要 `site/style.css`。
 
+## 使用宿主自己的布局 [#headless]
+
+应用已经有自己的页头、侧栏和路由时，用 `@docs-sdk-dev/web/headless` 接入文档。不像 `replace-skin` 或 `replace`，这个入口不会挂载页面结构，也不会加载主题样式。
+
+```ts
+import { createHeadlessDocs } from "@docs-sdk-dev/web/headless"
+
+export function createDocsController(options: Parameters<typeof createHeadlessDocs>[0]) {
+  const docs = createHeadlessDocs(options)
+
+  return {
+    async loadInstallPage() {
+      const page = docs.resolvePage({ identity: "guide/install" })
+      if (page.status !== "exact" && page.status !== "fallback") return null
+
+      return {
+        document: await page.read(),
+        sidebar: page.navigation.groups,
+        editions: page.navigation.switchers,
+        outline: page.selectOutline(),
+        results: await docs.search("install", { page }),
+      }
+    },
+    resolveRoute: docs.resolveRoute,
+    dispose: docs.dispose,
+  }
+}
+```
+
+用宿主自己的组件渲染这些值。打开导航或版本链接时，把发布清单中的规范路由传给 `resolveRoute()`。保留宿主布局，由宿主路由处理前进和后退。受保护内容需要传入已经授权的读取器；这个入口不会自行授予访问权限。卸载实例时调用控制器的 `dispose()`。
+
 ## 排列阅读控件 [#order-reading-controls]
 
 参见[阅读控件示例](/zh-CN/framework/theme-customization/#order-reading-controls)，了解如何调整顺序或在两处放置同一个控件。
