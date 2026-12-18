@@ -1,0 +1,20 @@
+tests/official-metadata.spec.ts
+  s_1e0fed80001570::t_169da6a457d6a3 119-124,128-130
+  s_1e0fed80001570::t_9907a3cf99d658 125-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f25f9940d711860a9c7c2bdff7162d8ef216f1b6",
+  "prompts": {},
+  "sessions": {
+    "s_1e0fed80001570": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28b1d-bc48-7000-97f3-9d28259831c1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
