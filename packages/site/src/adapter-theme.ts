@@ -16,7 +16,7 @@ import type { SiteStyleFeature } from "@docs-sdk-dev/node/internal/site-build"
 function forWholeDocument(css: string) {
   return withoutThemeScope(css)
     .replaceAll(/:where\(:scope\)\s+(?=[^{\s])/g, "")
-    .replaceAll(":where(:scope)", ":root")
+    .replaceAll(":where(:scope)", ":scope")
 }
 
 export async function themeStyles(
@@ -252,7 +252,9 @@ ${rules}
       : ""
     return {
       feature,
-      css: compileGeneratedStyle(css) + compileGeneratedStyle(islandsCss, { scopedNesting: true }),
+      css:
+        compileGeneratedStyle(css, { scopedNesting: true }) +
+        compileGeneratedStyle(islandsCss, { scopedNesting: true }),
     }
   })
   const baseDimensions = features.find(({ feature }) => feature === "dimensions")

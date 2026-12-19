@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 export const islandsSource = new URL(import.meta.resolve("@docs-sdk-dev/web/islands.css"))
 
 export const themeScopeEnd =
-  ' to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example]:not([data-docs-inherit-theme]) > :not(.example-playground, .example-body, [data-docs-example-settled]), [data-docs-example-prerender]:not([data-docs-inherit-theme]) > :not(.playground-toolbar, .example-body, .example-playground), .example-body:not([data-docs-inherit-theme], [data-docs-inherit-theme] *) > :not(.playground-controls, [data-docs-example-error], [role="status"]), [data-docs-example-fallback]:not([data-docs-inherit-theme]) > *)'
+  " to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *)"
 
 export function withoutThemeScope(css: string) {
   return css

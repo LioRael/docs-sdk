@@ -2,33 +2,33 @@
 
 /* docs:theme-scope */
 /* prettier-ignore */
-@scope (:where([data-docs-theme-scope]:not(html), html[data-docs-site-root], html:is([data-docs-preset], [data-docs-theme-scope]):not(:has([data-docs-theme-scope]:not(html))))) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example]:not([data-docs-inherit-theme]) > :not(.example-playground, .example-body, [data-docs-example-settled]), [data-docs-example-prerender]:not([data-docs-inherit-theme]) > :not(.playground-toolbar, .example-body, .example-playground), .example-body:not([data-docs-inherit-theme], [data-docs-inherit-theme] *) > :not(.playground-controls, [data-docs-example-error], [role="status"]), [data-docs-example-fallback]:not([data-docs-inherit-theme]) > *) {
-.docs-ui-panel {
+@scope (:where(.docs-ui-panel, [data-docs-theme-scope]:not(html), html[data-docs-site-root], html:is([data-docs-preset], [data-docs-theme-scope]):not(:has([data-docs-theme-scope]:not(html))))) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *) {
+:is(:scope.docs-ui-panel, .docs-ui-panel) {
   container-type: inline-size;
   color: var(--docs-color-text, inherit);
   background: var(--docs-color-canvas, transparent);
 }
 
-.docs-ui-panel [data-docs-layout] {
+:is(:scope.docs-ui-panel, .docs-ui-panel) [data-docs-layout] {
   display: grid;
   gap: var(--docs-layout-column-gap, 1.5rem);
   align-items: start;
 }
 
-.docs-ui-panel [data-docs-layout] > * {
+:is(:scope.docs-ui-panel, .docs-ui-panel) [data-docs-layout] > * {
   min-inline-size: 0;
 }
 
 @container (min-width: 48rem) {
-  .docs-ui-panel [data-docs-layout] {
+  :is(:scope.docs-ui-panel, .docs-ui-panel) [data-docs-layout] {
     --docs-panel-nav: ;
     --docs-panel-outline: ;
     grid-template-columns: var(--docs-panel-nav) minmax(0, 1fr) var(--docs-panel-outline);
   }
-  .docs-ui-panel [data-docs-layout]:has(> nav) {
+  :is(:scope.docs-ui-panel, .docs-ui-panel) [data-docs-layout]:has(> nav) {
     --docs-panel-nav: minmax(8rem, var(--docs-layout-sidebar-width, 14rem));
   }
-  .docs-ui-panel [data-docs-layout]:has(> aside) {
+  :is(:scope.docs-ui-panel, .docs-ui-panel) [data-docs-layout]:has(> aside) {
     --docs-panel-outline: minmax(7rem, var(--docs-layout-outline-width, 12rem));
   }
 }

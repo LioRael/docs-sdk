@@ -44,10 +44,10 @@ test("framework theme styles cannot cross host, live preview, or nested preset b
               <div data-docs-example>
                 <div class="example-playground">
                   <header><button data-slot="button">Preview toolbar button</button></header>
-                  <div class="example-body"><button class="example-button" data-slot="button">Live preview</button></div>
+                  <div class="example-body"><div data-docs-style-isolate><button class="example-button" data-slot="button">Live preview</button></div></div>
                 </div>
               </div>
-              <div data-docs-example-prerender><button class="example-button" data-slot="button">Server preview</button></div>
+              <div data-docs-example-prerender><button data-docs-style-isolate class="example-button" data-slot="button">Server preview</button></div>
               <div data-docs-example-fallback><button class="example-button" data-slot="button">Fallback preview</button></div>
             </div>
             <div data-docs-style-isolate><div class="layout" id="custom-layout">Custom component</div></div>

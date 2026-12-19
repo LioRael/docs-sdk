@@ -1,6 +1,6 @@
 /* docs:theme-scope */
 /* prettier-ignore */
-@scope (:where([data-docs-theme-scope]:not(html), html[data-docs-site-root], html:is([data-docs-preset], [data-docs-theme-scope]):not(:has([data-docs-theme-scope]:not(html))))) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example]:not([data-docs-inherit-theme]) > :not(.example-playground, .example-body, [data-docs-example-settled]), [data-docs-example-prerender]:not([data-docs-inherit-theme]) > :not(.playground-toolbar, .example-body, .example-playground), .example-body:not([data-docs-inherit-theme], [data-docs-inherit-theme] *) > :not(.playground-controls, [data-docs-example-error], [role="status"]), [data-docs-example-fallback]:not([data-docs-inherit-theme]) > *) {
+@scope (:where([data-docs-theme-scope]:not(html), html[data-docs-site-root], html:is([data-docs-preset], [data-docs-theme-scope]):not(:has([data-docs-theme-scope]:not(html))))) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *) {
 /* UI SDK documentation components used within the article. */
 /* docs:callout */
 :where(:where(:scope):not([data-docs-skin="fumadocs"])) {

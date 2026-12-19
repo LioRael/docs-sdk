@@ -43,7 +43,9 @@ export function ExamplePreviewFrame(props: {
           )}
         </div>
       )}
-      <div class="example-body" innerHTML={props.html}></div>
+      <div class="example-body">
+        <div data-docs-style-isolate="" style="display:contents" innerHTML={props.html} />
+      </div>
     </div>
   )
 }

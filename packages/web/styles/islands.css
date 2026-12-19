@@ -17,7 +17,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
 }
 /* docs:end-framework-shell */
 
-@scope (html[data-docs-islands-site][data-docs-preset="default"], [data-docs-theme-scope][data-docs-preset="default"]:not(html), html[data-docs-preset="default"] [data-docs-islands-shell]:not([data-docs-preset])) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example]:not([data-docs-inherit-theme]) > :not(.example-playground, .example-body, [data-docs-example-settled]), [data-docs-example-prerender]:not([data-docs-inherit-theme]) > :not(.playground-toolbar, .example-body, .example-playground), .example-body:not([data-docs-inherit-theme], [data-docs-inherit-theme] *) > :not(.playground-controls, [data-docs-example-error], [role="status"]), [data-docs-example-fallback]:not([data-docs-inherit-theme]) > *) {
+@scope (html[data-docs-islands-site][data-docs-preset="default"], [data-docs-theme-scope][data-docs-preset="default"]:not(html), html[data-docs-preset="default"] [data-docs-islands-shell][data-docs-theme-scope]:not([data-docs-preset])) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *) {
   :scope {
     --islands-control-radius: 10px;
     --islands-component-radius: 8px;
@@ -547,8 +547,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       --docs-grid-rail-width: var(--islands-rail-width);
     }
 
-    :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
-      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
+    :is(body, [data-docs-islands-shell]):is(
+        :scope:not([data-docs-header="top"], [data-docs-header="hidden"]),
+        :scope:not([data-docs-header="top"], [data-docs-header="hidden"]) *
+      ):has(> .layout > .ui-sidebar-rail)
       > .bar {
       position: absolute;
       inset: var(--islands-gap) auto auto var(--islands-gap);
@@ -4046,10 +4048,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   @media (width > /* islands mobile */ 760px) {
-    :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
-      :is(body, [data-docs-islands-shell]):has(
-        > .layout:not([data-layout="home"]) > .ui-sidebar-rail
-      )
+    :is(body, [data-docs-islands-shell]):is(
+        :scope:not([data-docs-header="top"], [data-docs-header="hidden"]),
+        :scope:not([data-docs-header="top"], [data-docs-header="hidden"]) *
+      ):has(> .layout:not([data-layout="home"]) > .ui-sidebar-rail)
       > .bar
       .docs-product-brand:has([data-docs-product-prefix]) {
       > .brand {
@@ -4068,8 +4070,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       }
     }
 
-    :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
-      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
+    :is(body, [data-docs-islands-shell]):is(
+        :scope:not([data-docs-header="top"], [data-docs-header="hidden"]),
+        :scope:not([data-docs-header="top"], [data-docs-header="hidden"]) *
+      ):has(> .layout > .ui-sidebar-rail)
       > .bar {
       > .docs-product-brand {
         grid-area: 1 / 1;
@@ -4157,8 +4161,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   @media (width > /* islands mobile */ 760px) {
-    :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
-      :is(body, [data-docs-islands-shell]) {
+    :is(body, [data-docs-islands-shell]):is(
+      :scope:not([data-docs-header="top"], [data-docs-header="hidden"]),
+      :scope:not([data-docs-header="top"], [data-docs-header="hidden"]) *
+    ) {
       --islands-sidebar-header-size: calc(
         118px + var(--islands-sidebar-sections-row, 0px) +
           var(--islands-sidebar-language-row, 0px) + var(--islands-sidebar-preference-row, 0px) +
@@ -4208,8 +4214,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       }
     }
 
-    :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
-      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
+    :is(body, [data-docs-islands-shell]):is(
+        :scope:not([data-docs-header="top"], [data-docs-header="hidden"]),
+        :scope:not([data-docs-header="top"], [data-docs-header="hidden"]) *
+      ):has(> .layout > .ui-sidebar-rail)
       > .bar {
       block-size: var(--islands-sidebar-header-size);
       grid-template-rows:

@@ -272,7 +272,12 @@ function Playground(
     >
       {(() => {
         const Component = example()
-        if (Component) return Component(props.context ? { docsContext: props.context } : undefined)
+        if (Component)
+          return (
+            <div data-docs-style-isolate="" style="display:contents">
+              {Component(props.context ? { docsContext: props.context } : undefined)}
+            </div>
+          )
         if (!error()) return labels.exampleLoading
         return (
           <Button data-docs-example-error="" onClick={() => location.reload()}>

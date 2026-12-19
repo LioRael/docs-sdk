@@ -153,7 +153,11 @@ export function Playground({
       "div",
       { className: "example-body", "aria-busy": !Component && !failed },
       Component
-        ? createElement(Component, { ...controls.fixed, ...values })
+        ? createElement(
+            "div",
+            { "data-docs-style-isolate": "", style: { display: "contents" } },
+            createElement(Component, { ...controls.fixed, ...values }),
+          )
         : createElement(
             "p",
             { role: "status" },

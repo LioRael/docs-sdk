@@ -614,13 +614,14 @@ export async function buildSiteAssets(
       !options.liveThemeStyles && theme.islands
         ? compileGeneratedStyle(theme.islands, { scopedNesting: true })
         : ""
-    const baseCss = compileGeneratedStyle(theme.base) + combined
+    const baseCss = compileGeneratedStyle(theme.base, { scopedNesting: true }) + combined
     await stylesheet(baseCss, theme.documentComponents ? "theme" : undefined)
     if (theme.sidebarDisclosure) {
       await stylesheet(baseCss + theme.sidebarDisclosure, "sidebar-theme")
     }
     if (theme.documentComponents) {
-      const componentCss = compileGeneratedStyle(theme.documentComponents) + combined
+      const componentCss =
+        compileGeneratedStyle(theme.documentComponents, { scopedNesting: true }) + combined
       await stylesheet(componentCss, "document-components")
       const callout = theme.features.find(({ feature }) => feature === "callout")?.css
       if (callout) await stylesheet(componentCss + callout, "document-components-callout")

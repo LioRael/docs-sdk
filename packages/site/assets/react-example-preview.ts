@@ -103,7 +103,15 @@ export function prepareReactExamples(
                   : null,
               )
             : null,
-          element("div", { className: "example-body", dangerouslySetInnerHTML: { __html: html } }),
+          element(
+            "div",
+            { className: "example-body" },
+            element("div", {
+              "data-docs-style-isolate": "",
+              style: { display: "contents" },
+              dangerouslySetInnerHTML: { __html: html },
+            }),
+          ),
         ),
       ),
     }

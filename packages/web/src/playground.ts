@@ -173,6 +173,7 @@ export function mountPlayground(
     lifetime = new AbortController()
     const { signal } = lifetime
     const target = host.ownerDocument.createElement("div")
+    target.dataset.docsStyleIsolate = ""
     try {
       const activate = await options.load()
       if (signal.aborted) return
