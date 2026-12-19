@@ -1,5 +1,19 @@
 # @docs-sdk-dev/site
 
+## 0.13.1
+
+### Patch Changes
+
+- Keep documentation controls and rendered examples from inheriting unrelated theme styles. Islands page actions and outline states now use the correct theme treatment. Example previews remain isolated by default; set `preview: { theme: "inherit" }` for trusted examples that should use the active documentation theme.
+- Updated dependencies
+  - @docs-sdk-dev/core@0.13.1
+  - @docs-sdk-dev/react@0.13.1
+  - @docs-sdk-dev/solid@0.13.1
+  - @docs-sdk-dev/web@0.13.1
+  - @docs-sdk-dev/node@0.13.1
+  - @docs-sdk-dev/typescript@0.13.1
+  - @docs-sdk-dev/reader@0.13.1
+
 ## 0.13.0
 
 ### Minor Changes
