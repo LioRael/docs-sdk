@@ -1575,6 +1575,12 @@
   border-radius: calc(var(--docs-shape-control-radius, 8px));
   white-space: nowrap;
 }
+/* These links are presented as controls; the base anchor hover is for text links. */
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-docs-presentation-links="buttons"]
+  [data-docs-presentation-link]:is(:hover, :focus-visible) {
+  text-decoration: none;
+}
 :where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-icon],
 :where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-presentation-external] {
   display: inline-flex;

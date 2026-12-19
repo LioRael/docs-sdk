@@ -73,6 +73,16 @@ test("outline actions copy the current Markdown through soft navigation", async 
   await checkClipboard("next")
 })
 
+test("related link buttons do not inherit prose underlines", async ({ page }) => {
+  await open(page, "/guide/start/")
+  const button = page.getByRole("link", { name: "Project website" })
+  await button.hover()
+  await expect(button).toHaveCSS("text-decoration-line", "none")
+  const proseLink = page.getByRole("link", { name: "the next step" })
+  await proseLink.hover()
+  await expect(proseLink).toHaveCSS("text-decoration-line", "underline")
+})
+
 test("without scripts the assistant link stays and Copy page, which needs one, is hidden", async ({
   browser,
 }) => {

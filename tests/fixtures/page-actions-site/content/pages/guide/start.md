@@ -1,5 +1,8 @@
 ---
 description: "Install and start."
+links:
+  - label: Project website
+    href: https://example.com
 ---
 
 # Start
