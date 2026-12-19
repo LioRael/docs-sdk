@@ -47,6 +47,25 @@ test("outline actions copy the current Markdown through soft navigation", async 
   await expect(actions).toBeVisible()
   await expect(region.getByRole("link", { name: "Open as Markdown" })).toBeVisible()
   const copy = actions.locator("button")
+  await expect(copy).toHaveCSS("border-radius", "10px")
+  await expect(copy).toHaveCSS("border-width", "0px")
+  await copy.hover()
+  await expect(copy).toHaveCSS("box-shadow", "none")
+  // The measured rail can paint hover on a shared moving indicator instead of the button.
+  await expect(copy).toHaveAttribute("data-hover-indicator-target", "")
+  await expect(copy).toHaveCSS("outline-style", "none")
+  await page.keyboard.press("Tab")
+  await copy.focus()
+  await expect(copy).toBeFocused()
+  await expect(copy).toHaveCSS("outline-style", "none")
+  expect(await copy.evaluate((button) => getComputedStyle(button, "::after").content)).toBe('""')
+  await page.emulateMedia({ forcedColors: "active" })
+  await expect(copy).toHaveCSS("outline-style", "solid")
+  await page.emulateMedia({ forcedColors: "none" })
+  const assistant = actions.getByRole("link", { name: "Open in Claude" })
+  const row = (await assistant.boundingBox())!
+  const icon = (await assistant.locator("svg").boundingBox())!
+  expect(row.x + row.width - icon.x - icon.width).toBeLessThan(16)
   const checkClipboard = async (guide: string) => {
     await expect(copy).toHaveAccessibleName("Copy Markdown")
     await copy.click()
@@ -63,6 +82,16 @@ test("outline actions copy the current Markdown through soft navigation", async 
   await expect(page).toHaveURL(/\/guide\/next\/$/)
   expect(await page.evaluate(() => Reflect.get(window, "pageActionsLoaded") as unknown)).toBe(true)
   await checkClipboard("next")
+})
+
+test("related link buttons do not inherit prose underlines", async ({ page }) => {
+  await open(page, "/guide/start/")
+  const button = page.getByRole("link", { name: "Project website" })
+  await button.hover()
+  await expect(button).toHaveCSS("text-decoration-line", "none")
+  const proseLink = page.getByRole("link", { name: "the next step" })
+  await proseLink.hover()
+  await expect(proseLink).toHaveCSS("text-decoration-line", "underline")
 })
 
 test("without scripts the assistant link stays and Copy page, which needs one, is hidden", async ({

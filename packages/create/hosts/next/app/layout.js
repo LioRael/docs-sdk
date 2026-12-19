@@ -8,7 +8,13 @@ import theme from "../site/theme.mjs"
 
 export default function Layout({ children }) {
   return (
-    <html lang="en" data-docs-preset="default" data-docs-theme-scope="" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-docs-preset="default"
+      data-docs-theme-scope=""
+      data-docs-site-root=""
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
         <style>{themeTokenStyles(resolveTheme({}, theme.tokens))}</style>

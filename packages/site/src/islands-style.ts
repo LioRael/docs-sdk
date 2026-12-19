@@ -2,6 +2,19 @@ import { readFile } from "node:fs/promises"
 
 export const islandsSource = new URL(import.meta.resolve("@docs-sdk-dev/web/islands.css"))
 
+export const themeScopeEnd =
+  " to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *)"
+
+export function withoutThemeScope(css: string) {
+  return css
+    .replace(/\/\* docs:theme-scope \*\/\s*(?:\/\* prettier-ignore \*\/\s*)?@scope[^{]+\{\n/, "")
+    .replace(/\n\}\n\/\* docs:end-theme-scope \*\/\s*$/, "")
+}
+
+export function siteThemeScope(css: string) {
+  return `@scope (html[data-docs-site-root])${themeScopeEnd} {${css}}`
+}
+
 export function islandsRules(
   source: string,
   mobile: string,
@@ -16,8 +29,8 @@ export function islandsRules(
       )
   return layout
     .replaceAll(
-      'html[data-docs-preset="default"]:is([data-docs-islands-site], :has([data-docs-islands-shell]))',
-      'html[data-docs-islands-site][data-docs-preset="default"]',
+      ":is(body, [data-docs-islands-shell]):where(:scope, *)",
+      frameworkShell ? "[data-docs-islands-shell]:where(:scope, *)" : "body",
     )
     .replaceAll(
       ":is(body, [data-docs-islands-shell])",

@@ -272,7 +272,17 @@ function Playground(
     >
       {(() => {
         const Component = example()
-        if (Component) return Component(props.context ? { docsContext: props.context } : undefined)
+        if (Component)
+          return (
+            <div
+              data-docs-style-isolate={
+                !props.preview?.isolated && props.preview?.theme === "inherit" ? undefined : ""
+              }
+              style="display:contents"
+            >
+              {Component(props.context ? { docsContext: props.context } : undefined)}
+            </div>
+          )
         if (!error()) return labels.exampleLoading
         return (
           <Button data-docs-example-error="" onClick={() => location.reload()}>
@@ -539,6 +549,8 @@ function mountVariants(
     if (next.island) host.dataset.docsExampleIsland = next.island
     if (next.controls) host.dataset.docsControls = JSON.stringify(next.controls)
     if (next.preview) host.dataset.docsExamplePreview = JSON.stringify(next.preview)
+    if (!next.preview?.isolated && next.preview?.theme === "inherit")
+      host.dataset.docsExampleTheme = "inherit"
     if (next.setup) host.dataset.docsExampleSetup = JSON.stringify(next.setup)
     element.append(host)
     if (next.resource) {

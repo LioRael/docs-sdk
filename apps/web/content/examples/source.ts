@@ -5,6 +5,6 @@ import { frameworkExampleVariants, frameworkSetup } from "./_shared/setup.js"
 export default examples({
   root: "content/examples",
   ...frameworkExampleVariants,
-  defaults: { preload: "intent" },
+  defaults: { preload: "intent", preview: { theme: "inherit" } },
   frameworkDefaults: frameworkSetup,
 })

@@ -141,6 +141,7 @@ function Example({ load, variant, files, context, store }: Options) {
         load,
         context,
         controls: variant.controls,
+        theme: isolated ? undefined : variant.preview?.theme,
         store,
         onReady: () => setStatus("ready"),
         onError: () => setStatus("error"),

@@ -114,6 +114,8 @@ export interface ExamplePreview {
   group?: string
   /** Mount in a shadow root. List self-contained styles in files instead of importing them globally. */
   isolated?: boolean
+  /** Allow the host documentation theme to style this example. Defaults to independent styles. */
+  theme?: "inherit"
   /** Add a live JSX usage file for the controlled export from this module specifier. */
   importFrom?: string
   /** Allow this instance to select an available variant independently of the page. */

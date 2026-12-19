@@ -17,6 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       data-docs-preset="default"
       data-docs-theme-scope=""
+      data-docs-site-root=""
       data-docs-theme="light"
       suppressHydrationWarning
     >

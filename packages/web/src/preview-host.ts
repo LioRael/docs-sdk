@@ -24,6 +24,7 @@ export function previewHostAttributes(example: ExampleAsset, snapshotOnly = fals
     "data-docs-example-name": example.id,
     "data-docs-example-export": example.export,
     "data-docs-example-preview": example.preview && JSON.stringify(example.preview),
+    "data-docs-example-theme": !example.preview?.isolated ? example.preview?.theme : undefined,
     "data-docs-example-setup": example.setup && JSON.stringify(example.setup),
     "data-docs-example-files":
       !example.variants && example.files ? JSON.stringify(example.files) : undefined,

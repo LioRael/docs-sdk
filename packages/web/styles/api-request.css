@@ -1,3 +1,6 @@
+/* docs:theme-scope */
+/* prettier-ignore */
+@scope (:where([data-docs-theme-scope]:not(html), html[data-docs-site-root], html:is([data-docs-preset], [data-docs-theme-scope]):not(:has([data-docs-theme-scope]:not(html))))) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *) {
 /* The OpenAPI "Try it" panel. It sits inside .prose after an operation's overview; UI SDK parts are unstyled, so
    these rules follow their data-slot and state attributes. */
 .api-request {
@@ -179,3 +182,5 @@
     }
   }
 }
+}
+/* docs:end-theme-scope */

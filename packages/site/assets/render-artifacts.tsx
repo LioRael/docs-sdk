@@ -129,6 +129,7 @@ export function createArtifactRenderer({
     return (
       <ExamplePreviewFrame
         html={html}
+        theme={example.preview?.theme}
         labels={labels}
         code={hasCode && (!example.preview?.layout || example.preview.layout === "tabs")}
         controls={!!example.controls?.props.length}

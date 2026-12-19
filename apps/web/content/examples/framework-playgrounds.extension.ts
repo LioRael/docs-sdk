@@ -24,6 +24,7 @@ export default defineExtension({
     ),
     members: {
       steps: {
+        preview: { theme: "inherit" },
         export: "StepsExample",
         markdown: "Capture the source inputs first, then publish the documentation artifacts.",
         configure: () => ({
@@ -32,6 +33,7 @@ export default defineExtension({
         }),
       },
       playground: {
+        preview: { theme: "inherit" },
         export: "PlaygroundExample",
         modules: module("framework-playground"),
         markdown: "Edit the link label or switch its destination between Hosts and Components.",
@@ -46,7 +48,7 @@ export default defineExtension({
       },
       "variant-playground": {
         export: "PreviewLabel",
-        preview: { tools: true },
+        preview: { tools: true, theme: "inherit" },
         modules: module("framework-variant-playground"),
         markdown:
           "The preview links to the framework host guide. Change its label or select a framework to load the corresponding component.",

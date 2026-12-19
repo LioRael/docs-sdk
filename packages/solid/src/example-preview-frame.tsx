@@ -6,6 +6,7 @@ export function ExamplePreviewFrame(props: {
   html: string
   labels: Pick<Labels, "examplePreview" | "exampleCode" | "props" | "exampleTrace">
   code?: boolean
+  theme?: import("@docs-sdk-dev/core").ExamplePreview["theme"]
   controls?: boolean
   trace?: boolean
   resetIcon?: JSX.Element
@@ -43,7 +44,13 @@ export function ExamplePreviewFrame(props: {
           )}
         </div>
       )}
-      <div class="example-body" innerHTML={props.html}></div>
+      <div class="example-body">
+        <div
+          data-docs-style-isolate={props.theme === "inherit" ? undefined : ""}
+          style="display:contents"
+          innerHTML={props.html}
+        />
+      </div>
     </div>
   )
 }

@@ -340,6 +340,7 @@ function renderPage(
         "data-docs-root": "/",
         ...themeChromeAttributes(chrome),
         "data-docs-theme-scope": "",
+        "data-docs-site-root": "",
         "data-docs-renderer": "react",
         "data-docs-islands-site": islands ? "" : undefined,
         "data-docs-islands-theme": islands ? "" : undefined,

@@ -926,7 +926,9 @@ function documentShell({
       className: nativeLayout === false ? undefined : "docs-ui-panel",
       "data-docs-page": "",
       "data-docs-islands-shell": hostIslandsShell ? "" : undefined,
-      "data-docs-theme-scope": "",
+      "data-docs-renderer": "react",
+      "data-docs-theme-scope":
+        islandsSite || articleAttributes?.["data-docs-site-shell"] !== undefined ? undefined : "",
       lang: locale,
       ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }),
     },

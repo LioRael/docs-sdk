@@ -314,7 +314,10 @@ export function mountContentIslands(
         abortMount = new AbortController()
         const lifetime = AbortSignal.any([signal, abortMount.signal])
         const scope = wrapper.closest("[data-docs-theme-scope], [data-docs-page], [data-docs-root]")
-        const portalRoot = scope === doc.documentElement ? doc.body : scope
+        const example = wrapper.closest<HTMLElement>("[data-docs-example]")
+        if (example && example.dataset.docsExampleTheme !== "inherit")
+          host.dataset.docsStyleIsolate = ""
+        const portalRoot = example ? host : scope === doc.documentElement ? doc.body : scope
         const mounted = await mount({
           host,
           props,

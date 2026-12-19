@@ -2214,6 +2214,7 @@ function defaultHtmlPage(
         lang={lang}
         dir={direction}
         data-docs-root="/"
+        data-docs-site-root=""
         data-docs-islands-site={islandsSite ? "" : undefined}
         data-docs-chrome-layout={islandsSite ? "" : undefined}
         data-docs-islands-theme={islands ? "" : undefined}

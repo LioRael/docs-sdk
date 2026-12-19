@@ -1,3 +1,5 @@
+/* prettier-ignore */
+@scope (:where([data-docs-theme-scope]:not(html), html[data-docs-site-root], html:is([data-docs-preset], [data-docs-theme-scope]):not(:has([data-docs-theme-scope]:not(html))))) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *) {
 /* Page actions, shared by the Solid and React page actions plugins. */
 .page-actions {
   display: flex;
@@ -43,4 +45,5 @@
 .outline-page-actions,
 .outline-page-actions span[data-docs-copy-page] {
   display: contents;
+}
 }
