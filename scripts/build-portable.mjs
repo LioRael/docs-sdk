@@ -3,7 +3,9 @@ import { readdirSync } from "node:fs"
 import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
-const packages = ["reader", "linker", "openapi"]
+// Reader remains on tsdown: its package feeds both the browser size budget and
+// the self-contained hybrid deployment selector.
+const packages = ["linker", "openapi"]
 
 for (const name of packages) {
   const cwd = fileURLToPath(new URL(`../packages/${name}/`, import.meta.url))
