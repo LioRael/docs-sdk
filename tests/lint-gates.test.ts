@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { test } from "node:test"
 
-test("Oxlint rejects untracked Solid reads and unsafe TypeScript assignments", async (t) => {
+test("Bun lint rejects untracked Solid reads and unsafe TypeScript assignments", async (t) => {
   const cwd = await mkdtemp(join(await realpath(tmpdir()), "docs-sdk-lint-contract-"))
   t.after(() => rm(cwd, { recursive: true, force: true }))
   await symlink(resolve("node_modules"), join(cwd, "node_modules"), "junction")
@@ -28,8 +28,16 @@ test("Oxlint rejects untracked Solid reads and unsafe TypeScript assignments", a
      }`
   const lint = () =>
     spawnSync(
-      resolve("node_modules/.bin/oxlint"),
-      ["--config", join(cwd, ".oxlintrc.json"), "--format", "json", ...Object.values(samples)],
+      "bun",
+      [
+        "lint",
+        "--no-script",
+        "--config",
+        join(cwd, ".oxlintrc.json"),
+        "--format",
+        "json",
+        ...Object.values(samples),
+      ],
       { cwd, encoding: "utf8" },
     )
   await writeFile(

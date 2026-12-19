@@ -4,7 +4,7 @@ Run the same change against Docs Site, Fumadocs, VitePress and Starlight. Each t
 
 ## Verify the fixtures first
 
-Use Node in the repository's development range and Bun 1.4.4. From the repository root:
+Use Node in the repository's development range and Bun 1.5.0. From the repository root:
 
 ```sh
 bun install --frozen-lockfile

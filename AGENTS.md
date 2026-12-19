@@ -4,9 +4,10 @@ Keep this repository product-focused. Do not commit internal plans, RFCs, implem
 
 ## Build and verify
 
-Use Bun 1.4.4 for workspace tooling and the Node range in `package.json` for project-loader verification. Published packages support Node 22.12+. Pin dependency versions exactly and use `bun install --frozen-lockfile`. If release-age policy blocks installation, ask before changing it.
+Use Bun 1.5.0 for workspace tooling and the Node range in `package.json` for project-loader verification. Published packages support Node 22.12+. Pin dependency versions exactly and use `bun install --frozen-lockfile`. If release-age policy blocks installation, ask before changing it.
 
 - Run `bun run format:check`, `bun run format:snippets`, `bun run check`, `bun run check:packages`, `bun run lint`, and `bun run test`. Format selected files with `bun fmt <paths>` and preserve Twoslash caret columns. Use local formatter ignores only when exact bytes are contractual. Reduce the limits in `scripts/unsafe-types.json` as unsafe-type debt is removed.
+- For the Bun-only unit loop, run `bun run test:prepare` once, then `bun run test:unit`. Keep `bun run test:integration` on real Node for loader and host behavior.
 - Use `bun run watch:packages` to rebuild JavaScript and declarations together during development, or `bun run build:packages` for a one-time build.
 - For publication changes, build with `bun run build`, run `bun run docs check --root apps/web`, `bun run docs:coverage`, and `bun run docs eval --root apps/web`. Fix content gaps before tuning ranking. Keep evaluation expectations independent of the implementation.
 - For browser or package changes, use `bunx playwright install chromium`, `bun run test:browser`, and the applicable `test:pack`, `test:framework-pack`, `test:vite-pack`, and `test:site-footprint` scripts. Installed-host checks accept `DOCS_PACK_INSTALLER=npm|pnpm|bun`. Use `.github/workflows/ci.yml` for the complete verification matrix and resource budgets.
