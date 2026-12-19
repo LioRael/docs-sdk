@@ -1,5 +1,11 @@
 # create-docs-sdk
 
+## 0.13.0
+
+### Minor Changes
+
+- 4e63a13: Choose Mark, Poster or Index for a new Islands homepage with `--landing`. Customize the content, links, artwork and sizing in the generated page. Existing screenshot layouts continue to work without changes.
+
 ## 0.12.2
 
 ### Patch Changes

@@ -1,4 +1,4 @@
-# Docs SDK guides (@docs-sdk-dev/node 0.12.2)
+# Docs SDK guides (@docs-sdk-dev/node 0.13.0)
 
 Read the guide for your task and verify API signatures in the installed package declarations.
 
