@@ -1,5 +1,13 @@
 # @docs-sdk-dev/react
 
+## 0.13.0
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.13.0
+  - @docs-sdk-dev/reader@0.13.0
+  - @docs-sdk-dev/web@0.13.0
+
 ## 0.12.2
 
 ### Patch Changes
