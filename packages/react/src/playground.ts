@@ -26,6 +26,7 @@ import type {
   ContentScope,
   Context,
   ExampleControls,
+  ExamplePreview,
   IslandPreload,
   IslandResource,
 } from "@docs-sdk-dev/core"
@@ -39,6 +40,7 @@ type PlaygroundVariant = {
   id: string
   context: Context
   controls: ExampleControls
+  theme?: ExamplePreview["theme"]
   preload?: IslandPreload
   resources?: IslandResource
   load(): Promise<Example>
@@ -76,6 +78,7 @@ export function VariantPlayground({
     key,
     name,
     controls: variant.controls,
+    theme: variant.theme,
     load: variant.load,
     preload: variant.preload,
     resources: ready ? variant.resources : undefined,
@@ -95,6 +98,7 @@ export function Playground({
   preload,
   resources,
   inline = false,
+  theme,
 }: {
   name: string
   controls: ExampleControls
@@ -102,6 +106,7 @@ export function Playground({
   preload?: IslandPreload
   resources?: IslandResource
   inline?: boolean
+  theme?: ExamplePreview["theme"]
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -155,7 +160,10 @@ export function Playground({
       Component
         ? createElement(
             "div",
-            { "data-docs-style-isolate": "", style: { display: "contents" } },
+            {
+              "data-docs-style-isolate": theme === "inherit" ? undefined : "",
+              style: { display: "contents" },
+            },
             createElement(Component, { ...controls.fixed, ...values }),
           )
         : createElement(

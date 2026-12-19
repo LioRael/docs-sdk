@@ -9,7 +9,7 @@ description: "Arrange reading controls and package a theme for Solid and React S
 
 The built-in styles use CSS `@scope`. A Docs SDK surface owns its controls and prose; an embedded surface does not style siblings in the host application. Whole-document hosts can opt into the body background and other page-level styles with `data-docs-site-root` on `html`. Leave it off when embedding documentation in a larger application.
 
-Live example output and its preview snapshots keep their own component styles. Wrap other app-owned content with `data-docs-style-isolate` to stop SDK selectors at that subtree. To isolate an example’s own styles from the surrounding page as well, set `preview.isolated: true` and give the example its own styles.
+Live example output and its preview snapshots keep their own component styles by default. If an example showcases Docs SDK components, set `preview: { theme: "inherit" }` to use the current documentation theme for the live output and its initial frame. Wrap other app-owned content with `data-docs-style-isolate` to stop SDK selectors at that subtree. To isolate an example’s own styles from the surrounding page as well, set `preview.isolated: true` and give the example its own styles.
 
 ## Order reading controls [#order-reading-controls]
 

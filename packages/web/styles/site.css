@@ -993,7 +993,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-docs-motion-reduced]) .copy-glyph :is(.copy-glyph-idle, .copy-glyph-confirm) {
+  :scope:not([data-docs-motion-reduced], [data-docs-motion-reduced] *) .copy-glyph :is(.copy-glyph-idle, .copy-glyph-confirm) {
     transform-origin: center;
     transform-box: view-box;
     transition:
@@ -1002,13 +1002,13 @@
       filter 160ms var(--manual-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
   }
 
-  :root:not([data-docs-motion-reduced])
+  :scope:not([data-docs-motion-reduced], [data-docs-motion-reduced] *)
     :is(.copy-glyph-confirm, [data-copy-status="copied"] .copy-glyph-idle) {
     filter: blur(1.8px);
     transform: scale(0.9);
   }
 
-  :root:not([data-docs-motion-reduced])
+  :scope:not([data-docs-motion-reduced], [data-docs-motion-reduced] *)
     :is(
       .copy-icon:not([data-copy-status="copied"]) .copy-glyph-idle,
       [data-copy-status="copied"] .copy-glyph-confirm
@@ -1020,11 +1020,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :root:not([data-docs-motion-reduced]) .copy-glyph :is(.copy-glyph-front, .copy-glyph-back) {
+  :scope:not([data-docs-motion-reduced], [data-docs-motion-reduced] *) .copy-glyph :is(.copy-glyph-front, .copy-glyph-back) {
     transition: transform 190ms var(--manual-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
   }
 
-  :root:not([data-docs-motion-reduced])
+  :scope:not([data-docs-motion-reduced], [data-docs-motion-reduced] *)
     .copy-icon[data-copy-hover]:not(:disabled, [data-copy-status="copied"]) {
     .copy-glyph-front {
       transform: translate(1px, 1px);

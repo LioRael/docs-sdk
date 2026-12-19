@@ -107,7 +107,7 @@ export function prepareReactExamples(
             "div",
             { className: "example-body" },
             element("div", {
-              "data-docs-style-isolate": "",
+              "data-docs-style-isolate": example.preview?.theme === "inherit" ? undefined : "",
               style: { display: "contents" },
               dangerouslySetInnerHTML: { __html: html },
             }),

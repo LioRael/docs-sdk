@@ -64,6 +64,7 @@ test("Site paints registered Solid and React examples without a theme preview", 
             defineExample({id:"code",markdown:"Static source",source:"site/code.tsx",preview:{layout:"code"}}),
             defineExample({id:"shadow",markdown:"Isolated content",source:"site/shadow.tsx",files:["site/shadow.css"],preview:{layout:"preview",isolated:true}}),
             defineExample({ id: "solid", source: "site/first-frame-counter.tsx", markdown: "Portable Solid" }),
+            defineExample({ id: "themed", source: "site/first-frame-counter.tsx", markdown: "Themed Solid", preview: { theme: "inherit" } }),
             defineExample({
               id: "react",
               source: source.module("site/react.tsx", { export: "Counter" }),
@@ -88,7 +89,7 @@ test("Site paints registered Solid and React examples without a theme preview", 
         import "./counter.css"
         export default function Counter() {
           const [count, setCount] = createSignal(0)
-          return <button class="fixture-counter" onClick={() => setCount(count() + 1)}>Solid count {count()}</button>
+          return <button data-slot="button" class="fixture-counter" onClick={() => setCount(count() + 1)}>Solid count {count()}</button>
         }
       `,
       "site/solid.tsx":
@@ -117,7 +118,7 @@ test("Site paints registered Solid and React examples without a theme preview", 
       `,
       "content/pages/guide/previews.mdx":
         "# Previews\n\n" +
-        ["solid", "react", "browser", "opt-out"]
+        ["solid", "react", "browser", "opt-out", "themed"]
           .map((name) => `<Example ref="${name}" />`)
           .join("\n\n"),
       "content/pages/guide/start.md": "# Start\n\n[Open previews](/guide/previews/)\n",
@@ -156,6 +157,9 @@ test("Site paints registered Solid and React examples without a theme preview", 
         true,
       )
       await expect(solid).toHaveCSS("--fixture-example-style", "ready")
+      const themed = frame("themed").locator("[data-docs-example-prerender] button")
+      await expect(solid).not.toHaveCSS("border-radius", "10px")
+      await expect(themed).toHaveCSS("border-radius", "10px")
       const firstFrame = await page.request.get(new URL("/guide/previews/", server.url).href)
       expect(await firstFrame.text()).toContain("npm install @acme/charts")
       const snapshots = await page.evaluate(
@@ -177,7 +181,18 @@ test("Site paints registered Solid and React examples without a theme preview", 
     }
     const live = page.locator('[data-docs-example-frame]:has(> [data-docs-example-name="solid"])')
     await live.getByRole("button", { name: "Solid count 0" }).click()
-    await expect(live.getByRole("button", { name: "Solid count 1" })).toBeVisible()
+    await expect(live.getByRole("button", { name: "Solid count 1" })).not.toHaveCSS(
+      "border-radius",
+      "10px",
+    )
+    const themed = page.locator(
+      '[data-docs-example-frame]:has(> [data-docs-example-name="themed"])',
+    )
+    await themed.getByRole("button", { name: "Solid count 0" }).click()
+    await expect(themed.getByRole("button", { name: "Solid count 1" })).toHaveCSS(
+      "border-radius",
+      "10px",
+    )
     await page.getByRole("button", { name: "Initial React prop 0" }).click()
     await expect(page.getByRole("button", { name: "Initial React prop 1" })).toBeVisible()
 

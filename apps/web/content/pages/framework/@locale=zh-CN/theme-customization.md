@@ -8,7 +8,7 @@ description: "排列阅读控件，为 Solid 和 React Site 打包主题。"
 
 内置样式使用 CSS `@scope`。Docs SDK 只给自身的控件和正文应用样式，不会给宿主应用里与文档并列的区域应用样式。如果整个页面都由文档拥有，可以在 `html` 上加 `data-docs-site-root`，启用页面背景等整页样式。嵌入其他应用时不要加这个标记。
 
-实时示例和预览快照保留自己的组件样式。其他自定义区域可以用 `data-docs-style-isolate` 截止 SDK 的样式匹配。如果还需要让示例自己的 CSS 不影响外部页面，请设置 `preview.isolated: true`，并为示例提供独立样式。
+实时示例和预览快照默认保留自己的组件样式。如果示例用来展示 Docs SDK 组件，请设置 `preview: { theme: "inherit" }`，让实时输出和首帧使用当前文档主题。其他自定义区域可以用 `data-docs-style-isolate` 截止 SDK 的样式匹配。如果还需要让示例自己的 CSS 不影响外部页面，请设置 `preview.isolated: true`，并为示例提供独立样式。
 
 ## 排列阅读控件 [#order-reading-controls]
 

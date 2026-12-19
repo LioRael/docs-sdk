@@ -44,6 +44,7 @@ export function mountPreview(host: HTMLElement, options: PreviewOptions) {
         controls,
         store,
         context: options.context,
+        theme: preview?.isolated ? undefined : preview?.theme,
         onReady: () => setStatus("ready"),
         onError(error) {
           setStatus("failed")

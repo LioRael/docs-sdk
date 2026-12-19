@@ -294,6 +294,9 @@ export function defineExample(
         case "layout":
           if (!["tabs", "preview", "code", "split", "stack"].includes(value)) invalid(key)
           break
+        case "theme":
+          if (value !== "inherit") invalid(key)
+          break
         case "tools":
         case "isolated":
           if (typeof value !== "boolean") invalid(key)

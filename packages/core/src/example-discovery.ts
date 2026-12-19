@@ -153,7 +153,10 @@ const exampleData = fromJsonSchema<{ markdown: Record<string, string> }>({
   properties: { markdown: { type: "object", additionalProperties: { type: "string" } } },
 })
 
-type ExampleDefaults = Pick<ExampleDefinition, "preload" | "setup" | "execution" | "files">
+type ExampleDefaults = Pick<
+  ExampleDefinition,
+  "preload" | "setup" | "execution" | "files" | "preview"
+>
 
 /** Discover a directory of runnable variants from a single authorized source snapshot. */
 export function examples(options: {
@@ -285,11 +288,12 @@ export function examples(options: {
             },
           )
         const markdown = copy.status === "exact" ? copy.value.data.markdown[item.id] : undefined
-        const defaults = {
-          ...options.defaults,
-          ...(options.frameworkDefaults?.[choices.get(item) ?? when.framework ?? ""] ??
-            options.frameworkDefaults?.[framework]),
-        }
+        const runtimeDefaults =
+          options.frameworkDefaults?.[choices.get(item) ?? when.framework ?? ""] ??
+          options.frameworkDefaults?.[framework]
+        const defaults = { ...options.defaults, ...runtimeDefaults }
+        if (options.defaults?.preview && runtimeDefaults?.preview)
+          defaults.preview = { ...options.defaults.preview, ...runtimeDefaults.preview }
         const example = defineExample({
           ...defaults,
           id: item.id,

@@ -143,6 +143,7 @@ export function mountPlayground(
     context?: import("@docs-sdk-dev/core/context").ContextController
     onError?(error: unknown): void
     onReady?(): void
+    theme?: import("@docs-sdk-dev/core").ExamplePreview["theme"]
   },
 ) {
   const store = options.store ?? createPlaygroundStore(() => options.controls)
@@ -173,7 +174,7 @@ export function mountPlayground(
     lifetime = new AbortController()
     const { signal } = lifetime
     const target = host.ownerDocument.createElement("div")
-    target.dataset.docsStyleIsolate = ""
+    if (options.theme !== "inherit") target.dataset.docsStyleIsolate = ""
     try {
       const activate = await options.load()
       if (signal.aborted) return
