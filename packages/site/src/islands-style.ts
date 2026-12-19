@@ -29,6 +29,10 @@ export function islandsRules(
       )
   return layout
     .replaceAll(
+      ":is(body, [data-docs-islands-shell]):where(:scope, *)",
+      frameworkShell ? "[data-docs-islands-shell]:where(:scope, *)" : "body",
+    )
+    .replaceAll(
       ":is(body, [data-docs-islands-shell])",
       frameworkShell ? "[data-docs-islands-shell]" : "body",
     )
