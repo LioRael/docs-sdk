@@ -4038,7 +4038,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       }
     }
 
-    :is(body, [data-docs-islands-shell]):where(:scope, *):has(
+    :is(body, [data-docs-islands-shell]):has(
         .nav-mobile[open],
         .docs-mobile-menu-trigger[aria-expanded="true"]
       )
@@ -4328,20 +4328,16 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   /* docs:end-dimension-motion */
 
   @media (width > /* islands mobile */ 760px) {
-    :is(body, [data-docs-islands-shell]):is(
-        :scope[data-docs-islands-site]:not([data-docs-footer]),
-        :scope[data-docs-islands-site]:not([data-docs-footer]) *
-      )
+    :scope[data-docs-islands-site]:not([data-docs-footer])
+      :is(body, [data-docs-islands-shell])
       > .site-footer {
       display: none;
     }
   }
 
   @media (width <= /* islands mobile */ 760px) {
-    :is(body, [data-docs-islands-shell]):is(
-        :scope[data-docs-islands-site]:not([data-docs-mobile-footer]),
-        :scope[data-docs-islands-site]:not([data-docs-mobile-footer]) *
-      )
+    :scope[data-docs-islands-site]:not([data-docs-mobile-footer])
+      :is(body, [data-docs-islands-shell])
       > .site-footer {
       display: none;
     }
@@ -4494,7 +4490,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
         [data-docs-header="top"],
         [data-docs-header="hidden"]
       )
-      :is(body, [data-docs-islands-shell]):where(:scope, *):has(> .layout > .ui-sidebar-rail)
+      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
       > .bar {
       block-size: auto;
       padding-block-end: 10px;
@@ -4581,7 +4577,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
         [data-docs-header="top"],
         [data-docs-header="hidden"]
       ) {
-      :is(body, [data-docs-islands-shell]):where(:scope, *):has(> .layout > .ui-sidebar-rail):has(
+      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail):has(
           > .bar
             .docs-header-dimensions
             > :is(.docs-language-picker, .docs-header-preferences)
@@ -4724,10 +4720,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       padding-block-start: 24px;
     }
 
-    :is(body, [data-docs-islands-shell]):is(
-        :scope[data-docs-sections="vertical"]:not([data-docs-header="hidden"]),
-        :scope[data-docs-sections="vertical"]:not([data-docs-header="hidden"]) *
-      ):has(> .layout .docs-sidebar-sections) {
+    :scope[data-docs-sections="vertical"]:not([data-docs-header="hidden"])
+      :is(body, [data-docs-islands-shell]):has(> .layout .docs-sidebar-sections) {
       --islands-horizontal-section-size: 0px;
 
       > .bar > .docs-product-sections {
@@ -4735,11 +4729,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       }
     }
 
-    :is(body, [data-docs-islands-shell]):is(
-        :scope[data-docs-footer="hidden"],
-        :scope[data-docs-footer="hidden"] *
-      )
-      > .site-footer {
+    :scope[data-docs-footer="hidden"] :is(body, [data-docs-islands-shell]) > .site-footer {
       display: none;
     }
 
@@ -4760,11 +4750,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   @media (width <= /* islands mobile */ 760px) {
-    :is(body, [data-docs-islands-shell]):is(
-        :scope[data-docs-mobile-footer="hidden"],
-        :scope[data-docs-mobile-footer="hidden"] *
-      )
-      > .site-footer {
+    :scope[data-docs-mobile-footer="hidden"] :is(body, [data-docs-islands-shell]) > .site-footer {
       display: none;
     }
 
