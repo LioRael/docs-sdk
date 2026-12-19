@@ -50,7 +50,17 @@ test("outline actions copy the current Markdown through soft navigation", async 
   await expect(copy).toHaveCSS("border-radius", "10px")
   await expect(copy).toHaveCSS("border-width", "0px")
   await copy.hover()
+  await expect(copy).toHaveCSS("box-shadow", "none")
   await expect(copy).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  await expect(copy).toHaveCSS("outline-style", "none")
+  await page.keyboard.press("Tab")
+  await copy.focus()
+  await expect(copy).toBeFocused()
+  await expect(copy).toHaveCSS("outline-style", "none")
+  expect(await copy.evaluate((button) => getComputedStyle(button, "::after").content)).toBe('""')
+  await page.emulateMedia({ forcedColors: "active" })
+  await expect(copy).toHaveCSS("outline-style", "solid")
+  await page.emulateMedia({ forcedColors: "none" })
   const assistant = actions.getByRole("link", { name: "Open in Claude" })
   const row = (await assistant.boundingBox())!
   const icon = (await assistant.locator("svg").boundingBox())!

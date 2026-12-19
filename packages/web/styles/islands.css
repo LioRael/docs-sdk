@@ -2240,9 +2240,32 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     block-size: 14px;
   }
 
-  .outline-actions button.outline-action:focus-visible {
-    outline: 2px solid var(--docs-color-focus, Highlight);
-    outline-offset: -2px;
+  .outline-actions button.outline-action {
+    position: relative;
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset-block: 8px;
+        inset-inline-start: 2px;
+        inline-size: 2px;
+        border-radius: 1px;
+        background: var(--docs-color-focus, Highlight);
+        pointer-events: none;
+      }
+
+      @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+
+        &::after {
+          content: none;
+        }
+      }
+    }
   }
 
   .outline-actions > a > svg,
