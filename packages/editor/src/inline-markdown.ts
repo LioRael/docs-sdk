@@ -119,7 +119,7 @@ function inlineBoundary(value: string | undefined, atEnd: boolean) {
   return /[\p{P}\p{S}]/u.test(character) ? "punctuation" : "word"
 }
 
-function writeCodeSpan(value: string, original?: SourceInline) {
+export function writeCodeSpan(value: string, original?: SourceInline) {
   if (!value.trim() || /[\r\n]/.test(value)) throw new Error(markupMessage)
   if (original?.mark === "inlineCode" && original.value === value) return original.raw
   // Reuse the author's delimiter when possible. CommonMark removes one

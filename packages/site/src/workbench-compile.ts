@@ -9,12 +9,20 @@ function projectRequire(root: string) {
 export interface WorkbenchEditor {
   browser: string
   stylesheet: string
+  passages?: string
 }
 
 export function resolveWorkbenchEditor(root: string): WorkbenchEditor | undefined {
   const require = projectRequire(root)
   try {
+    let passages
+    try {
+      passages = require.resolve("editor-sdk/passages")
+    } catch {
+      // The page editor also works without the optional Editor SDK.
+    }
     return {
+      passages,
       browser: require.resolve("@docs-sdk-dev/editor/browser"),
       stylesheet: require.resolve("@docs-sdk-dev/editor/editor.css"),
     }

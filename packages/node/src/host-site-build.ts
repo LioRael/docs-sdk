@@ -44,6 +44,7 @@ export {
 } from "./web-adapter.js"
 export {
   applyWorkbench,
+  workbenchDocument,
   previewWorkbench,
   scaffoldWorkbenchSource,
   workbenchSource,

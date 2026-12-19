@@ -18,6 +18,7 @@ import {
   readDevLayout,
   saveDevConfig,
   saveDevLayout,
+  workbenchDocument,
   previewWorkbench,
   sidebarWorkbenchDraft,
   scaffoldWorkbenchSource,
@@ -103,6 +104,7 @@ export function workbenchHandler(
 ) {
   let bundle: Promise<string> | undefined
   let toolbar: Promise<string> | undefined
+  let passages: Promise<string> | undefined
   let editorBundle: Promise<string> | undefined
   let math: Promise<string> | undefined
   let codeTokens: Promise<string> | undefined
@@ -184,6 +186,16 @@ export function workbenchHandler(
         send(200, "text/javascript", await toolbar)
         return
       }
+      if (editor?.passages && request.method === "GET" && url.pathname === path + "/passages.js") {
+        passages ??= buildClient(editor.passages, root, { editor, preserveExports: true }).catch(
+          (error) => {
+            passages = undefined
+            throw error
+          },
+        )
+        send(200, "text/javascript", await passages)
+        return
+      }
       if (editor && request.method === "GET" && url.pathname === path + "/editor.js") {
         editorBundle ??= buildClient(editor.browser, root, { editor, preserveExports: true }).catch(
           (error) => {
@@ -254,6 +266,12 @@ export function workbenchHandler(
       const input: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"))
       let result
       switch (url.pathname.slice(path.length)) {
+        case "/document-blocks": {
+          const { edit } = sourceEdit(input)
+          if (!editor?.passages || !/\.mdx?$/.test(edit.file)) throw fileError()
+          result = await workbenchDocument(root, edit, fieldsOf(input).preview === true)
+          break
+        }
         case "/config":
           result = await readDevConfig(root)
           break

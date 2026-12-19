@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises"
 import { extname } from "node:path"
 import { canonicalJson, documentMarkdown, DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
 import {
+  documentBlocks,
   inspectPageFrontmatter,
   markdownPageTitleSpan,
   pageEditorialSpans,
@@ -14,7 +15,7 @@ import { commitReviewedSource, readRefactorJournal, writeRefactor } from "./refa
 import { assetFiles, checkSite, validateSemantics } from "./web.js"
 import { applyReviewedScaffold, type ScaffoldInput } from "./scaffold.js"
 
-async function sourceContext(root: string, file: string) {
+async function sourceContext(root: string, file: string, editorSource = false) {
   if (typeof file !== "string" || !/\.(?:mdx?|doc\.json)$/.test(file))
     throw new DocsError(
       "DOCS_WORKBENCH_SOURCE",
@@ -25,7 +26,7 @@ async function sourceContext(root: string, file: string) {
   const input = snapshot.files.get(file)
   if (!input || input.git)
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a locally owned page.", { source: file })
-  const analysis = await prepareProjectAnalysis(root, snapshot)
+  const analysis = await prepareProjectAnalysis(root, snapshot, { editorSource })
   if (!analysis.model.discoversPage(file))
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a locally owned page.", { source: file })
   return { snapshot, input, analysis }
@@ -67,6 +68,14 @@ export async function inlineWorkbenchSource(
       "Inline editing supports local Markdown and MDX pages.",
     )
   const input = await inlineInput(root, file, publishedRevision)
+  return inlineFields(file, displayedTitle, input)
+}
+
+function inlineFields(
+  file: string,
+  displayedTitle: string,
+  input: { text: string; revision: string },
+) {
   const source = input.text
   if (digest(source) !== input.revision)
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Inline editing requires UTF-8 source.")
@@ -135,6 +144,35 @@ export interface WorkbenchEdit {
   file: string
   expected: string
   candidate: string
+}
+
+export async function workbenchDocument(root: string, edit: WorkbenchEdit, preview: boolean) {
+  const { input, analysis } = await sourceContext(root, edit.file, preview)
+  if (input.revision !== edit.expected)
+    throw new DocsError("DOCS_PLAN_STALE", "The source changed. Reload it before editing.", {
+      source: edit.file,
+    })
+  const blocks = documentBlocks(edit.candidate, edit.file, analysis.model.components)
+  if (!preview) return { blocks }
+  const { document } = await analysis.model.draft(edit.file, edit.candidate)
+  if (
+    document.access?.length ||
+    document.accessOrigins?.length ||
+    document.sections.some(
+      (section) =>
+        section.access?.length || section.artifacts.some((artifact) => artifact.access?.length),
+    )
+  )
+    throw new DocsError("DOCS_WORKBENCH_SOURCE", "Restricted sections cannot be previewed here.")
+  const sections = document.sections.map(({ id, artifacts }) => ({
+    id,
+    html: artifacts.map(({ html }) => html).join("\n"),
+  }))
+  const { revision, prose, listItems, fences, tables } = inlineFields(edit.file, document.title, {
+    text: edit.candidate,
+    revision: digest(edit.candidate),
+  })
+  return { blocks, sections, fields: { revision, prose, listItems, fences, tables } }
 }
 
 export async function sidebarWorkbenchDraft(
