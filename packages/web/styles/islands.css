@@ -90,8 +90,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   /* docs:framework-shell */
-  /* React can be the scope root; Solid Site lays out its body inside the root. */
-  [data-docs-islands-shell]:where(:scope, *) {
+  [data-docs-islands-shell] {
     border: 0;
     box-shadow: none;
     background: var(--docs-color-canvas);
@@ -101,21 +100,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     }
     [data-docs-react-search] {
       display: contents;
-    }
-    [data-docs-react-appearance] {
-      align-self: center;
-      display: flex;
-    }
-    .sidebar ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-    .sidebar li > span {
-      display: block;
-      padding: 8px 9px;
-      color: var(--muted);
-      font-size: 12px;
     }
     .docs-navigation-filters {
       --islands-dimension-label-display: flex;
@@ -165,6 +149,25 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
           }
         }
       }
+    }
+  }
+
+  /* React can be the scope root; restore list and footer controls at that boundary. */
+  [data-docs-islands-shell]:where(:scope, *) {
+    [data-docs-react-appearance] {
+      align-self: center;
+      display: flex;
+    }
+    .sidebar ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .sidebar li > span {
+      display: block;
+      padding: 8px 9px;
+      color: var(--muted);
+      font-size: 12px;
     }
   }
 
