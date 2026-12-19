@@ -1,5 +1,5 @@
 /* docs:framework-shell */
-html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
+html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-preset="default"]) {
   > .layout > .ui-sidebar-rail {
     display: contents;
   }
@@ -17,13 +17,17 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 }
 /* docs:end-framework-shell */
 
-@scope (html[data-docs-preset="default"]:is([data-docs-islands-site], :has([data-docs-islands-shell]))) {
+@scope (html[data-docs-islands-site][data-docs-preset="default"], [data-docs-theme-scope][data-docs-preset="default"]:not(html), html[data-docs-preset="default"] [data-docs-islands-shell]:not([data-docs-preset])) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example]:not([data-docs-inherit-theme]) > :not(.example-playground, .example-body, [data-docs-example-settled]), [data-docs-example-prerender]:not([data-docs-inherit-theme]) > :not(.playground-toolbar, .example-body, .example-playground), .example-body:not([data-docs-inherit-theme], [data-docs-inherit-theme] *) > :not(.playground-controls, [data-docs-example-error], [role="status"]), [data-docs-example-fallback]:not([data-docs-inherit-theme]) > *) {
   :scope {
     --islands-control-radius: 10px;
     --islands-component-radius: 8px;
     --islands-gap: var(--docs-layout-column-gap);
     --islands-mobile-breakpoint: /* islands mobile */ 760px;
     --islands-block: var(--docs-code-background);
+    /* Islands uses the same headless triggers, never the legacy control paint. */
+    --docs-control-surface: var(--docs-color-surface);
+    --docs-control-radius: var(--islands-control-radius);
+    --docs-control-shadow: none;
     --islands-hover: color-mix(in oklch,var(--accent) 9%,var(--docs-color-elevated));
     --islands-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
     --islands-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -91,7 +95,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     box-shadow: none;
     background: var(--docs-color-canvas);
 
-    :scope[data-docs-renderer="react"] & .bar > [data-docs-nav="primary"]:has(> a:only-child) {
+    &[data-docs-renderer="react"] .bar > [data-docs-nav="primary"]:has(> a:only-child) {
       display: none;
     }
     [data-docs-react-search] {
@@ -100,23 +104,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     [data-docs-react-appearance] {
       align-self: center;
       display: flex;
-      [data-docs-appearance-options] {
-        gap: 2px;
-        padding: 4px;
-        background: var(--islands-block);
-        border: 0;
-        border-radius: var(--islands-control-radius);
-        box-shadow: none;
-      }
-      [data-slot="toggle"] {
-        border: 0;
-        border-radius: var(--islands-component-radius);
-        box-shadow: none;
-        background: transparent;
-        &:is([data-pressed], :hover) {
-          background: var(--islands-hover);
-        }
-      }
     }
     .sidebar ul {
       list-style: none;
@@ -1691,7 +1678,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
-  .prose [data-docs-appearance-options] {
+  [data-docs-appearance-options] {
     --islands-appearance-padding: 4px;
     --islands-appearance-radius: 12px;
     justify-self: start;
@@ -4257,6 +4244,15 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   @media (width <= /* islands mobile */ 760px) {
     :scope:not([data-docs-selector-style="group"])
       .docs-drawer-dimensions
+      > [data-docs-switcher]:not(.docs-language-picker) {
+      /* Match the reserved 36px row to a 32px control without a fallback strut. */
+      min-block-size: 0;
+      block-size: 32px;
+      grid-template-rows: minmax(0, 32px);
+    }
+
+    :scope:not([data-docs-selector-style="group"])
+      .docs-drawer-dimensions
       > :nth-child(2 of :where([data-docs-switcher]:not(.docs-language-picker))) {
       align-self: start;
       margin-block-start: calc(var(--drawer-preference-size, 36px) - 32px);
@@ -5112,14 +5108,22 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   background: transparent !important;
 }
 
-html[data-docs-preset="uisdk"] :is(.islands-compact-outline, .islands-scroll-edges) {
-  display: none;
+/* These pools are Site chrome; never hide nodes owned by an embedded theme. */
+@scope (html[data-docs-site-root]:not([data-docs-preset="default"])) to ([data-docs-theme-scope]:not(html)) {
+  :is(
+    .islands-compact-outline,
+    .islands-scroll-edges,
+    [data-docs-appearance-preset="default"],
+    [data-docs-article-actions]
+  ) {
+    display: none;
+  }
 }
 
-html[data-docs-preset="default"] [data-docs-appearance-preset="other"],
-html:not([data-docs-preset="default"])
-  :is([data-docs-appearance-preset="default"], [data-docs-article-actions]) {
-  display: none;
+@scope (html[data-docs-site-root][data-docs-preset="default"]) to ([data-docs-theme-scope]:not(html)) {
+  [data-docs-appearance-preset="other"] {
+    display: none;
+  }
 }
 
 .docs-sidebar-sections {

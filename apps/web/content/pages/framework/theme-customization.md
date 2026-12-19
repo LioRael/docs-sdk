@@ -5,6 +5,12 @@ description: "Arrange reading controls and package a theme for Solid and React S
 
 # Customize and share a theme
 
+## Keep styles within the document
+
+The built-in styles use CSS `@scope`. A Docs SDK surface owns its controls and prose; an embedded surface does not style siblings in the host application. Whole-document hosts can opt into the body background and other page-level styles with `data-docs-site-root` on `html`. Leave it off when embedding documentation in a larger application.
+
+Live example output and its preview snapshots keep their own component styles. Wrap other app-owned content with `data-docs-style-isolate` to stop SDK selectors at that subtree. To isolate an example’s own styles from the surrounding page as well, set `preview.isolated: true` and give the example its own styles.
+
 ## Order reading controls [#order-reading-controls]
 
 Set up `runtime`, `detail`, and `display` preference Dimensions in `docs.config.ts`. Give them finite choices and defaults. Paste this theme into `site/theme.tsx` in the Solid starter. Keep just the first call to show one control, or add the others in the order you want. The drawer adds a second runtime control that shares the same selection.

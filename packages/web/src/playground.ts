@@ -187,7 +187,7 @@ export function mountPlayground(
         props: inputs(),
         signal,
         context: options.context,
-        portalRoot: root instanceof ShadowRoot ? root : undefined,
+        portalRoot: root instanceof ShadowRoot ? root : target,
         inline: false,
         children: [],
       })

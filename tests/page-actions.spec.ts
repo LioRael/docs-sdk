@@ -51,7 +51,8 @@ test("outline actions copy the current Markdown through soft navigation", async 
   await expect(copy).toHaveCSS("border-width", "0px")
   await copy.hover()
   await expect(copy).toHaveCSS("box-shadow", "none")
-  await expect(copy).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  // The measured rail can paint hover on a shared moving indicator instead of the button.
+  await expect(copy).toHaveAttribute("data-hover-indicator-target", "")
   await expect(copy).toHaveCSS("outline-style", "none")
   await page.keyboard.press("Tab")
   await copy.focus()

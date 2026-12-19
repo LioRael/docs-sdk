@@ -1,16 +1,22 @@
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { islandsRules, islandsStyleBoundary } from "./islands-style.js"
+import {
+  islandsRules,
+  islandsStyleBoundary,
+  siteThemeScope,
+  themeScopeEnd,
+  withoutThemeScope,
+} from "./islands-style.js"
 import { compileGeneratedStyle } from "./style-graph.js"
 import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
 import type { SiteStyleFeature } from "@docs-sdk-dev/node/internal/site-build"
 
 /** The standalone Site owns its document. Host integrations retain the subtree selectors in the source CSS. */
 function forWholeDocument(css: string) {
-  return css
-    .replaceAll(/:where\(\[data-docs-theme-scope\],\s*html\[data-docs-preset\]\)\s+(?=[^{\s])/g, "")
-    .replaceAll(":where([data-docs-theme-scope], html[data-docs-preset])", ":root")
+  return withoutThemeScope(css)
+    .replaceAll(/:where\(:scope\)\s+(?=[^{\s])/g, "")
+    .replaceAll(":where(:scope)", ":root")
 }
 
 export async function themeStyles(
@@ -45,8 +51,7 @@ export async function themeStyles(
   ] = await Promise.all([
     // Site loads this stylesheet with the request widget; direct host imports retain it.
     readShared("site.css").then((bytes) => {
-      const source = bytes
-        .toString("utf8")
+      const source = withoutThemeScope(bytes.toString("utf8"))
         .replace('@import "./api-request.css";', "")
         .replace('@import "./code-lines.css";', "")
       // These fallback tab rules belong to non-default skins, not the default Islands shell.
@@ -58,11 +63,14 @@ export async function themeStyles(
         : source
     }),
     readShared("ui-sdk-layout.css").then((bytes) =>
-      bytes.toString("utf8").replace('@import "./ui-sdk-document-components.css";', ""),
+      withoutThemeScope(bytes.toString("utf8")).replace(
+        '@import "./ui-sdk-document-components.css";',
+        "",
+      ),
     ),
     theme.skin === "default"
       ? readShared("internal/ui-sdk-document-components.css").then((bytes) =>
-          bytes.toString("utf8"),
+          withoutThemeScope(bytes.toString("utf8")),
         )
       : undefined,
     presetStylesheet,
@@ -180,7 +188,19 @@ ${islandsRules(split(styles.toString("utf8"), islandsFeatures), mobile, narrow, 
       : undefined
   const notice = fonts?.notice ?? license
   const { mobileBreakpoint, narrowBreakpoint } = theme.light.layout
-  const lensoStyles = upstream
+  const responsive = (rules: string) =>
+    rules
+      .replaceAll("/* mobile */560px", mobileBreakpoint)
+      .replaceAll("/* narrow */900px", narrowBreakpoint)
+  const fumadocsScope = (css: string) =>
+    siteThemeScope(css.replaceAll(/(?::root|html)?\[data-lenso-docs\]/g, ":scope[data-lenso-docs]"))
+  const upstreamStyles = upstream
+    .map((source) =>
+      source.replace(
+        /(@layer lenso-(?:docs|theme) \{)([\s\S]*)(\}\s*)$/,
+        (_, open: string, rules: string, close: string) => open + fumadocsScope(rules) + close,
+      ),
+    )
     .join("\n")
     .replaceAll(
       "48rem <= width < 80rem",
@@ -194,18 +214,15 @@ ${islandsRules(split(styles.toString("utf8"), islandsFeatures), mobile, narrow, 
     const shared = forWholeDocument(controls + components)
     const rules = fumadocs
       ? `@layer shared, lenso-docs, lenso-theme, adapter;
-@layer shared { ${shared} }
-${lensoStyles}
-@layer adapter { ${presetStyles} }`
-      : shared + presetStyles + forWholeDocument(documentRules)
-    const responsive = rules
-      .replaceAll("/* mobile */560px", mobileBreakpoint)
-      .replaceAll("/* narrow */900px", narrowBreakpoint)
+@layer shared { ${siteThemeScope(responsive(shared))} }
+${upstreamStyles}
+@layer adapter { ${fumadocsScope(responsive(presetStyles))} }`
+      : siteThemeScope(responsive(shared + presetStyles + forWholeDocument(documentRules)))
     return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer ui-sdk, docs.tokens, docs.components;
 ${fonts?.css ?? ""}
 ${tokens}
 @layer docs.components {
-${responsive}
+${rules}
 }
 `
   }
@@ -216,13 +233,15 @@ ${responsive}
     const scoped = islandsFeatures.get(feature)?.join("\n")
     const css = common
       ? "@layer docs.components {" +
-        forWholeDocument(common)
-          .replaceAll("/* mobile */560px", mobileBreakpoint)
-          .replaceAll("/* narrow */900px", narrowBreakpoint) +
+        siteThemeScope(
+          forWholeDocument(common)
+            .replaceAll("/* mobile */560px", mobileBreakpoint)
+            .replaceAll("/* narrow */900px", narrowBreakpoint),
+        ) +
         "}"
       : ""
     const islandsCss = scoped
-      ? '@scope (html[data-docs-islands-site][data-docs-preset="default"]) {' +
+      ? `@scope (html[data-docs-islands-site][data-docs-preset="default"])${themeScopeEnd} {` +
         islandsRules(
           scoped,
           islandsLayout.mobileBreakpoint,
@@ -273,6 +292,6 @@ ${responsive}
     sidebarDisclosure: features.find(({ feature }) => feature === "sidebar-disclosure")?.css,
     islands,
     documentComponents: documentStyles && styles(documentStyles),
-    codeLines: "@layer docs.components { " + codeLines + " }",
+    codeLines: "@layer docs.components { " + siteThemeScope(codeLines) + " }",
   }
 }
