@@ -292,8 +292,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   }
 
   .layout .sidebar :is(a, .nav-folder > summary),
-  .layout .outline :is([data-docs-toc] a, .outline-actions a),
-  .islands-compact-outline :is([data-docs-toc], .outline-actions) a {
+  :is(.layout .outline, .islands-compact-outline)
+    :is([data-docs-toc] a, .outline-actions :is(a, button.outline-action:not([hidden]))) {
     padding: 6px 9px;
     border-radius: var(--islands-control-radius);
     box-shadow: none;
@@ -679,7 +679,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         }
       }
 
-      :is([data-docs-toc] a, .outline-actions a) {
+      :is([data-docs-toc] a, .outline-actions :is(a, button.outline-action:not([hidden]))) {
         min-block-size: 32px;
         padding-inline-start: 7px;
         align-content: center;
@@ -2232,11 +2232,17 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
-  .outline-actions a:is(.edit, [data-docs-open-markdown], [data-docs-scroll-top-action]) > svg {
+  .outline-actions a:is(.edit, [data-docs-open-markdown], [data-docs-scroll-top-action]) > svg,
+  .outline-page-actions a[target="_blank"] > svg {
     order: 1;
     margin-inline-start: auto;
     inline-size: 14px;
     block-size: 14px;
+  }
+
+  .outline-actions button.outline-action:focus-visible {
+    outline: 2px solid var(--docs-color-focus, Highlight);
+    outline-offset: -2px;
   }
 
   .outline-actions > a > svg,

@@ -47,6 +47,14 @@ test("outline actions copy the current Markdown through soft navigation", async 
   await expect(actions).toBeVisible()
   await expect(region.getByRole("link", { name: "Open as Markdown" })).toBeVisible()
   const copy = actions.locator("button")
+  await expect(copy).toHaveCSS("border-radius", "10px")
+  await expect(copy).toHaveCSS("border-width", "0px")
+  await copy.hover()
+  await expect(copy).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  const assistant = actions.getByRole("link", { name: "Open in Claude" })
+  const row = (await assistant.boundingBox())!
+  const icon = (await assistant.locator("svg").boundingBox())!
+  expect(row.x + row.width - icon.x - icon.width).toBeLessThan(16)
   const checkClipboard = async (guide: string) => {
     await expect(copy).toHaveAccessibleName("Copy Markdown")
     await copy.click()
