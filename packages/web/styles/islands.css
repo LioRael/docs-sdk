@@ -287,7 +287,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     font-weight: inherit;
 
     &:is(:hover, :focus-visible, [aria-current]) {
-      color: var(--fg);
+      color: var(--islands-outline-fill, var(--fg));
       background: var(--islands-outline-hover, var(--islands-hover));
     }
   }
@@ -1436,7 +1436,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       text-decoration: none;
 
       &:is(:hover, [aria-current="location"]) {
-        color: var(--fg);
+        color: var(--islands-outline-fill, var(--fg));
       }
     }
 
@@ -4732,7 +4732,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       display: none;
     }
 
-    :scope[data-docs-footer="scroll"] :is(body, [data-docs-islands-shell]):where(:scope, *):has(> .layout) {
+    :scope[data-docs-footer="scroll"]
+      :is(body, [data-docs-islands-shell]):where(:scope, *):has(> .layout) {
       block-size: auto;
       overflow: visible;
 
@@ -4752,7 +4753,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       display: none;
     }
 
-    :scope[data-docs-mobile-footer="scroll"] :is(body, [data-docs-islands-shell]):where(:scope, *):has(> .layout) {
+    :scope[data-docs-mobile-footer="scroll"]
+      :is(body, [data-docs-islands-shell]):where(:scope, *):has(> .layout) {
       block-size: auto;
       overflow: visible;
 
