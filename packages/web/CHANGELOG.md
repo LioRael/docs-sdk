@@ -1,5 +1,13 @@
 # @docs-sdk-dev/web
 
+## 0.13.2
+
+### Patch Changes
+
+- ecaf4f3: Restore Islands sidebar and footer styling in scoped React and Next.js documentation shells without leaking styles into the host page or component previews.
+- @docs-sdk-dev/core@0.13.2
+  - @docs-sdk-dev/reader@0.13.2
+
 ## 0.13.1
 
 ### Patch Changes
