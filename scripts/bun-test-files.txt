@@ -2,6 +2,7 @@ tests/audience-feed.test.ts
 tests/bound-tabs.test.ts
 tests/collection-view.test.ts
 tests/commands.test.ts
+tests/content-derivation.test.ts
 tests/content-json.test.ts
 tests/contextual-markdown.test.ts
 tests/contracts.test.ts
@@ -31,6 +32,7 @@ tests/playground.test.ts
 tests/projection.test.ts
 tests/react-document.test.ts
 tests/scoped-context.test.ts
+tests/scoped-dimensions.test.ts
 tests/semantic-outline.test.ts
 tests/solid-content.test.ts
 tests/solid-document.test.ts

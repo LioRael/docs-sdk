@@ -1,14 +1,14 @@
 import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
 
-const oxlint = new URL("../node_modules/oxlint/bin/oxlint", import.meta.url)
 const baseline = new URL("./unsafe-types.json", import.meta.url)
 const args = process.argv.slice(2)
+// Run the built-in even though package.json defines a lint script.
 const result = spawnSync(
   process.execPath,
   [
-    fileURLToPath(oxlint),
+    "lint",
+    "--no-script",
     "--report-unused-disable-directives",
     ...(args.length ? args : ["--format", "json"]),
   ],
@@ -16,7 +16,7 @@ const result = spawnSync(
 )
 if (result.error) throw result.error
 
-// Forward requested options to Oxlint for focused diagnostics and editor integrations.
+// Forward requested options to Bun lint for focused diagnostics and editor integrations.
 if (args.length) {
   process.stdout.write(result.stdout)
   process.stderr.write(result.stderr)
@@ -85,6 +85,6 @@ for (const [area, entries] of debt) {
 }
 const total = [...debt.values()].flat().reduce((sum, items) => sum + items.length, 0)
 console.log(
-  `Oxlint checked ${report.number_of_files} files. Existing unsafe-type diagnostics: ${total}.`,
+  `Bun lint checked ${report.number_of_files} files. Existing unsafe-type diagnostics: ${total}.`,
 )
 process.exitCode = result.status || Number(exceeded)
