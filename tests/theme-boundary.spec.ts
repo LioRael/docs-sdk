@@ -35,9 +35,13 @@ test("framework theme styles cannot cross host, live preview, or nested preset b
         <button data-slot="button">Host button</button>
         <div class="layout" id="host-layout">Host layout</div>
         <div id="host-popup" data-slot="select-content">Host popup</div>
+        <nav class="sidebar"><ul id="host-list"><li>Host list</li></ul></nav>
       </header>
       <section data-docs-theme-scope data-docs-islands-shell data-docs-renderer="react">
         <div class="layout">
+          <nav class="sidebar">
+            <ul id="docs-list"><li><span>Group</span><ul><li><a href="/selected" aria-current="page">Selected</a></li></ul></li></ul>
+          </nav>
           <main class="prose">
             <button data-slot="button">Islands button</button>
             <div data-docs-example-frame>
@@ -70,6 +74,11 @@ test("framework theme styles cannot cross host, live preview, or nested preset b
       </section>
     </body></html>`)
   const host = page.getByRole("button", { name: "Host button" })
+  const hostList = page.locator("#host-list")
+  const hostListBefore = await hostList.evaluate((el) => {
+    const style = getComputedStyle(el)
+    return [style.listStyleType, style.paddingInlineStart]
+  })
   const hostBefore = await host.evaluate((button) => {
     const style = getComputedStyle(button)
     return [style.display, style.boxShadow, style.padding]
@@ -81,6 +90,20 @@ test("framework theme styles cannot cross host, live preview, or nested preset b
       return [style.display, style.boxShadow, style.padding]
     }),
   ).toEqual(hostBefore)
+  expect(
+    await hostList.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [style.listStyleType, style.paddingInlineStart]
+    }),
+  ).toEqual(hostListBefore)
+  const docsLists = page.locator("#docs-list, #docs-list ul")
+  for (const list of await docsLists.all()) {
+    await expect(list).toHaveCSS("list-style-type", "none")
+    await expect(list).toHaveCSS("padding-inline-start", "0px")
+  }
+  const footer = page.locator(".site-footer")
+  await expect(footer).toHaveCSS("display", "flex")
+  await expect(footer).toHaveCSS("min-block-size", "56px")
   await expect(page.locator("#host-layout")).toHaveCSS("display", "block")
   await expect(page.locator("#custom-layout")).toHaveCSS("display", "block")
   await expect(page.locator("#host-popup")).toHaveCSS("box-shadow", "none")
