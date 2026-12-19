@@ -1,5 +1,15 @@
 # @docs-sdk-dev/vite
 
+## 0.13.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @docs-sdk-dev/core@0.13.1
+  - @docs-sdk-dev/web@0.13.1
+  - @docs-sdk-dev/node@0.13.1
+  - @docs-sdk-dev/reader@0.13.1
+
 ## 0.13.0
 
 ### Patch Changes

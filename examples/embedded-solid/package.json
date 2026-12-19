@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@docs-sdk-dev/web": "workspace:*",
-    "@docs-sdk-dev/reader": "0.13.0",
+    "@docs-sdk-dev/reader": "0.13.1",
     "@docs-sdk-dev/core": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
     "@solidjs/vite-plugin": "3.0.1",
