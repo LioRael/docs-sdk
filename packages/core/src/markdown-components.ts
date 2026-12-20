@@ -396,7 +396,7 @@ export function includeDimensions(node: Jsx): Record<string, string> | undefined
   if (attrs.length !== 1) return
   const entries = objectEntries(attributeExpression(attrs[0]!))
   if (!entries) return
-  const result: Record<string, string> = Object.create(null)
+  const result = Object.create(null) as Record<string, string>
   for (const [name, value] of entries) {
     const text = literal(value)
     if (!name.trim() || typeof text !== "string" || !text.trim() || Object.hasOwn(result, name))
