@@ -111,7 +111,7 @@ Keep Islands when you want the default design. To supply the entire appearance, 
 | Standalone React or Solid  | Omit the corresponding `@docs-sdk-dev/react/styles.css` or `@docs-sdk-dev/solid/ui-sdk-layout.css` import. Import your own stylesheet from the host instead. |
 | Next.js App Router         | Omit `@docs-sdk-dev/next/styles.css` in the layout wrapping your docs routes. Next uses the same React document parts.                                       |
 
-In a standalone host, also omit any opt-in plugin stylesheets and generated theme token CSS if you do not want them. Keep the existing route loader and [document composition](/framework/hosts/#compose-a-document); replacing CSS does not change the publication, anchors, or how interactive controls are activated. CSS imported by your own components or example previews is independent of the document theme.
+In a standalone host, also omit any opt-in plugin stylesheets and generated theme token CSS if you do not want them. If your installed React or Next.js adapter offers the `DocsPage` `themeConfig` prop, pass `themeConfig={false}` to skip the page’s generated tokens as well. Keep the existing route loader and [document composition](/framework/hosts/#compose-a-document); replacing CSS does not change the publication, anchors, or how interactive controls are activated. CSS imported by your own components or example previews is independent of the document theme.
 
 For example, keep your layout and wrap `Document.Root` (or `regions.article()` in a Site layout) in a container:
 

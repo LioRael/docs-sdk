@@ -910,6 +910,48 @@ test("Next renders Twoslash types prepared with its publication for pointer and 
   )
 })
 
+test("the Islands shell docks its header below the banner and keeps Ask AI off the footer", async ({
+  page,
+}) => {
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!
+  const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme })
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport)
+      await page.goto(origin + "/guide/start")
+      const theme = colorScheme === "dark" ? "Dark" : "Light"
+      await page
+        .getByRole("group", { name: "Appearance" })
+        .getByRole("button", { name: theme })
+        .click()
+      await expect(page.locator("html")).toHaveAttribute("data-docs-theme", colorScheme)
+      await expect(page.locator(".docs-banner")).toBeVisible()
+      const banner = await box(".docs-banner")
+      const header = await box(".bar")
+      expect(header.y).toBeGreaterThanOrEqual(banner.y + banner.height)
+      if (viewport.width > 760) {
+        // The docked header and its brand sit inside the sidebar panel, below the banner.
+        const sidebar = await box(".layout > .ui-sidebar-rail")
+        expect(header.y).toBeCloseTo(sidebar.y, 0)
+        expect((await box(".bar .brand")).y).toBeGreaterThan(sidebar.y)
+      }
+      const ask = page.getByRole("button", { name: "Ask AI" })
+      await expect(ask).toBeVisible()
+      const appearance = await box(".site-footer .footer-appearance")
+      expect(overlaps((await ask.boundingBox())!, appearance)).toBe(false)
+    }
+  }
+  await page
+    .getByRole("group", { name: "Appearance" })
+    .getByRole("button", { name: "System" })
+    .click()
+})
+
 test("React theme plugins add a banner, page actions, image zoom and Ask AI to Next pages", async ({
   page,
 }) => {

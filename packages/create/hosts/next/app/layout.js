@@ -4,7 +4,6 @@ import "@docs-sdk-dev/next/styles.css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"
 import { DocsDevRefresh } from "@docs-sdk-dev/next/server"
 import { docs } from "../lib/docs.js"
-import theme from "../site/theme.mjs"
 
 export default function Layout({ children }) {
   return (
@@ -17,7 +16,7 @@ export default function Layout({ children }) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
-        <style>{themeTokenStyles(resolveTheme({}, theme.tokens))}</style>
+        <style>{themeTokenStyles(resolveTheme())}</style>
       </head>
       <body>
         {children}

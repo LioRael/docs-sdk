@@ -190,7 +190,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
         --islands-host-sidebar: var(--islands-rail-width);
       }
 
-      &:has(> .ui-outline-rail) {
+      /* Home and full pages keep only the compact outline, like the Site grid. */
+      &:has(> .ui-outline-rail):not([data-layout="home"], [data-layout="full"]) {
         --islands-host-outline: var(--islands-rail-width);
       }
     }
@@ -199,6 +200,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
 
   .layout > main {
     --docs-reading-scroll: pane;
+    /* Visually hidden content, such as a type table's header, scrolls and clips with the article pane. */
+    position: relative;
     inline-size: 100%;
     min-inline-size: 0;
     max-inline-size: none;
@@ -561,7 +564,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       ):has(> .layout > .ui-sidebar-rail)
       > .bar {
       position: absolute;
-      inset: var(--islands-gap) auto auto var(--islands-gap);
+      inset-block: var(--islands-gap) auto;
+      /* banner.css names the layout, so the docked header moves down with the sidebar.
+         Without that anchor, auto keeps the header at the shell's content start. */
+      inset-block-start: anchor(--docs-layout top);
       inset-inline: var(--islands-gap) auto;
       display: grid;
       inline-size: var(--islands-rail-width);

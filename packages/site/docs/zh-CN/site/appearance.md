@@ -32,6 +32,8 @@ export default defineConfig({
 
 如果应用已有页面框架，可使用对应的[原生适配器](https://docs-sdk.dev/zh-CN/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
 
+在 React 和 Next.js 中，`DocsPage` 会写入所传主题的 `tokens`，因此更换主题即可改变页面颜色，无需修改布局。将宿主设置作为 `themeConfig` 传入，可让它们优先于主题令牌。
+
 ## 配置文档动效
 
 Islands 默认开启滑动高亮。切换 Dimension 时只有变化的局部内容会过渡，切换包管理器时只动安装命令。Site 遵循系统的「减少动态效果」设置。

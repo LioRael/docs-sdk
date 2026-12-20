@@ -110,7 +110,7 @@ Framework 宿主自行装配区域时，可以沿用相同的主题规则。从�
 | 独立 React 或 Solid         | 不导入对应的 `@docs-sdk-dev/react/styles.css` 或 `@docs-sdk-dev/solid/ui-sdk-layout.css`，改由宿主导入自己的样式表。 |
 | Next.js App Router          | 从包裹文档路由的布局里移除 `@docs-sdk-dev/next/styles.css`。Next 使用同一套 React 文档组件。                         |
 
-独立宿主如果不需要可选插件的样式表或生成的主题令牌 CSS，也不要导入这些文件。保留原来的路由加载器和[文档组件组合](/zh-CN/framework/hosts/#compose-a-document)。替换 CSS 不会改变发布物、锚点或交互控件的激活方式。你自己的组件或示例预览导入的样式不属于文档主题。
+独立宿主如果不需要可选插件的样式表或生成的主题令牌 CSS，也不要导入这些文件。如果你安装的 React 或 Next.js 适配器提供 `DocsPage` 的 `themeConfig` 属性，请传入 `themeConfig={false}`，同时关闭页面生成的主题令牌。保留原来的路由加载器和[文档组件组合](/zh-CN/framework/hosts/#compose-a-document)。替换 CSS 不会改变发布物、锚点或交互控件的激活方式。你自己的组件或示例预览导入的样式不属于文档主题。
 
 例如，保留布局，在 `Document.Root`（Site 布局里是 `regions.article()`）外加一个容器：
 
