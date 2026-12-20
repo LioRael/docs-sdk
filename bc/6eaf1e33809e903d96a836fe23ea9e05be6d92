@@ -1,0 +1,59 @@
+packages/site/assets/react-render.ts
+  s_a8b5a5497f3f70::t_ed0c5e11bf5560 492-493
+packages/solid/docs/framework/hosts.md
+  s_a8b5a5497f3f70::t_ac39b6a17d95b9 89
+packages/react/src/server.ts
+  s_a8b5a5497f3f70::t_ed0c5e11bf5560 1074
+  s_a8b5a5497f3f70::t_9c118b9640a9a4 3-4,218-222,1073,1075-1082,1089,1092-1112
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_a8b5a5497f3f70::t_2c3e0b006795f1 120
+packages/create/hosts/react/README.md
+  s_a8b5a5497f3f70::t_ac46f60d251bb8 11
+.changeset/react-theme-tokens.md
+  s_a8b5a5497f3f70::t_afe079428c6174 1-6
+tests/document-presentation.test.ts
+  s_a8b5a5497f3f70::t_868c8e2c4f807b 377,379-380,407,409-427
+  s_a8b5a5497f3f70::t_71685de92c1632 8,12,376,378,381-406,408
+packages/create/hosts/next/app/layout.js
+  s_a8b5a5497f3f70::t_1677c6b665f677 19
+apps/web/content/pages/framework/hosts.mdx
+  s_a8b5a5497f3f70::t_2c3e0b006795f1 123
+packages/next/docs/zh-CN/framework/hosts.md
+  s_a8b5a5497f3f70::t_ac39b6a17d95b9 77
+apps/web/content/pages/site/appearance.md
+  s_a8b5a5497f3f70::t_2c3e0b006795f1 40-47
+packages/react/docs/framework/hosts.md
+  s_a8b5a5497f3f70::t_ac39b6a17d95b9 73
+packages/site/docs/site/appearance.md
+  s_a8b5a5497f3f70::t_ac39b6a17d95b9 35-42
+packages/site/docs/zh-CN/site/appearance.md
+  s_a8b5a5497f3f70::t_ac39b6a17d95b9 35-42
+packages/next/docs/framework/hosts.md
+  s_a8b5a5497f3f70::t_ac39b6a17d95b9 79
+packages/create/hosts/react/server.mjs
+  s_a8b5a5497f3f70::t_1677c6b665f677 65
+packages/react/docs/zh-CN/framework/hosts.md
+  s_a8b5a5497f3f70::t_ac39b6a17d95b9 73
+packages/solid/docs/zh-CN/framework/hosts.md
+  s_a8b5a5497f3f70::t_ac39b6a17d95b9 89
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_a8b5a5497f3f70::t_2c3e0b006795f1 39-46
+packages/create/hosts/next/README.md
+  s_a8b5a5497f3f70::t_ac46f60d251bb8 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bc6eaf1e33809e903d96a836fe23ea9e05be6d92",
+  "prompts": {},
+  "sessions": {
+    "s_a8b5a5497f3f70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "95514c7f-f4cd-4cd5-8072-4b8eb15673d0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
