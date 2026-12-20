@@ -68,6 +68,8 @@ export function HelpArticle({ document }: { document: CompiledDocument }) {
 
 参阅[目录、阅读与反馈](https://docs-sdk.dev/zh-CN/framework/reading/)。用 `Outline.Root`、`Outline.List` 和根据已解析锚点生成的链接排列语义目录。自定义服务端布局可在 `Document.Root` 启用 `trackOutline`，为文档绑定滚动跟踪。如果由嵌套窗格滚动，用 `data-docs-scroll-root` 标记它。`Reading` 提供进度和偏好设置，`Feedback` 使用宿主提供的提交回调。JavaScript 加载前，链接和已发布的正文就可以使用。
 
+如果宿主自行提供 CSS，参见[只使用自己的样式](https://docs-sdk.dev/zh-CN/framework/custom-layout/#use-your-own-styles)。
+
 ## 在不同宿主间共享主题
 
 跨宿主可以使用同一套主题令牌和样式。两个适配器都导出 `defineTokens`、`resolveTheme` 和 `themeTokenStyles`。原生主题可以继承令牌，并只替换一个令牌在某种外观下的值。Site 在构建样式表时应用令牌。在 React 或 Next.js 中，在文档头部渲染 `themeTokenStyles(resolveTheme())` 以提供默认令牌。`DocsPage` 会随页面写入所传主题的令牌。传入 `themeConfig` 可让宿主的主题设置优先于主题令牌；如果宿主自行写入全部令牌 CSS，则传入 `false`。要覆盖区域、布局或内容渲染器，从原生适配器调用 `defineTheme()`。布局会收到 `header`、`navigation`、`article`、`outline`、`footer` 等具名区域，并可将它们与宿主控件组合。共享 Web 模型负责解析导航、搜索结果和受上下文控制的选择，各适配器使用自己的原生组件渲染。Next.js 使用 React 适配器。

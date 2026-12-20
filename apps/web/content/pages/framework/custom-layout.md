@@ -101,9 +101,46 @@ Framework hosts can apply the same theme rules when they assemble their own regi
 
 Set `site.theme.cssMode: "extend"` to add `site/style.css` after the default skin. With `"replace-skin"`, that file supplies the skin and can use the generated global and scoped CSS tokens. Use `"replace"` when your stylesheet also supplies all tokens. Both replacement modes require `site/style.css`.
 
-Use `site.theme.cssMode: "none"` to keep the same documents and interactive controls without SDK theme styles. This mode does not require `site/style.css`; if you provide one, Site loads it. The built-in visual styles of enhanced controls do not load on interaction. Styles authored by your own components remain available.
+## Use your own styles [#use-your-own-styles]
 
-When you embed raw React or Solid document components in an app, import the framework’s theme stylesheet only if you want its default skin. To keep the shell and style an isolated region yourself, put the region inside an element with `data-docs-style-isolate` and supply your own CSS.
+Keep Islands when you want the default design. To supply the entire appearance, use the same document components without the SDK stylesheet. No separate headless theme is needed.
+
+| Host                       | How to opt out                                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Docs Site (Solid or React) | Set `site.theme.cssMode: "none"` in `docs.config.ts`. Add `site/style.css` for your styles, or leave it out to render without a stylesheet.                  |
+| Standalone React or Solid  | Omit the corresponding `@docs-sdk-dev/react/styles.css` or `@docs-sdk-dev/solid/ui-sdk-layout.css` import. Import your own stylesheet from the host instead. |
+| Next.js App Router         | Omit `@docs-sdk-dev/next/styles.css` in the layout wrapping your docs routes. Next uses the same React document parts.                                       |
+
+In a standalone host, also omit any opt-in plugin stylesheets and generated theme token CSS if you do not want them. If your installed React or Next.js adapter offers the `DocsPage` `themeConfig` prop, pass `themeConfig={false}` to skip the page’s generated tokens as well. Keep the existing route loader and [document composition](/framework/hosts/#compose-a-document); replacing CSS does not change the publication, anchors, or how interactive controls are activated. CSS imported by your own components or example previews is independent of the document theme.
+
+For example, keep your layout and wrap `Document.Root` (or `regions.article()` in a Site layout) in a container:
+
+```html
+<div class="product-guide">
+  <!-- Render your Document.Root and its content here. -->
+</div>
+```
+
+Then add only the styles you need to your host stylesheet, or to `site/style.css` on Site:
+
+```css
+.product-guide {
+  max-inline-size: 68ch;
+  margin-inline: auto;
+}
+
+.product-guide [data-docs-callout] {
+  border-inline-start: 0.25rem solid currentColor;
+  padding: 0.75rem 1rem;
+}
+
+.product-guide [role="tab"]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+```
+
+Check a page containing a callout and a tab set. The callout should pick up only your styles, while keyboard navigation and the selected tab panel still work. If you see the default skin, check the nearest layout for a CSS import. If you want Islands around the page and only one custom region, use `data-docs-style-isolate` on that region instead of disabling styles for the whole host.
 
 ## Order reading controls [#order-reading-controls]
 
