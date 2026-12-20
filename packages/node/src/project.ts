@@ -1650,10 +1650,14 @@ export function project(
     type Node = PageInput | Pending
     type IncludeParams = NonNullable<ProjectDefinition["values"]>["params"]
     const completed = new Map<Node, Map<string, Document>>()
-    function remember(node: Node, params: IncludeParams) {
+    function remember(node: Node, params: IncludeParams, includeContext?: Context) {
       let entries = completed.get(node)
       if (!entries) completed.set(node, (entries = new Map()))
-      const key = params ? canonicalJson(params) : ""
+      const key = includeContext
+        ? canonicalJson([params ?? {}, includeContext])
+        : params
+          ? canonicalJson(params)
+          : ""
       return {
         read() {
           return entries.get(key)
@@ -1670,6 +1674,7 @@ export function project(
       documentValues?: { params?: Arguments; props?: Arguments; state?: Arguments },
       captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
       observeInclude?: (document: Document) => void,
+      includeContext?: Context,
     ) {
       const routeParameters = "file" in node ? node.routeParameters : undefined
       if (chain.includes(node))
@@ -1681,6 +1686,8 @@ export function project(
       return makeCompiler(
         async (target, context, source) => {
           const at = { source, line: target.line }
+          // Carry a selected branch into nested references, never into the containing document.
+          context = { ...includeContext, ...context, ...target.dimensions }
           const relative = /^\.\.?\//.test(target.ref)
           const file = relative
             ? posix.normalize(posix.join(posix.dirname(source), target.ref))
@@ -1700,7 +1707,7 @@ export function project(
             file !== undefined && !localFiles.has(file) && !draftFiles.has(file)
               ? sharedPage(file)
               : undefined
-          const found = resolveContext<Member & { context: Record<string, string> }>(
+          const candidates =
             file === undefined
               ? (local.get(target.ref.replace(/^document:/, "")) ?? [])
               : [...filePages, ...(reusable ? [reusable] : [])].flatMap((page) =>
@@ -1711,7 +1718,29 @@ export function project(
                         },
                       ]
                     : [],
+                )
+          const pins = Object.entries(target.dimensions ?? {})
+          const matching = pins.length
+            ? candidates.filter(({ context: dimensions, page }) =>
+                pins.every(
+                  ([name, value]) =>
+                    dimensions[name] === value ||
+                    (dimensions[name] === undefined &&
+                      page &&
+                      !page.contextScope?.locked?.includes(name) &&
+                      scoped
+                        ?.definitions(page)
+                        .some(
+                          (axis) =>
+                            axis.name === name &&
+                            axis.kind === "preference" &&
+                            axis.values.includes(value),
+                        )),
                 ),
+              )
+            : candidates
+          const found = resolveContext<Member & { context: Record<string, string> }>(
+            matching,
             context,
           )
           if (found.status !== "exact")
@@ -1723,7 +1752,15 @@ export function project(
                   : draftRefs.has(target.ref.replace(/^document:/, ""))
               )
                 ? "A published document cannot include a draft: " + target.ref
-                : target.ref + ": " + found.status,
+                : target.ref +
+                    ": " +
+                    (pins.length
+                      ? "No compatible document variant explicitly declares " +
+                        pins.map(([name, value]) => name + "=" + value).join(", ") +
+                        " (" +
+                        found.status +
+                        ")."
+                      : found.status),
               at,
             )
           const { generated, pending, page } = found.value
@@ -1750,6 +1787,7 @@ export function project(
                   preserveTree,
                   target.inputs,
                   at,
+                  target.dimensions || includeContext ? context : undefined,
                 ))
           let doc = included
           if (included.contextVariants?.length) {
@@ -1860,8 +1898,9 @@ export function project(
       captureTree = false,
       inputs?: DocumentInputs,
       location?: { source: string; line?: number },
+      includeContext?: Context,
     ): Promise<Document> {
-      const memo = remember(page, args)
+      const memo = remember(page, args, includeContext)
       const cached = !inputs && memo.read()
       if (cached && (!captureTree || compiledTrees.has(cached))) return cached
       const literalParams =
@@ -1876,8 +1915,28 @@ export function project(
         ...(page.state && { state: page.state }),
       }
       const raw = page.text ?? snapshot.files.get(page.file)?.text
-      const inherited = { ...page.dimensions, ...page.contextScope?.values }
       const axes = scoped?.definitions(page) ?? []
+      const selectedInputs =
+        includeContext &&
+        Object.fromEntries(
+          Object.entries(includeContext).filter(
+            ([name, value]) =>
+              !Object.hasOwn(page.dimensions ?? {}, name) &&
+              !page.contextScope?.locked?.includes(name) &&
+              axes.some((axis) => axis.name === name && axis.values.includes(value)),
+          ),
+        )
+      const selectedPage =
+        selectedInputs && Object.keys(selectedInputs).length
+          ? {
+              ...page,
+              contextScope: {
+                ...page.contextScope,
+                values: { ...page.contextScope?.values, ...selectedInputs },
+              },
+            }
+          : page
+      const inherited = { ...page.dimensions, ...selectedPage.contextScope?.values }
       const template =
         typeof page.meta?.template === "string" && definition.templates?.get(page.meta.template)
       const path = template && templateDataPath(template.source)
@@ -1947,7 +2006,7 @@ export function project(
       }
       const compiler = captureTree
         ? undefined
-        : scopeCompiler(page, chain, values, undefined, observeInclude)
+        : scopeCompiler(page, chain, values, undefined, observeInclude, includeContext)
       async function build(input: PageInput, context: Context) {
         const trees: NonNullable<IncludedMarkdown["tree"]>[] = []
         const viewCompiler =
@@ -1958,6 +2017,7 @@ export function project(
             values,
             (tree) => trees.push(structuredClone(tree)),
             observeInclude,
+            includeContext,
           )
         const document = await compileAuthored(
           input,
@@ -2000,7 +2060,10 @@ export function project(
           conditions?.variants ??
           dataContexts?.variants.map((variant) => ({ ...variant, text: raw })) ??
           []
-        document = await build(conditions ? { ...page, text: conditions.text } : page, current)
+        document = await build(
+          conditions ? { ...selectedPage, text: conditions.text } : selectedPage,
+          { ...selectedInputs, ...current },
+        )
         if (selected.size !== keyCount) continue
         if (variants.length) {
           document.contextDefaults = current
@@ -2008,14 +2071,14 @@ export function project(
             variants.map(async ({ context, requested, text }) => {
               const variant = await build(
                 {
-                  ...page,
+                  ...selectedPage,
                   text,
                   contextScope: {
-                    ...page.contextScope,
-                    values: { ...page.contextScope?.values, ...requested },
+                    ...selectedPage.contextScope,
+                    values: { ...selectedPage.contextScope?.values, ...requested },
                   },
                 },
-                context,
+                { ...selectedInputs, ...context },
               )
               variant.contextScope = document.contextScope
               return { context, document: variant }

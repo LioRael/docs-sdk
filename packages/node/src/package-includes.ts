@@ -126,6 +126,22 @@ export function packageIncludes(
       return fail(target.package + "/" + target.export + ": " + item.status)
     if (item.kind !== "markdown")
       return fail("Include requires a document or section export: " + target.export)
+    for (const [name, value] of Object.entries(target.dimensions ?? {})) {
+      const mappedNames = Object.entries(mounted?.dimensions ?? {})
+        .filter(([, host]) => host === name)
+        .map(([upstream]) => upstream)
+      const upstream = mappedNames.length ? mappedNames : [name]
+      if (upstream.some((axis) => item.identity.dimensions[axis] !== value))
+        throw new DocsError(
+          "DOCS_CONTENT_REFERENCE",
+          "Package Include did not resolve an export explicitly declaring " +
+            name +
+            "=" +
+            value +
+            ".",
+          { source, line: target.line },
+        )
+    }
     const component = await result.readComponent(target.export, upstreamContext)
     const origin = target.package + "@" + result.software.version + "/"
     let url: string | undefined

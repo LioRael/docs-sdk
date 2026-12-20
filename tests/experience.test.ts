@@ -704,6 +704,18 @@ test("MDX embeds only authorized package exports with exact publication and edit
     content: [include(doc("help/start")), include(packageDoc("host-help", "article"))],
   }
   assert.deepEqual(await composed.compose(view), parts)
+  const pinnedView: ContentView = {
+    id: "pinned-help",
+    content: [
+      include(doc("help/start"), { dimensions: { locale: "fr" } }),
+      include(packageDoc("host-help", "article"), { dimensions: { locale: "fr" } }),
+      include(doc("help/start")),
+    ],
+  }
+  assert.deepEqual(
+    (await composed.compose(pinnedView)).map((part) => part.status),
+    ["unavailable", "unavailable", "exact"],
+  )
   assert.equal(
     (await composed.readPackage(packageDoc("host-help", "undeclared"))).status,
     "missing",
@@ -1990,4 +2002,156 @@ test("a configured discover/extract source validates its options and record sche
     code: "DOCS_SOURCE_INVALID",
     location: { source: "data.json" },
   })
+})
+
+test("Include dimension pins affect only the selected branch, including in mixed Tab and Accordion panels", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-include-dimensions-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const guide = join(root, "content/pages/guide")
+  const file = async (path: string, text: string) => {
+    const target = join(guide, path)
+    await mkdir(resolve(target, ".."), { recursive: true })
+    await writeFile(target, text)
+  }
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `export default { dimensions: {
+      locale: { kind: "edition", values: ["en", "zh"], default: "zh" },
+      framework: { kind: "edition", values: ["react", "solid"], default: "solid" },
+      version: { kind: "edition", values: ["v1", "v2"], default: "v1" },
+    } }`,
+  )
+  for (const locale of ["en", "zh"]) {
+    await file(
+      "@locale=" + locale + "/middle.mdx",
+      '# Middle\n\n<Include ref="guide/leaf" section="body" />',
+    )
+    for (const framework of ["react", "solid"]) {
+      for (const version of ["v1", "v2"]) {
+        await file(
+          "@locale=" + locale + "/@framework=" + framework + "/@version=" + version + "/leaf.md",
+          "# Leaf\n\n" + locale + "-" + framework + "-" + version + " release.",
+        )
+      }
+    }
+  }
+  await file("shared.md", "# Shared\n\nShared instructions.")
+  const entry = "@locale=zh/@framework=react/@version=v2/start.mdx"
+  const text = [
+    "# Start",
+    "",
+    "<Tabs>",
+    '<Tab title="English">',
+    "",
+    "Tab introductory [link](https://example.com/tab).",
+    "",
+    "- Tab first item",
+    "- Tab second item",
+    "",
+    "```js",
+    'console.log("tab code")',
+    "```",
+    "",
+    "<Callout>",
+    "",
+    "Tab callout content.",
+    "",
+    "</Callout>",
+    "",
+    '<Include ref="guide/middle" dimensions={{ locale: "en" }} key="english" />',
+    "",
+    "Tab ending paragraph.",
+    "",
+    "</Tab>",
+    "</Tabs>",
+    "",
+    '<Include ref="guide/leaf" section="body" key="chinese" />',
+    "",
+    '<Accordions type="single">',
+    '<Accordion id="original" title="Original">',
+    "",
+    "Accordion introductory [link](https://example.com/accordion).",
+    "",
+    "1. Accordion first item",
+    "2. Accordion second item",
+    "",
+    "```sh",
+    "echo accordion code",
+    "```",
+    "",
+    '<Include ref="guide/middle" dimensions={{ locale: "en" }} key="original" />',
+    "",
+    "<Callout>",
+    "",
+    "Accordion callout content.",
+    "",
+    "</Callout>",
+    "",
+    "Accordion ending paragraph.",
+    "",
+    "</Accordion>",
+    "</Accordions>",
+    "",
+    '<Include ref="guide/shared" section="body" />',
+  ].join("\n")
+  await file(entry, text)
+  await file(entry.replace("framework=react", "framework=solid"), text)
+  const compile = async () => {
+    const snap = await capture(root)
+    return project(snap, await loadProject(root, snap)).compile()
+  }
+  const pages = await compile()
+  for (const framework of ["react", "solid"]) {
+    const page = pages.find(
+      (item) => item.identity.id === "start" && item.identity.dimensions.framework === framework,
+    )!
+    assert.equal(page.identity.dimensions.locale, "zh")
+    assert.equal(page.identity.dimensions.version, "v2")
+    const body = page.sections[0]!.artifacts[0]!
+    for (const output of [body.html, body.markdown]) {
+      assert.match(output, new RegExp("en-" + framework + "-v2 release"))
+      assert.match(output, new RegExp("zh-" + framework + "-v2 release"))
+      assert.match(output, /Shared instructions/)
+      assert.doesNotMatch(output, /-v1 release/)
+      const tabParts = [
+        "https://example.com/tab",
+        "Tab first item",
+        "Tab second item",
+        "tab code",
+        "Tab callout content.",
+        "en-" + framework + "-v2 release",
+        "Tab ending paragraph.",
+      ]
+      const accordionParts = [
+        "https://example.com/accordion",
+        "Accordion first item",
+        "Accordion second item",
+        "accordion code",
+        "en-" + framework + "-v2 release",
+        "Accordion callout content.",
+        "Accordion ending paragraph.",
+      ]
+      let end = 0
+      for (const part of [...tabParts, ...accordionParts]) {
+        const index = output.indexOf(part, end)
+        assert.ok(index >= end, "Missing or misplaced panel content: " + part + "\n" + output)
+        end = index + part.length
+      }
+    }
+    const html = body.html
+    assert.match(html, /<ul>[\s\S]*Tab first item[\s\S]*<\/ul>/)
+    assert.match(html, /<ol>[\s\S]*Accordion first item[\s\S]*<\/ol>/)
+    assert.match(html, /<pre[\s\S]*tab code[\s\S]*<\/pre>/)
+    assert.match(html, /<pre[\s\S]*accordion code[\s\S]*<\/pre>/)
+    assert.match(html, /data-docs-tabs/)
+    assert.match(html, /data-docs-accordions/)
+  }
+  await file(
+    entry,
+    text.replace(
+      '<Include ref="guide/shared" section="body" />',
+      '<Include ref="guide/shared" dimensions={{ locale: "en" }} />',
+    ),
+  )
+  await assert.rejects(compile(), /explicitly declares locale=en/)
 })

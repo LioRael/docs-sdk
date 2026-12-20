@@ -15,6 +15,7 @@ import {
   conditionTest,
   codeSourceAttributes,
   includeArguments,
+  includeDimensions,
 } from "./markdown-components.js"
 import { projectMdx } from "./markdown-mdx-projection.js"
 import { mdxNamedValue, parseMdx } from "./markdown-mdx.js"
@@ -106,6 +107,7 @@ export function bindingMarkup(content: import("./model.js").SemanticContent) {
       attributes +
       (content.key ? attr("key", content.key) : "") +
       (content.with ? " with={" + JSON.stringify(content.with) + "}" : "") +
+      (content.dimensions ? " dimensions={" + JSON.stringify(content.dimensions) + "}" : "") +
       " />"
     )
   }
@@ -142,7 +144,7 @@ export interface IncludedMarkdown {
   url?: string
 }
 export type ResolvePackageInclude = (
-  target: PackageInclude & { args?: Arguments },
+  target: PackageInclude & { args?: Arguments; dimensions?: Record<string, string>; line?: number },
   context: Record<string, string>,
   source: string,
 ) => Promise<IncludedMarkdown>
@@ -155,6 +157,7 @@ export type ResolveDocumentInclude = (
     line?: number
     key: string
     inputs?: DocumentInputs
+    dimensions?: Record<string, string>
   },
   context: Record<string, string>,
   source: string,
@@ -713,6 +716,21 @@ export async function prepareIncludes(
         "Include with expects a JSON object with optional ref() values.",
         at,
       )
+    const dimensions = includeDimensions(element)
+    if (!dimensions)
+      throw new DocsError(
+        "DOCS_CONTENT_ARGUMENT",
+        "Include dimensions expects a literal object of dimension names and string values.",
+        at,
+      )
+    const pins = Object.keys(dimensions).length ? dimensions : undefined
+    if (pins && props?.src)
+      throw new DocsError(
+        "DOCS_CONTENT_ARGUMENT",
+        "Use ref to select Include dimensions; src names a literal file.",
+        at,
+      )
+    const selected = pins ? { ...context, ...pins } : context
     const passed = Object.keys(args).length ? args : undefined
     const key = props?.key ?? "line-" + at.line + "-" + node.position?.start.column
     if (props?.key !== undefined && !/^[\w-]+$/.test(props.key))
@@ -744,8 +762,9 @@ export async function prepareIncludes(
           line: at.line,
           key,
           inputs: Object.keys(forwarded).length ? forwarded : undefined,
+          dimensions: pins,
         },
-        context,
+        selected,
         source,
       )
     } else if (props?.package) {
@@ -763,8 +782,14 @@ export async function prepareIncludes(
           at,
         )
       result = await resolve(
-        { package: props.package, export: props.export, args: passed },
-        context,
+        {
+          package: props.package,
+          export: props.export,
+          args: passed,
+          dimensions: pins,
+          line: at.line,
+        },
+        selected,
         source,
       )
       if (result.component) {
@@ -780,7 +805,7 @@ export async function prepareIncludes(
           component.markdown,
           props.package + "/" + component.source,
           level,
-          context,
+          selected,
           resolve,
           undefined,
           undefined,

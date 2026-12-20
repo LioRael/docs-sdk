@@ -75,7 +75,8 @@ export function attributes(node: Pick<Jsx, "attributes">) {
 export function bindingAttributes(node: Jsx) {
   if (node.children?.length) return null
   const attrs = node.attributes?.filter(
-    (attribute) => node.name !== "Include" || attribute.name !== "with",
+    (attribute) =>
+      node.name !== "Include" || (attribute.name !== "with" && attribute.name !== "dimensions"),
   )
   const props = attributes({ attributes: attrs })
   if (!props || Object.keys(props).length !== attrs?.length) return null
@@ -387,6 +388,22 @@ export function conditionTest(element: Jsx): boolean | string | undefined {
   const expression = attributeExpression(test)
   const value = literal(expression)
   return typeof value === "boolean" ? value : referenceLiteral(expression)
+}
+/** Parse a finite, literal Include selection without evaluating MDX. */
+export function includeDimensions(node: Jsx): Record<string, string> | undefined {
+  const attrs = node.attributes?.filter((attribute) => attribute.name === "dimensions") ?? []
+  if (attrs.length === 0) return {}
+  if (attrs.length !== 1) return
+  const entries = objectEntries(attributeExpression(attrs[0]!))
+  if (!entries) return
+  const result = Object.create(null) as Record<string, string>
+  for (const [name, value] of entries) {
+    const text = literal(value)
+    if (!name.trim() || typeof text !== "string" || !text.trim() || Object.hasOwn(result, name))
+      return
+    result[name] = text
+  }
+  return result
 }
 /** Parse Include input without evaluating the MDX expression. */
 export function includeArguments(

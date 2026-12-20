@@ -30,7 +30,7 @@ export function packageDoc(name: string, exported: string) {
 export type DocumentTarget = ReturnType<typeof doc> | ReturnType<typeof packageDoc>
 export function include<Target extends DocumentTarget>(
   target: Target,
-  options: { with?: Arguments; key?: string } = {},
+  options: { with?: Arguments; key?: string; dimensions?: Record<string, string> } = {},
 ) {
   return { include: target, ...options }
 }
