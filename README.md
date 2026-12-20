@@ -37,6 +37,8 @@ Check the installed CLI's `docs --help` for the commands available in your relea
 - [Docs Framework](https://docs-sdk.dev/framework/overview/) to render documentation inside an existing app.
 - [Docs SDK](https://docs-sdk.dev/sdk/overview/) to compile or read documentation from another tool.
 
+For an awesome-list or project directory, copy the [resource catalogue starter](starter/catalogue). One Markdown file supplies the detail page, filterable directory, and generated README listing.
+
 ## Develop locally
 
 ```sh
