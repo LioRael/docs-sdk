@@ -2,7 +2,15 @@ import { navigationChrome } from "./navigation-chrome.js"
 import type { SiteThemeChrome, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
-import { Children, createElement, Fragment, lazy, Suspense, type ComponentType, type ReactNode } from "react"
+import {
+  Children,
+  createElement,
+  Fragment,
+  lazy,
+  Suspense,
+  type ComponentType,
+  type ReactNode,
+} from "react"
 import type { Document as CompiledDocument, ResolvedMetadata } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
