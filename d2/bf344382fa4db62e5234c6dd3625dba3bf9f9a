@@ -1,0 +1,19 @@
+packages/web/styles/sketch.css
+  s_f10b958ab77405::t_260e30aec502bc 254-293
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2bf344382fa4db62e5234c6dd3625dba3bf9f9a",
+  "prompts": {},
+  "sessions": {
+    "s_f10b958ab77405": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "525d921d-e9de-4d21-9c99-c33dafa48cc6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
