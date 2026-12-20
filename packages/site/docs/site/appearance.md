@@ -225,6 +225,36 @@ Keyboard readers reach the types too. Tab moves to the first typed identifier in
 
 [React · Next.js · TwoSlash](https://docs-sdk.dev/site/appearance/#show-types-in-code-blocks)
 
+## Draw the site by hand
+
+`sketchTheme` redraws the Islands layout as ink on paper: cotton paper in light mode and warm charcoal in dark mode. Headings use the bundled Caveat font, and panels, code blocks and tables get uneven ink outlines. Section headings, inline code and the current page get a highlighter mark. Compose it in `site/theme.tsx` and import its stylesheet:
+
+```tsx title="site/theme.tsx"
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { sketchTheme } from "@docs-sdk-dev/solid/sketch"
+import "@docs-sdk-dev/solid/sketch.css"
+
+export default defineTheme({ extends: sketchTheme() })
+```
+
+The theme brings its own color and font tokens, exported as `sketchTokens`. Content components, menus, the search dialog, the outline, the [Islands homepage layouts](authoring.md#customize-the-islands-homepage) and the Markdown `layout: home` hero use the same look. Body text keeps the default font, and Chinese headings use a Kaiti font from the system because Caveat covers Latin only.
+
+Navigation entries whose `icon` names one of the theme's hand-drawn icons show that drawing: `arrow`, `book`, `bulb`, `check`, `chevron`, `close`, `code`, `copy`, `cube`, `danger`, `external`, `folder`, `gear`, `github`, `home`, `important`, `link`, `monitor`, `moon`, `note`, `pen`, `rocket`, `search`, `sparkle`, `star`, `sun`, `tip` and `warning`. Other names show no icon. Pass `icons` to add names or replace a drawing. Each entry returns markup for a 24-unit box that paints with `currentColor`:
+
+```tsx title="site/theme.tsx (partial)"
+sketchTheme({
+  icons: {
+    terminal: () => (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M4 6l6 6-6 6v-2l4-4-4-4zm8 10h8v2h-8z" />
+      </svg>
+    ),
+  },
+})
+```
+
+`SketchIcon` renders one of the built-in drawings in your own components, for example `<SketchIcon name="rocket" />`. React and Next hosts import the same theme from `@docs-sdk-dev/react/sketch`, as [the React plugins](#use-the-plugins-in-react-and-next) do.
+
 ## Use the plugins in React and Next
 
 [lib/docs-page.tsx · app/layout.tsx](https://docs-sdk.dev/site/appearance/#use-the-plugins-in-react-and-next)

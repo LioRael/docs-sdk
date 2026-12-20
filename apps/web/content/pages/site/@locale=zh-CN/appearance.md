@@ -295,6 +295,36 @@ await buildNext(process.argv.slice(2), ".next", output, options)
 
 所有选项见 [TwoSlash 扩展选项](/reference/api/site-plugin-twoslash/)。
 
+## 手绘风格 [#draw-the-site-by-hand]
+
+`sketchTheme` 把 Islands 布局重画成纸上的墨线：浅色模式是棉纸，深色模式是暖炭灰。标题使用内置的 Caveat 字体，面板、代码块和表格带有不规则的墨线描边，二级标题、行内代码和当前页面用荧光笔标出。在 `site/theme.tsx` 中组合它并导入样式表：
+
+```tsx title="site/theme.tsx"
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { sketchTheme } from "@docs-sdk-dev/solid/sketch"
+import "@docs-sdk-dev/solid/sketch.css"
+
+export default defineTheme({ extends: sketchTheme() })
+```
+
+主题自带颜色和字体 token，即 `sketchTokens`。内容组件、菜单、搜索对话框、目录、[Islands 首页布局](/zh-CN/site/authoring/#customize-the-islands-homepage)和 Markdown `layout: home` 首页都使用同样的风格。正文保留默认字体。Caveat 只覆盖拉丁字母，中文标题使用系统里的楷体。
+
+导航条目的 `icon` 如果是主题内置的手绘图标名，就显示对应的图标：`arrow`、`book`、`bulb`、`check`、`chevron`、`close`、`code`、`copy`、`cube`、`danger`、`external`、`folder`、`gear`、`github`、`home`、`important`、`link`、`monitor`、`moon`、`note`、`pen`、`rocket`、`search`、`sparkle`、`star`、`sun`、`tip` 和 `warning`。其他名称不显示图标。用 `icons` 添加新名称或替换已有图标，每项返回一个 24 单位、使用 `currentColor` 着色的图形：
+
+```tsx title="site/theme.tsx（片段）"
+sketchTheme({
+  icons: {
+    terminal: () => (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M4 6l6 6-6 6v-2l4-4-4-4zm8 10h8v2h-8z" />
+      </svg>
+    ),
+  },
+})
+```
+
+`SketchIcon` 可以在你自己的组件中渲染内置图标，例如 `<SketchIcon name="rocket" />`。React 和 Next 宿主从 `@docs-sdk-dev/react/sketch` 导入同一个主题，用法同 [React 插件](#use-the-plugins-in-react-and-next)。
+
 ## 在 React 和 Next 中使用插件 [#use-the-plugins-in-react-and-next]
 
 在 `pageActionsTheme()` 中设置 `placement: "outline"`，可将启用的操作移到桌面端页内目录。宿主的公开 Markdown 路径与默认 Next 端点不同时，通过 `markdown` 提供对应路径。
@@ -326,6 +356,16 @@ import "@docs-sdk-dev/react/ask-ai.css"
 ```
 
 复制页面会读取宿主在 `/api/markdown/<route>` 提供的 Markdown，Next 起步项目的路由处理器已提供这个地址。如果宿主在其他地址提供 Markdown，将 `markdown` 设为从路由到 URL 的函数。Next 通过 `basePath` 提供站点时，为 `askAiTheme` 设置 `base`，让回答中的链接保留该路径。在路由处理器中用 `createAskHandler` 提供问答端点。
+
+要在 React 或 Next 站点中使用手绘风格，从 `@docs-sdk-dev/react/sketch` 组合 `sketchTheme()`，并在根布局导入 `@docs-sdk-dev/react/sketch.css`。Next 的布局自己输出颜色 token，所以还要在那里传入主题的 token，否则只有描边，没有纸张颜色：
+
+```tsx title="app/layout.tsx（片段）"
+import "@docs-sdk-dev/react/sketch.css"
+import { sketchTokens } from "@docs-sdk-dev/react/sketch"
+
+// 在 <head> 中：
+;<style>{themeTokenStyles(resolveTheme({}, sketchTokens))}</style>
+```
 
 `@docs-sdk-dev/react/verified-examples` 中的 `verifiedExamplesTheme` 显示与 Site 相同的徽标，样式来自 `@docs-sdk-dev/react/verified-examples.css`。发布结果携带 `docs verify-examples` 记录的检查，因此 React 页面无需读取语义索引，就能在每个示例后显示徽标。
 
