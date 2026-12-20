@@ -11,6 +11,7 @@ import {
   privatePageHistoryScript,
   pageContextAttributes,
   resolvePageState,
+  siteDimensionSelectors,
 } from "./render-page-state.ts"
 import { createArtifactRenderer } from "./render-artifacts.tsx"
 import { dimensionValueIds } from "@docs-sdk-dev/reader"
@@ -444,21 +445,11 @@ function defaultHtmlPage(
       </div>
     )
   }
-  // A document can bind its own preference to tabs in the article. Keep the
-  // named control available to custom layouts without adding a second picker.
-  const inlinePreferences = new Set(
-    dimensionState.definitions.flatMap((axis) =>
-      axis.owner.kind === "document" &&
-      axis.kind === "preference" &&
-      axis.contextKey &&
-      document.sections.some((section) =>
-        section.artifacts.some((artifact) =>
-          artifact.html.includes(`data-docs-bound-key="${axis.contextKey}"`),
-        ),
-      )
-        ? [axis.name]
-        : [],
-    ),
+  const selectorPlan = siteDimensionSelectors(
+    document,
+    dimensionState.definitions,
+    assets.theme?.chrome?.selectors,
+    products ? [localeKey] : [],
   )
   const readingControls = createReadingDimensionControls({
     ...dimensionState,
@@ -474,7 +465,7 @@ function defaultHtmlPage(
   ) =>
     readingControls(placement, name).flatMap((control) => {
       const key = control.kind === "edition" ? control.name : control.props.name
-      if (exclude.includes(key) || (!name && inlinePreferences.has(key))) return []
+      if (exclude.includes(key) || (!name && selectorPlan.inline.has(key))) return []
       if (control.kind === "edition") {
         if (options?.presentation === "picker")
           return [editionPicker(placement, control.switcher, options)]
@@ -550,17 +541,18 @@ function defaultHtmlPage(
       : configuredChrome
   const selectors = chrome?.selectors
   const integratedDimensions = islandsSite && (!!products || !!selectors?.length)
-  const sidebarLocale = integratedDimensions && (!selectors || selectors.includes(localeKey))
+  // Keep the leading language control in the language treatment only when it
+  // is first in the authored stack. Other authored ordering is preserved.
+  const sidebarLocale = integratedDimensions && selectorPlan.names[0] === localeKey
   const sidebarControls = integratedDimensions
-    ? (selectors ?? []).filter((name) => name !== localeKey)
+    ? selectorPlan.names.slice(Number(sidebarLocale))
     : []
   const integratedControl = (placement: string, name: string) =>
-    dimensionControls(
-      placement,
-      name,
-      selectors ? { showSingle: false, presentation: "picker" } : undefined,
-    )
-  const sidebarDimensions = sidebarLocale || sidebarControls.length > 0
+    dimensionControls(placement, name, { showSingle: false, presentation: "picker" })
+  const headerLanguage = sidebarLocale && languageChoices.length > 1
+  const sidebarDimensions = headerLanguage || sidebarControls.length > 0
+  const showHeaderDimensions =
+    islandsSite && (sidebarDimensions || theme.slots?.["header.dimensions"] !== undefined)
   // A direct link can enable another selector. Resolve its initial rows with
   // the same scoped model as the server, before the sidebar measures its height.
   const preferencePreview = () => {
@@ -769,7 +761,7 @@ function defaultHtmlPage(
         class="docs-drawer-dimensions"
         style="display:var(--docs-dimension-stack-display,contents)"
       >
-        {sidebarLocale && dimensionControls("drawer", localeKey)}
+        {headerLanguage && dimensionControls("drawer", localeKey)}
         {sidebarControls.flatMap((name) => integratedControl("drawer", name))}
       </div>
     )
@@ -1197,7 +1189,7 @@ function defaultHtmlPage(
         <div class={docsChrome.headerActions.className}>
           {!placed.has("quickstart") && quickstart()}
           <Slot name="header.end">
-            {islandsSite && (
+            {showHeaderDimensions && (
               <div
                 class="docs-header-dimensions"
                 style="display:var(--docs-dimension-stack-display,contents)"
@@ -1208,16 +1200,20 @@ function defaultHtmlPage(
                   </div>
                 ) : (
                   <>
-                    <div
-                      class="docs-header-menu docs-language-picker"
-                      data-docs-nav="language"
-                      data-docs-language-menu
-                    >
-                      {sidebarLocale && dimensionControls("header", localeKey)}
-                    </div>
-                    <div class="docs-header-preferences" data-docs-nav="header-preferences">
-                      {sidebarControls.flatMap((name) => integratedControl("header", name))}
-                    </div>
+                    {headerLanguage && (
+                      <div
+                        class="docs-header-menu docs-language-picker"
+                        data-docs-nav="language"
+                        data-docs-language-menu
+                      >
+                        {dimensionControls("header", localeKey)}
+                      </div>
+                    )}
+                    {sidebarControls.length > 0 && (
+                      <div class="docs-header-preferences" data-docs-nav="header-preferences">
+                        {sidebarControls.flatMap((name) => integratedControl("header", name))}
+                      </div>
+                    )}
                     {preferencePreview()}
                   </>
                 )}

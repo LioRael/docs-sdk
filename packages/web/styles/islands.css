@@ -4281,12 +4281,16 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       min-inline-size: 0;
       overflow: clip;
 
+      &:not(:has(> [data-docs-switcher]:not([hidden]), > .docs-language-picker > :not([hidden]))) {
+        --docs-dimension-stack-display: none;
+      }
+
       &:has(details[open]:not([hidden])) {
         z-index: 1;
         overflow: visible;
       }
 
-      &:has(> .docs-language-picker) {
+      &:has(> .docs-language-picker:has(> :not([hidden]))) {
         --drawer-language-row: 32px;
       }
       &:has(

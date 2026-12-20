@@ -1408,7 +1408,15 @@
     margin-block-end: 40px;
   }
 
-  :where(:scope) .docs-mobile-switchers:empty {
+  /* A conditional picker must stay mounted so it can activate later, but its
+     wrappers do not reserve the setup bar's margin until a control is visible. */
+  :where(:scope)
+    .docs-mobile-switchers:not(
+      :has(
+        > :not([hidden], :empty, .docs-drawer-dimensions, .docs-navigation-filters, .docs-composition),
+        > :is(.docs-drawer-dimensions, .docs-navigation-filters, .docs-composition) > :not([hidden], :empty)
+      )
+    ) {
     display: none;
   }
 
