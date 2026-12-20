@@ -1,4 +1,5 @@
 import { navigationChrome } from "./navigation-chrome.js"
+import { SelectorHover } from "./selector-hover.js"
 import type { SiteThemeChrome, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
@@ -1004,6 +1005,7 @@ function documentShell({
       ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }),
     },
     body,
+    hostIslandsShell && !islandsSite && createElement(SelectorHover),
     islands,
     nativeLayout !== false &&
       nativeLayout !== "full" &&

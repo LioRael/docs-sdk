@@ -148,7 +148,13 @@ export function DimensionSelect({
     ),
     createElement(
       SelectContent,
-      { align: "start", className: popupClassName, ...{ "data-docs-select-options": "" } },
+      {
+        align: "start",
+        alignItemWithTrigger: false,
+        sideOffset: 4,
+        className: popupClassName,
+        ...{ "data-docs-select-options": "" },
+      },
       createElement(SelectList),
     ),
   )

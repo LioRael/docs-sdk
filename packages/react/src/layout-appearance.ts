@@ -139,6 +139,7 @@ function AppearancePicker({
           key: value,
           d: appearanceIcons[value],
           opacity: value === current ? 1 : 0,
+          "data-current": value === current ? "" : undefined,
         }),
       ),
     ),

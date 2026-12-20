@@ -537,6 +537,46 @@ test("Next uses the Islands rail, article and drawer for outline appearance", as
   await expect(page.locator("html")).not.toHaveAttribute("data-docs-theme")
 })
 
+test("Next slides the Islands selector highlight between options, respecting reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto(origin + "/guide/runtime")
+  const trigger = page.getByRole("combobox", { name: "Appearance" })
+  await trigger.click()
+  const list = page.getByRole("listbox")
+  const light = list.getByRole("option", { name: "Light" })
+  const dark = list.getByRole("option", { name: "Dark" })
+  const marker = list.locator(".islands-hover-indicator")
+  await light.hover()
+  await expect(marker).toHaveCSS("opacity", "1")
+  await marker.evaluate((node) => node.style.setProperty("transition-duration", "10s", "important"))
+  const before = await marker.boundingBox()
+  await dark.hover()
+  await expect(marker).toHaveAttribute("data-moving", "bottom")
+  const during = await marker.evaluate((node) => {
+    const move = node
+      .getAnimations()
+      .find(
+        (animation) => animation instanceof CSSTransition && animation.transitionProperty === "top",
+      )
+    if (!move?.effect) throw new Error("Expected a sliding selector highlight")
+    move.pause()
+    move.currentTime = Number(move.effect.getTiming().duration) / 2
+    return node.getBoundingClientRect().top
+  })
+  expect(during).toBeGreaterThan(before!.y)
+  expect(during).toBeLessThan((await dark.boundingBox())!.y)
+  await dark.click()
+  await expect(trigger).toHaveText("Dark")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await trigger.click()
+  await light.hover()
+  await expect(list.getByRole("option", { name: "Light" })).toHaveAttribute("data-highlighted", "")
+  await expect(page.locator(".islands-hover-indicator[data-visible]")).toHaveCount(0)
+})
+
 test("a registered Solid island mounts from a Next RSC document after activation", async ({
   page,
 }) => {

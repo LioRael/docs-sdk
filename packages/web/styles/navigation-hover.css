@@ -32,17 +32,26 @@
 }
 
 /* The marker is created on first pointer entry. Keep its styles with the tracker. */
-@scope (html[data-docs-islands-site][data-docs-preset="default"]) {
+@scope (
+  html[data-docs-islands-site][data-docs-preset="default"],
+  html:not([data-docs-preset]:not([data-docs-preset="default"])):has(
+      [data-docs-islands-shell][data-docs-renderer="react"]
+    )
+) {
   :has(> .islands-hover-indicator) {
     position: relative;
     isolation: isolate;
   }
 
   .islands-hover-indicator {
+    --islands-hover-easing: var(--islands-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: var(--islands-hover);
+    background: var(
+      --islands-hover,
+      var(--docs-popup-hover, color-mix(in srgb, currentColor 8%, transparent))
+    );
     opacity: 0;
     pointer-events: none;
   }
@@ -82,13 +91,13 @@
         --islands-hover-follow-time: var(--islands-hover-trail, 225ms);
         transition:
           top var(--islands-hover-top-time, var(--islands-hover-follow-time))
-            var(--islands-ease-out),
+            var(--islands-hover-easing),
           right var(--islands-hover-right-time, var(--islands-hover-follow-time))
-            var(--islands-ease-out),
+            var(--islands-hover-easing),
           bottom var(--islands-hover-bottom-time, var(--islands-hover-follow-time))
-            var(--islands-ease-out),
+            var(--islands-hover-easing),
           left var(--islands-hover-left-time, var(--islands-hover-follow-time))
-            var(--islands-ease-out),
+            var(--islands-hover-easing),
           opacity 100ms ease-out;
       }
 
@@ -129,5 +138,24 @@
     )
     .islands-hover-indicator {
     visibility: hidden;
+  }
+}
+
+/* The fixed-width React rail shares the Site icon crossfade without resizing its trigger. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-docs-ui-motion-off], [data-docs-motion-reduced])
+    [data-docs-layout-appearance]
+    [data-docs-appearance-icon]
+    path {
+    scale: 0.9;
+    transform-box: view-box;
+    transform-origin: center;
+    transition:
+      opacity 190ms cubic-bezier(0.23, 1, 0.32, 1),
+      scale 190ms cubic-bezier(0.23, 1, 0.32, 1);
+
+    &[data-current] {
+      scale: 1;
+    }
   }
 }
