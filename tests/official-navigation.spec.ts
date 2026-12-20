@@ -76,6 +76,50 @@ test("navigation and outline labels stay still when another link fades in and ou
   }
 })
 
+test("the outline hover slides independently across visible headings", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await openSite(page, "/get-started/quick-start/")
+  const outline = page.locator(".outline [data-docs-toc]")
+  await expect(outline).toHaveAttribute("data-range-active", "")
+  const range = outline.locator(":scope > .islands-outline-range")
+  const links = outline.getByRole("link")
+  const first = links.first()
+  const second = links.nth(1)
+  const marker = outline.locator(":scope > .islands-hover-indicator")
+  await first.hover()
+  await expect(marker).toHaveCSS("opacity", "1")
+  await expect(marker).toHaveCSS("background-image", /linear-gradient/)
+  await expect(first).toHaveCSS("background-image", "none")
+  const start = (await marker.boundingBox())!.y
+  const end = (await second.boundingBox())!.y
+  const originalRange = await range.boundingBox()
+
+  // Slow only the marker's transition and sample its actual geometry at the midpoint.
+  await marker.evaluate((node) => node.style.setProperty("transition-duration", "5s"))
+  await second.hover()
+  await expect(marker).toHaveCount(1)
+  const middle = await marker.evaluate((node) => {
+    const slide = node
+      .getAnimations()
+      .find(
+        (motion): motion is CSSTransition =>
+          motion instanceof CSSTransition && motion.transitionProperty === "top",
+      )
+    if (!slide) throw new Error("Expected a TOC hover slide")
+    slide.pause()
+    slide.currentTime = Number(slide.effect!.getTiming().duration) / 2
+    return node.getBoundingClientRect().top
+  })
+  expect(middle).toBeGreaterThan(Math.min(start, end) + 1)
+  expect(middle).toBeLessThan(Math.max(start, end) - 1)
+  await expect(second).toHaveCSS("background-image", "none")
+  expect(await range.boundingBox()).toEqual(originalRange)
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(marker).not.toHaveAttribute("data-visible", "")
+})
+
 async function expectStableHover(page: Page, list: Locator, label: Locator, target: Locator) {
   await expect(label).toBeVisible()
   await list.evaluate(async (node) => {
