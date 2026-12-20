@@ -190,7 +190,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
         --islands-host-sidebar: var(--islands-rail-width);
       }
 
-      &:has(> .ui-outline-rail) {
+      /* Home and full pages keep only the compact outline, like the Site grid. */
+      &:has(> .ui-outline-rail):not([data-layout="home"], [data-layout="full"]) {
         --islands-host-outline: var(--islands-rail-width);
       }
     }
@@ -555,6 +556,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       --docs-grid-rail-width: var(--islands-rail-width);
     }
 
+    :is(body, [data-docs-islands-shell]):where(:scope, *) > .layout {
+      anchor-name: --islands-layout;
+    }
+
     :is(body, [data-docs-islands-shell]):is(
         :scope:not([data-docs-header="top"], [data-docs-header="hidden"]),
         :scope:not([data-docs-header="top"], [data-docs-header="hidden"]) *
@@ -562,6 +567,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       > .bar {
       position: absolute;
       inset: var(--islands-gap) auto auto var(--islands-gap);
+      /* A banner above the layout moves the sidebar down; the docked header follows it. */
+      inset-block-start: anchor(--islands-layout top, var(--islands-gap));
       inset-inline: var(--islands-gap) auto;
       display: grid;
       inline-size: var(--islands-rail-width);
@@ -4451,7 +4458,15 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     display: none;
   }
 
+  /* The floating Ask AI button stays above a visible footer and its appearance switcher. */
+  [data-docs-ask-ai] > .docs-ask-ai-open {
+    inset-block-end: calc(
+      max(0px, anchor(--islands-footer top, 0px)) + max(1rem, env(safe-area-inset-bottom))
+    );
+  }
+
   :is(body, [data-docs-islands-shell]):where(:scope, *) > .site-footer {
+    anchor-name: --islands-footer;
     position: relative;
     flex: none;
     margin: 0;
