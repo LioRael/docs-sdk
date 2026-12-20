@@ -90,6 +90,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   /* docs:framework-shell */
+  [data-docs-islands-shell]:where(:scope, *):has(> .layout) {
+    box-sizing: border-box;
+  }
+
   [data-docs-islands-shell] {
     border: 0;
     box-shadow: none;
