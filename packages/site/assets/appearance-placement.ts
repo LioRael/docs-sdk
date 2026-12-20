@@ -1,3 +1,5 @@
+import { outlineAppearanceLocation } from "@docs-sdk-dev/web/appearance"
+
 const locationAttribute = "data-docs-appearance-location"
 // The shell owns the controls even when the active slot is in a route region.
 export function placeSiteAppearance(incomingLayout?: ParentNode) {
@@ -29,9 +31,14 @@ export function placeSiteAppearance(incomingLayout?: ParentNode) {
   let destination = slot(placement)
 
   if (placement === "outline") {
-    if (compact) destination = slot("drawer") ?? slot("article-end")
-    else if (!destination || matchMedia(`(width <= ${narrow})`).matches)
-      destination = slot("article-end")
+    destination = slot(
+      outlineAppearanceLocation({
+        compact,
+        narrow: matchMedia(`(width <= ${narrow})`).matches,
+        outline: !!destination,
+        drawer: !!slot("drawer"),
+      }),
+    )
   } else if (placement === "sidebar" && compact) {
     destination = slot("drawer")
   }

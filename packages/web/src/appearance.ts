@@ -18,6 +18,21 @@ export const appearanceLabels: Record<Appearance, string> = {
 // Keep the existing root attribute contract, including its absence in system mode.
 export const appearanceScript = `try{const p=localStorage.getItem(${JSON.stringify(storageKey)}),r=document.documentElement;if(p==="system")delete r.dataset.docsTheme;else if(p==="light"||p==="dark")r.dataset.docsTheme=p}catch{}`
 
+export function outlineAppearanceLocation({
+  compact,
+  narrow,
+  outline,
+  drawer,
+}: {
+  compact: boolean
+  narrow: boolean
+  outline: boolean
+  drawer: boolean
+}): "outline" | "drawer" | "article-end" {
+  if (compact && drawer) return "drawer"
+  return !compact && !narrow && outline ? "outline" : "article-end"
+}
+
 export function createAppearance(defaultAppearance: Appearance = "system") {
   const preference = createColorScheme({
     defaultValue: defaultAppearance,
