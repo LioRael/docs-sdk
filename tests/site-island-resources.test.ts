@@ -100,13 +100,13 @@ test("document panel styling is requested only for panels or opaque custom rende
   const plan = (html: string, customRenderers = false) =>
     planPageResources(
       { sections: [{ artifacts: [{ html }] }] } as Document,
-      { featureStyles: { "/panel.css": "document-panel" }, styles: ["/panel.css"] },
+      { featureStyles: { "/article-controls.css": "article-controls" }, styles: ["/article-controls.css"] },
       { customRenderers, inlineExamples: false, restricted: false },
     ).styles.map(({ href }) => href)
 
   assert.deepEqual(plan("<p>Plain guide</p>"), [])
-  assert.deepEqual(plan('<article data-docs-surface="panel"></article>'), ["/panel.css"])
-  assert.deepEqual(plan("", true), ["/panel.css"])
+  assert.deepEqual(plan('<article data-docs-surface="panel"></article>'), ["/article-controls.css"])
+  assert.deepEqual(plan("", true), ["/article-controls.css"])
 })
 
 test("the page plan shares one stylesheet when the header and outline both need motion", () => {

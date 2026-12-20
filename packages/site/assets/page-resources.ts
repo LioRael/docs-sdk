@@ -89,9 +89,10 @@ export function planPageResources(
         if (artifact.islands?.length || example)
           for (const feature of customFeatures) features.add(feature)
         if (example) addNativeArticleStyles()
-        if (/data-docs-api-(?:endpoint|request)/.test(artifact.html))
+        if (
+          /data-docs-api-(?:endpoint|request)|data-docs-surface=["']panel["']/.test(artifact.html)
+        )
           features.add("article-controls")
-        if (/data-docs-surface=["']panel["']/.test(artifact.html)) features.add("document-panel")
         // Render kinds are compiler facts. HTML may also contain opaque or combined output
         // (for example inactive contextual tabs), so missing kinds still use the legacy fallback.
         const kinds = artifact.renderKinds

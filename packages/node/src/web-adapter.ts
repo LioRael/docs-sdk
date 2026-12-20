@@ -31,7 +31,6 @@ export type SiteStyleFeature =
   | "document-components"
   | "document-components-callout"
   | "sidebar-document-components-callout"
-  | "document-panel"
   | "callout"
   | "code-lines"
   | "theme"
