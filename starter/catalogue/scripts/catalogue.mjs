@@ -2,14 +2,9 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { resolve, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { parse } from "yaml"
-import { categories, frameworks } from "../catalogue.config.mjs"
+import { catalogue } from "../catalogue-model.mjs"
 
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const collator = new Intl.Collator("en", {
-  sensitivity: "base",
-  numeric: true,
-})
-const own = (object, key) => typeof key === "string" && Object.hasOwn(object, key)
 const text = (value) =>
   typeof value === "string" && Boolean(value.trim()) && !/[\u0000-\u001f\u007f]/.test(value)
 const markdown = (value) =>
@@ -17,7 +12,7 @@ const markdown = (value) =>
     .replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char])
     .replace(/[\\`*_{}\[\]()!~|]/g, "\\$&")
 
-export function parseEntry(filename, raw) {
+export function parseEntry(filename, raw, model = catalogue) {
   const invalid = (field) => {
     throw new Error(`${filename}: invalid or missing ${field}`)
   }
@@ -25,7 +20,7 @@ export function parseEntry(filename, raw) {
   if (!match) invalid("YAML frontmatter")
   const data = parse(match[1])
   if (!data || typeof data !== "object" || Array.isArray(data)) invalid("YAML frontmatter")
-  const { id, title, description, website, category, frameworks: supported = [] } = data
+  const { id, title, description, website } = data
   if (typeof id !== "string" || !slug.test(id) || filename !== `${id}.md`)
     invalid("id (must match the filename)")
   if (!text(title)) invalid("title")
@@ -44,20 +39,12 @@ export function parseEntry(filename, raw) {
   }
   if (url.username || url.password || url.protocol !== "https:")
     invalid("website (HTTPS URL without credentials)")
-  if (!own(categories, category)) invalid("category")
-  if (
-    !Array.isArray(supported) ||
-    supported.some((key) => !own(frameworks, key)) ||
-    new Set(supported).size !== supported.length
-  )
-    invalid("frameworks")
   return {
     id,
     title: title.trim(),
     description: description.trim(),
     website: url.href,
-    category,
-    frameworks: supported,
+    facets: model.readFacets(data, invalid),
   }
 }
 
@@ -74,24 +61,20 @@ export async function readCatalogue(directory) {
       throw new Error(`${entry.id}.md: duplicate website ${entry.website}`)
     seen.add(entry.website)
   }
-  return entries.sort(
-    (a, b) =>
-      Object.keys(categories).indexOf(a.category) - Object.keys(categories).indexOf(b.category) ||
-      collator.compare(a.title, b.title) ||
-      a.id.localeCompare(b.id, "en"),
-  )
+  return catalogue.sort(entries)
 }
 
-export function renderEntries(entries, href) {
-  return Object.entries(categories)
-    .flatMap(([category, heading]) => {
-      const rows = entries
-        .filter((entry) => entry.category === category)
+export function renderEntries(entries, href, model = catalogue) {
+  return model
+    .groups(entries)
+    .map((group) => {
+      const rows = group.entries
         .map((entry) => {
-          const tags = entry.frameworks.map((key) => markdown(frameworks[key])).join(", ")
+          const tags = model.labels(entry).map(markdown).join(", ")
           return `- [${markdown(entry.title)}](${href(entry)}) — ${markdown(entry.description)}${tags ? ` (${tags})` : ""}`
         })
-      return rows.length ? [`## ${markdown(heading)}\n\n${rows.join("\n")}`] : []
+        .join("\n")
+      return group.label ? `## ${markdown(group.label)}\n\n${rows}` : rows
     })
     .join("\n\n")
 }
@@ -125,7 +108,7 @@ async function main(root, mode) {
   await writeFile(join(root, ".docs-sdk/registry.json"), JSON.stringify(entries))
   await writeFile(
     join(directory, "index.md"),
-    "---\ntitle: Resources\ndescription: Browse projects by category and framework.\n---\n\n" +
+    "---\ntitle: Resources\ndescription: Browse the projects in this directory.\n---\n\n" +
       renderEntries(entries, (entry) => "/resources/" + entry.id) +
       "\n",
   )

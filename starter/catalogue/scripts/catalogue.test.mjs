@@ -1,3 +1,4 @@
+import { createCatalogueModel } from "../catalogue-model.mjs"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -10,10 +11,10 @@ const example = template.match(/```markdown\n([\s\S]+?)```/)[1]
 
 test("the exact contribution example passes validation", () => {
   const entry = parseEntry("your-project.md", example)
-  assert.equal(entry.category, "libraries")
-  assert.deepEqual(entry.frameworks, ["react"])
+  assert.deepEqual(entry.facets.category, ["libraries"])
+  assert.deepEqual(entry.facets.framework, ["react"])
   assert.deepEqual(
-    parseEntry("your-project.md", example.replace("frameworks: [react]\n", "")).frameworks,
+    parseEntry("your-project.md", example.replace("frameworks: [react]\n", "")).facets.framework,
     [],
   )
 })
@@ -60,4 +61,58 @@ test("one Markdown entry updates both listings, and only the marked README block
     example.replace("id: your-project", "id: duplicate"),
   )
   await assert.rejects(readCatalogue(directory), /duplicate website/)
+})
+
+test("no category or framework required when dimensions are disabled", () => {
+  const model = createCatalogueModel({}, "category")
+  const minimal = example.replace("category: libraries\n", "").replace("frameworks: [react]\n", "")
+  const entry = parseEntry("your-project.md", minimal, model)
+  assert.deepEqual(entry.facets, {})
+  assert.equal(model.configured, false)
+  assert.deepEqual(model.select({ category: "libraries", framework: "react" }), {})
+  assert.ok(model.matches(entry, {}))
+  assert.deepEqual(model.detailTags(entry), [])
+  assert.match(
+    renderEntries([entry], (e) => e.website, model),
+    /^- \[Your Project\]/,
+  )
+})
+
+test("a directory can use its own optional dimension and keep ungrouped entries", () => {
+  const model = createCatalogueModel(
+    {
+      license: {
+        field: "license",
+        label: "License",
+        values: { mit: "MIT", apache: "Apache 2.0" },
+      },
+    },
+    "license",
+  )
+  const mit = parseEntry(
+    "your-project.md",
+    example.replace("category: libraries", "license: mit"),
+    model,
+  )
+  const unknown = parseEntry("your-project.md", example, model)
+  assert.deepEqual(mit.facets, { license: ["mit"] })
+  assert.deepEqual(
+    model.groups([mit, unknown]).map((group) => group.label),
+    ["MIT", "Other"],
+  )
+  assert.deepEqual(model.detailTags(mit), [
+    { key: "catalogue-license", label: "License", values: ["MIT"] },
+  ])
+  assert.ok(model.matches(mit, model.select({ license: "mit" })))
+  assert.ok(!model.matches(unknown, model.select({ license: "mit" })))
+  assert.ok(model.matches(unknown, model.select({ license: ["mit", "apache"] })))
+  assert.throws(
+    () =>
+      parseEntry(
+        "your-project.md",
+        example.replace("category: libraries", "license: bogus"),
+        model,
+      ),
+    /invalid or missing license/,
+  )
 })

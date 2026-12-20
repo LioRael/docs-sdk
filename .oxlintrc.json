@@ -8,7 +8,8 @@
     "**/.next/**",
     "**/.docs-sdk/**",
     "apps/playground/packages/**",
-    "tests/fixtures/**"
+    "tests/fixtures/**",
+    "starter/catalogue/**"
   ],
   "rules": {
     "typescript/no-explicit-any": "warn",

@@ -5,12 +5,11 @@ import {
   createDimensionSelectModel,
   DimensionSelectParts as Select,
 } from "@docs-sdk-dev/react/dimension-picker"
-import { filters } from "../../catalogue.config.mjs"
+import { dimensions } from "../../catalogue.config.mjs"
 
 export function Picker({ selection }) {
   const router = useRouter()
-  return Object.entries(filters).map(([key, options]) => {
-    const label = key === "category" ? "Category" : "Framework"
+  return Object.entries(dimensions).map(([key, { label, values: options }]) => {
     const model = createDimensionSelectModel(
       Object.entries({ all: "All", ...options }).map(([value, name]) => ({
         value,

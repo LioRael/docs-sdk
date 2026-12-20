@@ -19,6 +19,36 @@ dev command after adding or editing a resource to rebuild the publication.
 For production, use `npm run build` and `npm start`; URL filters use a Next.js
 server, not a static export.
 
+## Choose dimensions
+
+Edit `dimensions` in `catalogue.config.mjs`. Remove `category` or
+`framework` to remove its picker and stop requiring or validating its
+corresponding Markdown field. Use `dimensions = {}` for a plain list with
+just `id`, `title`, `description`, and `website`.
+
+For a custom dimension, give it a picker label, a Markdown field, and the
+allowed value IDs with display labels. For example, a programming-language
+directory might use:
+
+```js
+export const dimensions = {
+  language: {
+    label: "Language",
+    field: "languages",
+    multiple: true,
+    values: { go: "Go", rust: "Rust" },
+  },
+}
+export const groupBy = null
+```
+
+Set `required: true` to require the field. Use `multiple: true` for a list
+such as `languages: [go, rust]`; otherwise use a single value. Set
+`groupBy` to a single-value dimension for headings, or `null` for an
+alphabetical list. If the configured group dimension is removed, the site
+and README both fall back to the flat list. Update the sample in
+[CONTRIBUTING.md](CONTRIBUTING.md) to match your chosen fields.
+
 ## Add a resource
 
 Follow [the one-file contribution guide](CONTRIBUTING.md). Maintainers can
