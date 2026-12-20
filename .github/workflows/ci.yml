@@ -22,6 +22,7 @@ jobs:
       watch-inputs: ${{ steps.scope.outputs.watch-inputs }}
       installers: ${{ steps.scope.outputs.installers }}
       editor: ${{ steps.scope.outputs.editor }}
+      catalogue: ${{ steps.scope.outputs.catalogue }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +40,9 @@ jobs:
           bash .github/scripts/verify-scope.sh "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || ! git diff --quiet HEAD^1 HEAD -- packages/editor packages/core/src/markdown-editorial.ts tests/workbench.spec.ts; then
             echo "editor=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || ! git diff --quiet HEAD^1 HEAD -- starter/catalogue; then
+            echo "catalogue=true" >> "$GITHUB_OUTPUT"
           fi
 
   tests:
@@ -95,6 +99,16 @@ jobs:
       - run: bun run check
       - run: bun run check:packages
       - run: bun run lint
+      - name: Verify the standalone resource catalogue against published packages
+        if: needs.plan.outputs.catalogue == 'true'
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          cp -a starter/catalogue "$RUNNER_TEMP/catalogue-starter"
+          cd "$RUNNER_TEMP/catalogue-starter"
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
       - name: Check the guide and example contracts without unrelated SDK test shards
         if: needs.plan.outputs.prose-only == 'true'
         run: node --import tsx --test tests/official-guides.test.ts tests/official-examples.test.ts tests/packaged-docs.test.ts
