@@ -59,13 +59,13 @@ Put page-specific defaults in a `guide.meta.ts` or `guide.meta.json` file beside
 
 ## Use value.json in Markdown prose [#share-build-time-values]
 
-See [Share a version across Markdown pages](/site/authoring/shared-values/) for a copyable `content/value.json` example. A bare `{{version}}` in Markdown reads the closest Value declaration.
+See [Share a version across Markdown pages](/site/authoring/shared-values/) for a `content/value.json` example. `{{version}}` reads the nearest declaration.
 
-A `value.json` or `value.ts` at the project root applies to the project. One in `content/` or another ancestor folder applies to its pages. A companion such as `setup.value.json` applies only to `setup.md` or `setup.mdx`. The closest declaration replaces each matching key, including objects and `null`.
+Use `value.json` or `value.ts` at the project root or in a folder to set values for that scope. `setup.value.json` applies only to `setup.md` or `setup.mdx`. The closest key wins, even for objects or `null`.
 
-MDX can read a field with `<Value ref="registry#name" />`. Configured data, reading preferences and Include parameters have their own explicit namespaces.
+MDX reads fields with `<Value ref="registry#name" />`. Use `<Value ref="registry#name" format="code" />` for inline code in HTML and exported Markdown. Ordinary backticks stay literal. Data, preferences, and Include parameters use explicit namespaces.
 
-A TypeScript file default-exports the same JSON shape and runs with the project's trusted build configuration. Its imports are subject to the captured project inputs. Any value printed in a document can appear in the published Markdown, search, and agent output. Register trusted calculations with `values.computed`. Use `{{compute.name}}` for a calculation with no inputs or `{{compute(name,{"version":"v2"})}}` to pass JSON inputs.
+A `value.ts` default-exports the same JSON shape and runs in the trusted build; imports must be captured inputs. Values can appear in exported Markdown, search, and agent output. Register trusted computations with `values.computed`; call them with `{{compute.name}}` or pass JSON via `{{compute(name,{"version":"v2"})}}`.
 
 ## Generate pages from dynamic folders
 

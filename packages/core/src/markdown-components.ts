@@ -81,7 +81,12 @@ export function bindingAttributes(node: Jsx) {
   const props = attributes({ attributes: attrs })
   if (!props || Object.keys(props).length !== attrs?.length) return null
   const only = (...names: string[]) => Object.keys(props).every((key) => names.includes(key))
-  if (node.name === "Value" && props.ref && only("ref", "select", "factRevision", "args"))
+  if (
+    node.name === "Value" &&
+    props.ref &&
+    only("ref", "select", "factRevision", "args", "format") &&
+    (props.format === undefined || props.format === "code")
+  )
     return props
   if (
     node.name === "APIReference" &&

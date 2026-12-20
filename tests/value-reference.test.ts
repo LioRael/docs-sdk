@@ -87,6 +87,61 @@ test("the same entity-field reference produces escaped Markdown, MDX, JSON and t
     assert.ok(files[0]!.sections[0]!.artifacts[0]!.markdown.includes(token))
   }
 })
+test("Value can display a dimension-specific scalar as inline code in HTML and Markdown", async () => {
+  const size = "use`Size"
+  const literal = valueToken(value.entity("component:button", "size"))
+  const text = [
+    'Use <Value ref="entity:component:button" select="size" format="code" />.',
+    "",
+    "Standalone:",
+    "",
+    '<Value ref="data.version" format="code" />',
+    "",
+    "Literal: `" + literal + "`",
+  ].join("\n")
+  const facts = createSemanticReader(
+    buildSemanticIndex([], {
+      digest: (text) => text,
+      entities: [
+        {
+          id: "component:button",
+          type: "component",
+          context: { framework: "react" },
+          data: { size },
+          provenance: [{ source: "button.ts" }],
+        },
+        {
+          id: "component:button",
+          type: "component",
+          context: { framework: "solid" },
+          data: { size: "createSize" },
+          provenance: [{ source: "button.ts" }],
+        },
+      ],
+    }).index,
+  )
+  const compiler = createCompiler(async () => ({ text, revision: "v1" }), undefined, undefined, {
+    facts,
+    values: { data: { version: "v9" } },
+  })
+  for (const [framework, expected, code] of [
+    ["react", size, "``" + size + "``"],
+    ["solid", "createSize", "`createSize`"],
+  ]) {
+    const doc = await compiler.page({
+      id: "code",
+      scope: "guide",
+      file: "code.mdx",
+      title: "Code",
+      dimensions: { framework: framework! },
+    })
+    const artifact = doc.sections[0]!.artifacts[0]!
+    assert.ok(artifact.html.includes("Use <code>" + expected + "</code>."), artifact.html)
+    assert.ok(artifact.html.includes("<p><code>v9</code></p>"), artifact.html)
+    assert.ok(artifact.markdown.includes("Use " + code + "."), artifact.markdown)
+    assert.ok(artifact.markdown.includes("Literal: `" + literal + "`"), artifact.markdown)
+  }
+})
 test("computations declare stable references and report nested missing values and cycles at the caller", () => {
   const at = { source: "guide.mdx", line: 4 }
   assert.throws(
