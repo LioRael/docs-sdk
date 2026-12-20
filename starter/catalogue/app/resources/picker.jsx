@@ -1,16 +1,16 @@
-"use client";
+"use client"
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "next/navigation"
 import {
   createDimensionSelectModel,
   DimensionSelectParts as Select,
-} from "@docs-sdk-dev/react/dimension-picker";
-import { filters } from "../../catalogue.config.mjs";
+} from "@docs-sdk-dev/react/dimension-picker"
+import { filters } from "../../catalogue.config.mjs"
 
 export function Picker({ selection }) {
-  const router = useRouter();
+  const router = useRouter()
   return Object.entries(filters).map(([key, options]) => {
-    const label = key === "category" ? "Category" : "Framework";
+    const label = key === "category" ? "Category" : "Framework"
     const model = createDimensionSelectModel(
       Object.entries({ all: "All", ...options }).map(([value, name]) => ({
         value,
@@ -18,7 +18,7 @@ export function Picker({ selection }) {
         available: true,
         current: value === selection[key],
       })),
-    );
+    )
     return (
       <Select.Root
         key={key}
@@ -26,10 +26,10 @@ export function Picker({ selection }) {
         value={model.value}
         onValueChange={(value) =>
           model.select(value, (selected) => {
-            const url = new URL(location.href);
-            if (selected === "all") url.searchParams.delete(key);
-            else url.searchParams.set(key, selected);
-            router.push("/resources" + url.search, { scroll: false });
+            const url = new URL(location.href)
+            if (selected === "all") url.searchParams.delete(key)
+            else url.searchParams.set(key, selected)
+            router.push("/resources" + url.search, { scroll: false })
           })
         }
       >
@@ -60,6 +60,6 @@ export function Picker({ selection }) {
           </Select.Options>
         </Select.Content>
       </Select.Root>
-    );
-  });
+    )
+  })
 }

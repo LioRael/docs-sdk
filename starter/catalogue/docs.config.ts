@@ -1,5 +1,5 @@
-import { defineDimensions } from "@docs-sdk-dev/core";
-import { filters, title } from "./catalogue.config.mjs";
+import { defineDimensions } from "@docs-sdk-dev/core"
+import { filters, title } from "./catalogue.config.mjs"
 
 export default {
   site: { title, description: "Browse the resource catalogue." },
@@ -21,4 +21,4 @@ export default {
       ),
     },
   },
-};
+}

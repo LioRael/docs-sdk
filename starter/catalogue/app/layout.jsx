@@ -1,10 +1,10 @@
-import "@docs-sdk-dev/next/styles.css";
-import { appearanceScript } from "@docs-sdk-dev/react/theme";
-import { resolveTheme } from "@docs-sdk-dev/core/theme";
-import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css";
-import { title } from "../catalogue.config.mjs";
+import "@docs-sdk-dev/next/styles.css"
+import { appearanceScript } from "@docs-sdk-dev/react/theme"
+import { resolveTheme } from "@docs-sdk-dev/core/theme"
+import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
+import { title } from "../catalogue.config.mjs"
 
-export const metadata = { title };
+export const metadata = { title }
 
 export default function Layout({ children }) {
   return (
@@ -22,5 +22,5 @@ export default function Layout({ children }) {
       </head>
       <body>{children}</body>
     </html>
-  );
+  )
 }

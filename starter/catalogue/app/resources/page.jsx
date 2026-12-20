@@ -1,33 +1,33 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { categories, frameworks, title } from "../../catalogue.config.mjs";
-import { DocsPage } from "@docs-sdk-dev/react/server";
-import { defineTheme } from "@docs-sdk-dev/react/theme";
-import { Picker } from "./picker";
-import { docs, entries } from "./publication.mjs";
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { categories, frameworks, title } from "../../catalogue.config.mjs"
+import { DocsPage } from "@docs-sdk-dev/react/server"
+import { defineTheme } from "@docs-sdk-dev/react/theme"
+import { Picker } from "./picker"
+import { docs, entries } from "./publication.mjs"
 
 const select = (options, value) =>
-  typeof value === "string" && Object.hasOwn(options, value) ? value : "all";
+  typeof value === "string" && Object.hasOwn(options, value) ? value : "all"
 
 export default async function Resources({ searchParams }) {
-  const page = await docs.getPage(["resources"]);
-  if (!page) notFound();
-  const params = await searchParams;
-  const category = select(categories, params.category);
-  const framework = select(frameworks, params.framework);
-  const selection = { category, framework };
+  const page = await docs.getPage(["resources"])
+  if (!page) notFound()
+  const params = await searchParams
+  const category = select(categories, params.category)
+  const framework = select(frameworks, params.framework)
+  const selection = { category, framework }
   const matching = entries.filter(
     (entry) =>
       (category === "all" || entry.category === category) &&
       (framework === "all" || entry.frameworks.includes(framework)),
-  );
+  )
   const groups = Object.entries(categories)
     .map(([id, label]) => ({
       id,
       label,
       entries: matching.filter((entry) => entry.category === id),
     }))
-    .filter((group) => group.entries.length);
+    .filter((group) => group.entries.length)
   const theme = defineTheme({
     slots: {
       "navigation.filters": () => <Picker selection={selection} />,
@@ -37,7 +37,7 @@ export default async function Resources({ searchParams }) {
         </div>
       ),
     },
-  });
+  })
   return (
     <DocsPage
       siteTitle={title}
@@ -68,10 +68,8 @@ export default async function Resources({ searchParams }) {
                     <ul>
                       {group.entries.map((entry) => (
                         <li key={entry.id}>
-                          <Link href={"/resources/" + entry.id}>
-                            {entry.title}
-                          </Link>{" "}
-                          — {entry.description}
+                          <Link href={"/resources/" + entry.id}>{entry.title}</Link> —{" "}
+                          {entry.description}
                         </li>
                       ))}
                     </ul>
@@ -79,8 +77,7 @@ export default async function Resources({ searchParams }) {
                 ))
               ) : (
                 <p>
-                  No resources match these filters.{" "}
-                  <Link href="/resources">Clear filters</Link>.
+                  No resources match these filters. <Link href="/resources">Clear filters</Link>.
                 </p>
               )}
             </div>
@@ -88,5 +85,5 @@ export default async function Resources({ searchParams }) {
         },
       }}
     />
-  );
+  )
 }
