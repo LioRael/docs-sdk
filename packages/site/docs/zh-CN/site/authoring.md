@@ -60,6 +60,8 @@ export default defineMeta({
 
 MDX 可以用 `<Value ref="registry#name" />` 读取字段。配置数据、阅读偏好和 Include 参数仍使用各自的显式命名空间。
 
+在 MDX 中使用 `<Value ref="registry#name" format="code" />`，可将解析后的值渲染为行内代码。普通 Markdown 反引号内的内容保持原样，方便直接展示值引用的语法。
+
 TypeScript 文件默认导出相同的 JSON 结构，并使用项目可信的构建配置运行。它导入的文件受项目输入快照约束。出现在文档中的值也可能进入已发布的 Markdown、搜索和 Agent 输出。用 `values.computed` 注册可信计算。不需要输入的计算写作 `{{compute.name}}`，需要传入 JSON 输入时写作 `{{compute(name,{"version":"v2"})}}`。
 
 ## 从动态目录生成页面

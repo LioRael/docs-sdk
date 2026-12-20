@@ -60,6 +60,8 @@ A `value.json` or `value.ts` at the project root applies to the project. One in 
 
 MDX can read a field with `<Value ref="registry#name" />`. Configured data, reading preferences and Include parameters have their own explicit namespaces.
 
+Use `<Value ref="registry#name" format="code" />` in MDX to display the resolved value as inline code. Normal Markdown backticks keep their contents literal, so you can document value expressions without evaluating them.
+
 A TypeScript file default-exports the same JSON shape and runs with the project's trusted build configuration. Its imports are subject to the captured project inputs. Any value printed in a document can appear in the published Markdown, search, and agent output. Register trusted calculations with `values.computed`. Use `{{compute.name}}` for a calculation with no inputs or `{{compute(name,{"version":"v2"})}}` to pass JSON inputs.
 
 ## Generate pages from dynamic folders
