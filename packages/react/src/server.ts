@@ -1,9 +1,8 @@
 import { navigationChrome } from "./navigation-chrome.js"
 import type { SiteThemeChrome, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { ProductMenu } from "./product-menu.js"
-import { LayoutAppearance } from "./layout-appearance.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
-import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
+import { createElement, Fragment, lazy, Suspense, type ComponentType, type ReactNode } from "react"
 import type { Document as CompiledDocument, ResolvedMetadata } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
@@ -67,6 +66,10 @@ import { SidebarPreferences, type SidebarPreferenceProps } from "./sidebar-prefe
 import { ProtectedPage } from "./protected-page.js"
 import { IslandResourceHints, eagerResourcePreviews } from "./island-resources.js"
 import { DocsAccess, type DocsAccessProps } from "./access-status.js"
+
+const LayoutAppearance = lazy(async () => ({
+  default: (await import("./layout-appearance.js")).LayoutAppearance,
+}))
 
 export * from "./content.js"
 export { Document } from "./document.js"
@@ -608,11 +611,15 @@ function documentShell({
         style: { display: "var(--docs-appearance-slot-display,contents)" },
       },
       inline &&
-        createElement(LayoutAppearance, {
-          location: position,
-          outline: defaultOutline,
-          drawer: Boolean(appearanceDrawer),
-        }),
+        createElement(
+          Suspense,
+          { fallback: null },
+          createElement(LayoutAppearance, {
+            location: position,
+            outline: defaultOutline,
+            drawer: Boolean(appearanceDrawer),
+          }),
+        ),
     )
   }
   const actions = showOutlineActions
@@ -911,11 +918,12 @@ function documentShell({
                               Fragment,
                               null,
                               compose("after", true),
-                              appearanceSlot("drawer"),
+                              !layoutAppearance && appearanceSlot("drawer"),
                             ),
                             mobileIntro: createElement(
                               Fragment,
                               null,
+                              layoutAppearance && appearanceSlot("drawer"),
                               productSections(true),
                               !islandsSite && productMenu(true),
                               createElement(

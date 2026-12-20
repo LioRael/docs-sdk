@@ -4352,14 +4352,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       padding: 0 16px 16px;
     }
 
-    /* Keep the opt-in host control within reach even in long navigation drawers. */
-    .nav-mobile
-      > .drawer-content
-      > [data-docs-appearance-location="drawer"]:has(> [data-docs-layout-appearance]) {
-      position: sticky;
-      inset-block-end: 0;
-      z-index: 1;
-      background: var(--docs-color-elevated);
+    .nav-mobile [data-docs-appearance-location="drawer"] {
+      &:has(> [data-docs-layout-appearance]) {
+        margin-block: 0 12px;
+        padding: 0;
+      }
     }
   }
 
