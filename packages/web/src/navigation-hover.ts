@@ -2,7 +2,10 @@ const menuSurfaceSelector =
   ':is([data-slot="select-content"][data-open] [data-slot="select-list"], [data-slot="menu-content"].docs-control-menu--actions[data-open], .docs-dev-navigation-destination > ul)'
 const tabSurfaceSelector =
   ':is(.prose [data-docs-content-tabs], .prose .docs-tabs > [data-slot="tabs"]) > [role="tablist"]'
-const surfaceSelector = `:is(.bar [data-docs-nav="primary"], .sidebar .nav-desktop, .sidebar [data-docs-nav="mobile-sidebar"], .outline [data-docs-toc], .islands-compact-outline [data-docs-toc], .outline-actions), ${menuSurfaceSelector}, ${tabSurfaceSelector}`
+const outlineSurfaceSelector = ":is(.outline, .islands-compact-outline) [data-docs-toc]"
+const frameworkSurfaces =
+  '[data-docs-select-options][data-open] [data-slot="select-list"], ' + outlineSurfaceSelector
+const surfaceSelector = `:is(.bar [data-docs-nav="primary"], .sidebar .nav-desktop, .sidebar [data-docs-nav="mobile-sidebar"], .outline-actions), ${outlineSurfaceSelector}, ${menuSurfaceSelector}, ${tabSurfaceSelector}`
 const menuItemSelector =
   ':is([data-slot="select-item"], [data-slot="menu-item"], [data-docs-popup-option])'
 const itemSelector = `a[href], summary, [data-slot="collapsible-trigger"], .outline-actions button, ${menuItemSelector}, [role="tab"]`
@@ -29,11 +32,9 @@ function advanceHoverAxis(axis: HoverAxis, elapsed: number) {
 export function mountNavigationHover(
   signal: AbortSignal,
   initial?: PointerEvent,
-  options: { selectsOnly?: boolean; enabled?: () => boolean } = {},
+  options: { frameworkSurfacesOnly?: boolean; enabled?: () => boolean } = {},
 ) {
-  const surfaces = options.selectsOnly
-    ? '[data-docs-select-options][data-open] [data-slot="select-list"]'
-    : surfaceSelector
+  const surfaces = options.frameworkSurfacesOnly ? frameworkSurfaces : surfaceSelector
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)")
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)")
   const marker = document.createElement("span")
@@ -125,6 +126,14 @@ export function mountNavigationHover(
       return
     if (!(event.target instanceof Element)) return
     const surface = event.target.closest<HTMLElement>(surfaces)
+    if (
+      options.frameworkSurfacesOnly &&
+      surface?.matches(outlineSurfaceSelector) &&
+      surface.closest("[data-docs-style-isolate]")
+    ) {
+      hide()
+      return
+    }
     if (marker.parentElement !== surface) hide()
     const next = event.target.closest<HTMLElement>(itemSelector)
     const tabs = surface?.matches(tabSurfaceSelector)

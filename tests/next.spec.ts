@@ -577,6 +577,45 @@ test("Next slides the Islands selector highlight between options, respecting red
   await expect(page.locator(".islands-hover-indicator[data-visible]")).toHaveCount(0)
 })
 
+test("Next slides one marker across TOC links without opening a selector first", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto(origin + "/guide/reference")
+  const outline = page.locator(".outline [data-docs-toc]")
+  const rows = outline.getByRole("link")
+  const first = rows.first()
+  const second = rows.nth(1)
+  const marker = outline.locator(":scope > .islands-hover-indicator")
+
+  await first.hover()
+  await expect(marker).toHaveCSS("opacity", "1")
+  await expect(marker).toHaveCSS("background-image", /linear-gradient/)
+  await expect(first).toHaveCSS("background-image", "none")
+  const initial = (await marker.boundingBox())!.y
+  const target = (await second.boundingBox())!.y
+  await marker.evaluate((node) => node.style.setProperty("transition-duration", "5s", "important"))
+  await second.hover()
+  await expect(marker).toHaveCount(1)
+  const midpoint = await marker.evaluate((node) => {
+    const slide = node
+      .getAnimations()
+      .find(
+        (animation) => animation instanceof CSSTransition && animation.transitionProperty === "top",
+      )
+    if (!slide?.effect) throw new Error("Expected a sliding outline highlight")
+    slide.pause()
+    slide.currentTime = Number(slide.effect.getTiming().duration) / 2
+    return node.getBoundingClientRect().top
+  })
+  expect(midpoint).toBeGreaterThan(initial)
+  expect(midpoint).toBeLessThan(target)
+  await expect(second).toHaveCSS("background-image", "none")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(marker).not.toHaveAttribute("data-visible", "")
+})
+
 test("a registered Solid island mounts from a Next RSC document after activation", async ({
   page,
 }) => {

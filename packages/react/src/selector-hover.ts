@@ -23,7 +23,9 @@ export function SelectorHover() {
         !pointer.matches ||
         !enabled() ||
         !(event.target instanceof Element) ||
-        !event.target.closest("[data-docs-select-trigger], [data-docs-select-options]")
+        !event.target.closest(
+          "[data-docs-select-trigger], [data-docs-select-options], .outline [data-docs-toc], .islands-compact-outline [data-docs-toc]",
+        )
       )
         return
       loading = true
@@ -31,7 +33,7 @@ export function SelectorHover() {
         .then(({ mountNavigationHover }) => {
           if (lifetime.signal.aborted) return
           document.removeEventListener("pointerover", activate)
-          mountNavigationHover(lifetime.signal, event, { selectsOnly: true, enabled })
+          mountNavigationHover(lifetime.signal, event, { frameworkSurfacesOnly: true, enabled })
         })
         .catch(() => {
           loading = false
