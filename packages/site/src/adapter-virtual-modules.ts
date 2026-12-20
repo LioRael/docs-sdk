@@ -303,6 +303,7 @@ export const clientFeaturesOption: unique symbol = Symbol()
 export function clientFeaturesPlugin(
   enabled: readonly ClientFeature[] | undefined,
   framework: "solid" | "react",
+  builtInStyles: boolean,
 ): Plugin {
   const specifier = "virtual:docs-client-features"
   const id = "\0" + specifier
@@ -317,7 +318,8 @@ export function clientFeaturesPlugin(
             ? module
             : fileURLToPath(new URL("../assets/" + module, import.meta.url))
           const available =
-            framework === "solid" || feature === "outlineRange" || feature === "documentMotion"
+            (builtInStyles || feature !== "documentMotion") &&
+            (framework === "solid" || feature === "outlineRange" || feature === "documentMotion")
           const loader =
             available && (!enabled || enabled.includes(feature as ClientFeature))
               ? `() => import(${JSON.stringify(target)})`
@@ -326,6 +328,32 @@ export function clientFeaturesPlugin(
         })
         .join("\n")
       return `export const editorSource = ${enabled?.includes("editorSource") ?? false}\n${loaders}`
+    },
+  }
+}
+
+/** Suppress styles owned by the built-in lazy Site controls, not styles imported by authors. */
+export function omitBuiltInStyleImports(): Plugin {
+  const assets = fileURLToPath(new URL("../assets/", import.meta.url)).replaceAll("\\", "/")
+  const styles = new Set([
+    "@docs-sdk-dev/web/api-request.css",
+    "@docs-sdk-dev/web/segmented-control.css",
+    "@docs-sdk-dev/web/preview.css",
+    "@docs-sdk-dev/web/internal/navigation-hover.css",
+    "./install-motion.css",
+    "./external-page-theme.css",
+  ])
+  const id = "\0docs-sdk-unskinned-control-style"
+  return {
+    name: "docs-sdk-omit-built-in-style-imports",
+    enforce: "pre",
+    resolveId(source, importer) {
+      return importer?.replaceAll("\\", "/").startsWith(assets) && styles.has(source)
+        ? id
+        : undefined
+    },
+    load(source) {
+      return source === id ? "export {}" : undefined
     },
   }
 }

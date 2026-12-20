@@ -255,7 +255,7 @@ export function createNavigationRenderer({
     )
   const railGap = () => <li aria-hidden="true">…</li>
   function railItems(node: NavigationNode, depth: number): JSX.Element[] {
-    const indent = { "--sidebar-item-indent": `${8 + 12 * depth}px` }
+    const indent = { "--docs-sidebar-item-depth": depth }
     return [
       ...siblings(
         node.items,

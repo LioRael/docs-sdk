@@ -122,10 +122,6 @@ function ResolvedDocumentRoot({
           "data-docs-local": model.local ? "" : undefined,
           "data-docs-surface": model.kind,
           "data-docs-target-anchor": activeAnchor,
-          style:
-            model.kind === "panel"
-              ? { maxBlockSize: "min(70dvh, 40rem)", overflow: "auto", ...props.style }
-              : props.style,
         },
         children,
         createElement(ScrollSpy, { scrollRoot, navigated: onAnchor }),

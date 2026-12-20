@@ -29,14 +29,7 @@ export const ContentTabs: {
   },
   List({ children, ...props }) {
     const withIndicator = (content: ReactNode) =>
-      createElement(
-        Fragment,
-        null,
-        content,
-        createElement(TabsIndicator, {
-          style: { position: "absolute" },
-        }),
-      )
+      createElement(Fragment, null, content, createElement(TabsIndicator))
     return createElement(TabsList, {
       ...props,
       children:

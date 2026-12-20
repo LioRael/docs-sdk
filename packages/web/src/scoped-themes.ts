@@ -118,6 +118,6 @@ export function scopedTokenStyles<Node>(
   scoped: ReturnType<ReturnType<typeof createScopedThemes<Node>>>,
   config?: ThemeConfig,
 ) {
-  if (!scoped?.tokens || config?.cssMode === "replace") return
+  if (!scoped?.tokens || config?.cssMode === "replace" || config?.cssMode === "none") return
   return themeTokenStyles(resolveTheme(config, scoped.theme.tokens))
 }

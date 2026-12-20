@@ -262,7 +262,10 @@
     }
     .sidebar nav li > :is(a, .sidebar-group),
     .sidebar nav li > .sidebar-folder > summary {
-      padding-inline-start: var(--sidebar-item-indent, 0.5rem);
+      padding-inline-start: var(
+        --sidebar-item-indent,
+        calc(8px + 12px * var(--docs-sidebar-item-depth, 0))
+      );
     }
     .sidebar nav li > a {
       position: relative;

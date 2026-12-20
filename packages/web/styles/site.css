@@ -1719,6 +1719,10 @@
 /* docs:end-article */
 
 /* docs:alternate-skin-tabs */
+:where(:scope) [data-docs-content-tabs] [data-slot="tabs-indicator"] {
+  position: absolute;
+}
+
 :where(
     :where(:scope)[data-docs-skin]:not(
         [data-docs-skin="default"]

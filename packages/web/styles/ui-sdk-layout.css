@@ -9,6 +9,11 @@
   background: var(--docs-color-canvas, transparent);
 }
 
+:where(:scope[data-docs-surface="panel"], [data-docs-page][data-docs-surface="panel"]) {
+  max-block-size: min(70dvh, 40rem);
+  overflow: auto;
+}
+
 :is(:scope.docs-ui-panel, .docs-ui-panel) [data-docs-layout] {
   display: grid;
   gap: var(--docs-layout-column-gap, 1.5rem);

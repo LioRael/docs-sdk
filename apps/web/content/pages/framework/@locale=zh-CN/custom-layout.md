@@ -100,6 +100,10 @@ Framework 宿主自行装配区域时，可以沿用相同的主题规则。从�
 
 使用 `site.theme.cssMode: "extend"` 可在默认皮肤之后加载 `site/style.css`。选择 `"replace-skin"` 时，该文件提供外观样式，并可使用生成的全局和作用域 CSS 令牌。如果样式表也自行提供所有令牌，使用 `"replace"`。两种替换模式都需要 `site/style.css`。
 
+使用 `site.theme.cssMode: "none"` 可保留同一份文档和交互控件，但不加载 SDK 的主题样式。此模式不要求 `site/style.css`；如果提供了，Site 仍会加载它。交互增强时也不会补加载内置控件的外观样式。自定义组件自己导入的样式不受影响。
+
+在应用中直接嵌入 React 或 Solid 文档组件时，只在需要默认外观时导入框架的主题样式表。要保留外壳而自行设计某个区域，可以给该区域的容器添加 `data-docs-style-isolate`，再提供自己的 CSS。
+
 ## 排列阅读控件 [#order-reading-controls]
 
 参见[阅读控件示例](/zh-CN/framework/theme-customization/#order-reading-controls)，了解如何调整顺序或在两处放置同一个控件。

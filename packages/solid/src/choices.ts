@@ -27,10 +27,7 @@ export const ContentTabs: {
     return createComponent(Tabs<A>, merge(props, { "data-docs-content-tabs": "" }))
   },
   List(props) {
-    const withIndicator = (children: JSX.Element) => [
-      children,
-      createComponent(TabsIndicator, { style: { position: "absolute" } }),
-    ]
+    const withIndicator = (children: JSX.Element) => [children, createComponent(TabsIndicator, {})]
     return createComponent(
       TabsList,
       merge(props, {

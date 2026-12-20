@@ -5980,8 +5980,8 @@
     },
     {
       "path": ["descriptions", "symbol:reference/core-theme/ThemeConfig::property:cssMode"],
-      "from": "Keep the built-in skin, replace only the skin, or supply all styles including tokens.",
-      "value": "保留内置皮肤、仅替换皮肤，或提供包括令牌在内的全部样式。"
+      "from": "Load the default theme, replace it, or skip all SDK visual styles with \"none\".",
+      "value": "加载默认主题、替换主题，或用 \"none\" 跳过 SDK 的全部视觉样式。"
     },
     {
       "path": [
@@ -6004,8 +6004,8 @@
         "descriptions",
         "symbol:reference/core-theme/resolveTheme::property:().config.cssMode"
       ],
-      "from": "Keep the built-in skin, replace only the skin, or supply all styles including tokens.",
-      "value": "保留内置皮肤、仅替换皮肤，或提供包括令牌在内的全部样式。"
+      "from": "Load the default theme, replace it, or skip all SDK visual styles with \"none\".",
+      "value": "加载默认主题、替换主题，或用 \"none\" 跳过 SDK 的全部视觉样式。"
     },
     {
       "path": [
@@ -8938,8 +8938,8 @@
     },
     {
       "path": ["descriptions", "symbol:reference/node-config/ThemeConfig::property:cssMode"],
-      "from": "Keep the built-in skin, replace only the skin, or supply all styles including tokens.",
-      "value": "保留内置外观、仅替换外观，或提供包括令牌在内的全部样式。"
+      "from": "Load the default theme, replace it, or skip all SDK visual styles with \"none\".",
+      "value": "加载默认主题、替换主题，或用 \"none\" 跳过 SDK 的全部视觉样式。"
     },
     {
       "path": ["descriptions", "symbol:reference/node-config/ViewModule::property:bodyOnly"],
@@ -11301,8 +11301,8 @@
         "descriptions",
         "symbol:reference/react-server/resolveTheme::property:().config.cssMode"
       ],
-      "from": "Keep the built-in skin, replace only the skin, or supply all styles including tokens.",
-      "value": "保留内置皮肤、仅替换皮肤，或提供包括令牌在内的全部样式。"
+      "from": "Load the default theme, replace it, or skip all SDK visual styles with \"none\".",
+      "value": "加载默认主题、替换主题，或用 \"none\" 跳过 SDK 的全部视觉样式。"
     },
     {
       "path": ["descriptions", "symbol:reference/react-server/staticRegion"],
@@ -11479,8 +11479,8 @@
         "descriptions",
         "symbol:reference/react-theme/resolveTheme::property:().config.cssMode"
       ],
-      "from": "Keep the built-in skin, replace only the skin, or supply all styles including tokens.",
-      "value": "保留内置皮肤、仅替换皮肤，或提供包括令牌在内的全部样式。"
+      "from": "Load the default theme, replace it, or skip all SDK visual styles with \"none\".",
+      "value": "加载默认主题、替换主题，或用 \"none\" 跳过 SDK 的全部视觉样式。"
     },
     {
       "path": ["descriptions", "symbol:reference/react-theme/staticRegion"],
@@ -13482,8 +13482,8 @@
     },
     {
       "path": ["descriptions", "symbol:reference/site-build/withWeb::property:().theme.cssMode"],
-      "from": "Keep the built-in skin, replace only the skin, or supply all styles including tokens.",
-      "value": "保留内置皮肤、仅替换皮肤，或提供包括令牌在内的全部样式。"
+      "from": "Load the default theme, replace it, or skip all SDK visual styles with \"none\".",
+      "value": "加载默认主题、替换主题，或用 \"none\" 跳过 SDK 的全部视觉样式。"
     },
     {
       "path": [
@@ -13693,8 +13693,8 @@
     },
     {
       "path": ["descriptions", "symbol:reference/site-config/ThemeConfig::property:cssMode"],
-      "from": "Keep the built-in skin, replace only the skin, or supply all styles including tokens.",
-      "value": "保留内置皮肤、仅替换皮肤，或提供包括令牌在内的全部样式。"
+      "from": "Load the default theme, replace it, or skip all SDK visual styles with \"none\".",
+      "value": "加载默认主题、替换主题，或用 \"none\" 跳过 SDK 的全部视觉样式。"
     },
     {
       "path": ["descriptions", "symbol:reference/site-config/ViewModule::property:bodyOnly"],
@@ -15044,8 +15044,8 @@
         "descriptions",
         "symbol:reference/solid-theme/resolveTheme::property:().config.cssMode"
       ],
-      "from": "Keep the built-in skin, replace only the skin, or supply all styles including tokens.",
-      "value": "保留内置皮肤、仅替换皮肤，或提供包括令牌在内的全部样式。"
+      "from": "Load the default theme, replace it, or skip all SDK visual styles with \"none\".",
+      "value": "加载默认主题、替换主题，或用 \"none\" 跳过 SDK 的全部视觉样式。"
     },
     {
       "path": ["descriptions", "symbol:reference/solid-theme/uiSdkTheme::property:slots"],
@@ -17685,8 +17685,8 @@
         "descriptions",
         "symbol:reference/web-theme/scopedTokenStyles::property:().config.cssMode"
       ],
-      "from": "Keep the built-in skin, replace only the skin, or supply all styles including tokens.",
-      "value": "保留内置皮肤、仅替换皮肤，或提供包括令牌在内的全部样式。"
+      "from": "Load the default theme, replace it, or skip all SDK visual styles with \"none\".",
+      "value": "加载默认主题、替换主题，或用 \"none\" 跳过 SDK 的全部视觉样式。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-theme/themeSupportsSoftNavigation"],
