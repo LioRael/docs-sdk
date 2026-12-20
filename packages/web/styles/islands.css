@@ -2931,7 +2931,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     }
 
     &[data-range-active] a:is([data-viewport-active], [aria-current="location"]):not(:active) {
-      background: none;
+      --islands-outline-hover: none;
     }
 
     a + a {
