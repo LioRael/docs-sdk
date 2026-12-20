@@ -138,6 +138,12 @@ test("validating replacement mode requires a captured stylesheet", () => {
   }
 })
 
+test("headless Site mode needs no stylesheet and leaves the default theme unchanged", () => {
+  assert.doesNotThrow(() => siteSettings({ theme: { cssMode: "none" } }, [], false))
+  assert.equal(resolveTheme({ cssMode: "none" }).cssMode, "none")
+  assert.equal(resolveTheme().cssMode, "extend")
+})
+
 test("Solid theme composition preserves layouts and renderer profiles", () => {
   const base = defineTheme({
     Layout: (props) => props.regions.article(),

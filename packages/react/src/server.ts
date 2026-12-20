@@ -1,8 +1,18 @@
 import { navigationChrome } from "./navigation-chrome.js"
-import type { SiteThemeChrome, ThemeConfig } from "@docs-sdk-dev/core/theme"
+import { SelectorHover } from "./selector-hover.js"
+import { resolveTheme, type SiteThemeChrome, type ThemeConfig } from "@docs-sdk-dev/core/theme"
+import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
-import { createElement, Fragment, lazy, Suspense, type ComponentType, type ReactNode } from "react"
+import {
+  Children,
+  createElement,
+  Fragment,
+  lazy,
+  Suspense,
+  type ComponentType,
+  type ReactNode,
+} from "react"
 import type { Document as CompiledDocument, ResolvedMetadata } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
@@ -201,6 +211,8 @@ interface PageOptions {
   searchInLayout?: boolean
   chrome?: SiteThemeChrome
   navigationPreset?: ThemeConfig["navigationPreset"]
+  /** Sidebar publication size. Omit to preserve framework defaults. */
+  sidebarMode?: "all" | "section" | "window" | "auto"
   /** Site-wide presentation item settings, as in `site.theme.presentation`. */
   presentation?: ThemeConfig["presentation"]
   reading?: Readonly<Record<string, string>>
@@ -259,6 +271,7 @@ function documentShell({
   quickstart,
   headerActions,
   outlineActions,
+  sidebarMode,
   islands,
   footer,
   footerAppearance,
@@ -290,6 +303,12 @@ function documentShell({
   const rendererProfile = profile ?? documentRendererProfile(document)
   const windowSize =
     navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
+  const sidebarWindowSize =
+    sidebarMode === "window"
+      ? 20
+      : sidebarMode === undefined || sidebarMode === "auto"
+        ? windowSize
+        : undefined
   const locale = page.locale ?? document.identity.dimensions.locale ?? "en"
   const base = page.basePath ?? page.resourceBase
   const Layout = pageLayout(page, theme, surface)
@@ -559,24 +578,51 @@ function documentShell({
     previousLabel: labels.previousPage,
     nextLabel: labels.nextPage,
   }
+  const home = document.presentation?.layout === "home"
+  const homeActions = home ? (document.presentation?.actions ?? []) : []
   const articleHeader = () =>
     slot(
       "ArticleHeader",
-      createElement(
-        "header",
-        docsChrome.articleHeading,
-        createElement(
-          "div",
-          docsChrome.articleTitle,
-          createElement(Document.Title, { document }),
-          islandsSite && createElement(ArticleNeighbors, adjacent),
-        ),
-        createElement(Document.Description, {
-          document,
-          className: docsChrome.articleDescription.className,
-        }),
-        presentationRegion("article.header"),
-      ),
+      home
+        ? createElement(
+            "header",
+            { className: "hero" },
+            createElement("h1", null, siteTitle),
+            document.description && createElement("p", { className: "lead" }, document.description),
+            presentationRegion("article.header"),
+            homeActions.length > 0 &&
+              createElement(
+                "div",
+                { className: "actions" },
+                homeActions.map(({ href, text }, index) =>
+                  createElement(
+                    "a",
+                    {
+                      key: index,
+                      className: "action",
+                      "data-primary": index === 0 ? "" : undefined,
+                      href: mountNavigationRoute(base, href),
+                    },
+                    text,
+                  ),
+                ),
+              ),
+          )
+        : createElement(
+            "header",
+            docsChrome.articleHeading,
+            createElement(
+              "div",
+              docsChrome.articleTitle,
+              createElement(Document.Title, { document }),
+              islandsSite && createElement(ArticleNeighbors, adjacent),
+            ),
+            createElement(Document.Description, {
+              document,
+              className: docsChrome.articleDescription.className,
+            }),
+            presentationRegion("article.header"),
+          ),
     )
   const pagination = () =>
     slot(
@@ -715,7 +761,11 @@ function documentShell({
       ),
     )
   const integrated = islandsSite && dimensionControls && (chrome?.selectors?.length || products)
-  const automaticControls = () => dimensionControls?.("navigation.filters")
+  const automaticControls = (placement: "header" | "drawer") => {
+    const controls = dimensionControls?.(placement)
+    if (Children.toArray(controls).length) return controls
+    return dimensionControls?.("navigation.filters")
+  }
   const headerDimensions =
     (integrated || theme.slots?.["header.dimensions"]) &&
     createElement(
@@ -727,7 +777,7 @@ function documentShell({
       createElement(
         "div",
         { className: "docs-header-preferences", "data-docs-nav": "header-preferences" },
-        namedSlot("header.dimensions", integrated ? automaticControls() : null),
+        namedSlot("header.dimensions", integrated ? automaticControls("header") : null),
       ),
     )
   const drawerFilters = integrated
@@ -737,7 +787,7 @@ function documentShell({
           className: "docs-drawer-dimensions",
           style: { display: "var(--docs-dimension-stack-display,contents)" },
         },
-        automaticControls(),
+        automaticControls("drawer"),
       )
     : hostIslandsShell && dimensionControls && theme.slots?.["navigation.filters"] === undefined
       ? filters("drawer-filters")
@@ -898,7 +948,9 @@ function documentShell({
                                         : navigation.sections,
                                   }),
                             link: Link,
-                            windowSize,
+                            windowSize: sidebarWindowSize,
+                            collapseInactive:
+                              sidebarMode === "section" || sidebarWindowSize !== undefined,
                             icon,
                             mobile: surface === "page",
                             desktopContent: (children) =>
@@ -965,6 +1017,7 @@ function documentShell({
       ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }),
     },
     body,
+    hostIslandsShell && !islandsSite && createElement(SelectorHover),
     islands,
     nativeLayout !== false &&
       nativeLayout !== "full" &&
@@ -1004,12 +1057,41 @@ function documentShell({
   })
 }
 
-export function DocsPage({ page, labels, ...options }: PageOptions): ReactNode {
+export interface DocsPageOptions extends PageOptions {
+  /**
+   * Host theme settings, as in `site.theme`, resolved above the theme's own `tokens`. The page writes its token CSS
+   * when the theme brings tokens or these settings are set. Pass false when the host writes all token CSS itself.
+   */
+  themeConfig?: ThemeConfig | false
+}
+
+/** Render a presented page on the server, with the token CSS of the theme passed to it. */
+export function DocsPage({ page, labels, themeConfig, ...options }: DocsPageOptions): ReactNode {
   const locale = page.locale ?? page.document.identity.dimensions.locale ?? "en"
-  return createElement(PreparedDocsPage, {
+  const tokens = pageTokenStyles(options.theme ?? uiSdkTheme, themeConfig)
+  const rendered = createElement(PreparedDocsPage, {
     ...options,
     page: { ...page, locale, themeLabels: labelsFor(locale, labels, page.themeLabels) },
   })
+  // Inline and unhoisted so client navigation to a page without these tokens removes them.
+  return tokens
+    ? createElement(
+        Fragment,
+        null,
+        createElement("style", { "data-docs-theme-tokens": "" }, tokens),
+        rendered,
+      )
+    : rendered
+}
+
+/** Token CSS for the theme's tokens below the host settings, or nothing when the host keeps the defaults. */
+function pageTokenStyles(
+  theme: ReactDocsTheme,
+  config: ThemeConfig | false | undefined,
+): string | undefined {
+  if (config === false || (config === undefined && theme.tokens === undefined)) return
+  if (config?.cssMode === "replace" || config?.cssMode === "none") return
+  return themeTokenStyles(resolveTheme(config, theme.tokens))
 }
 
 /** Render the active language labels supplied with an already presented page. */

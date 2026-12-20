@@ -537,6 +537,85 @@ test("Next uses the Islands rail, article and drawer for outline appearance", as
   await expect(page.locator("html")).not.toHaveAttribute("data-docs-theme")
 })
 
+test("Next slides the Islands selector highlight between options, respecting reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto(origin + "/guide/runtime")
+  const trigger = page.getByRole("combobox", { name: "Appearance" })
+  await trigger.click()
+  const list = page.getByRole("listbox")
+  const light = list.getByRole("option", { name: "Light" })
+  const dark = list.getByRole("option", { name: "Dark" })
+  const marker = list.locator(".islands-hover-indicator")
+  await light.hover()
+  await expect(marker).toHaveCSS("opacity", "1")
+  await marker.evaluate((node) => node.style.setProperty("transition-duration", "10s", "important"))
+  const before = await marker.boundingBox()
+  await dark.hover()
+  await expect(marker).toHaveAttribute("data-moving", "bottom")
+  const during = await marker.evaluate((node) => {
+    const move = node
+      .getAnimations()
+      .find(
+        (animation) => animation instanceof CSSTransition && animation.transitionProperty === "top",
+      )
+    if (!move?.effect) throw new Error("Expected a sliding selector highlight")
+    move.pause()
+    move.currentTime = Number(move.effect.getTiming().duration) / 2
+    return node.getBoundingClientRect().top
+  })
+  expect(during).toBeGreaterThan(before!.y)
+  expect(during).toBeLessThan((await dark.boundingBox())!.y)
+  await dark.click()
+  await expect(trigger).toHaveText("Dark")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await trigger.click()
+  await light.hover()
+  await expect(list.getByRole("option", { name: "Light" })).toHaveAttribute("data-highlighted", "")
+  await expect(page.locator(".islands-hover-indicator[data-visible]")).toHaveCount(0)
+})
+
+test("Next slides one marker across TOC links without opening a selector first", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto(origin + "/guide/reference")
+  const outline = page.locator(".outline [data-docs-toc]")
+  const rows = outline.getByRole("link")
+  const first = rows.first()
+  const second = rows.nth(1)
+  const marker = outline.locator(":scope > .islands-hover-indicator")
+
+  await first.hover()
+  await expect(marker).toHaveCSS("opacity", "1")
+  await expect(marker).toHaveCSS("background-image", /linear-gradient/)
+  await expect(first).toHaveCSS("background-image", "none")
+  const initial = (await marker.boundingBox())!.y
+  const target = (await second.boundingBox())!.y
+  await marker.evaluate((node) => node.style.setProperty("transition-duration", "5s", "important"))
+  await second.hover()
+  await expect(marker).toHaveCount(1)
+  const midpoint = await marker.evaluate((node) => {
+    const slide = node
+      .getAnimations()
+      .find(
+        (animation) => animation instanceof CSSTransition && animation.transitionProperty === "top",
+      )
+    if (!slide?.effect) throw new Error("Expected a sliding outline highlight")
+    slide.pause()
+    slide.currentTime = Number(slide.effect.getTiming().duration) / 2
+    return node.getBoundingClientRect().top
+  })
+  expect(midpoint).toBeGreaterThan(initial)
+  expect(midpoint).toBeLessThan(target)
+  await expect(second).toHaveCSS("background-image", "none")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(marker).not.toHaveAttribute("data-visible", "")
+})
+
 test("a registered Solid island mounts from a Next RSC document after activation", async ({
   page,
 }) => {
@@ -829,6 +908,48 @@ test("Next renders Twoslash types prepared with its publication for pointer and 
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     'interface Release {\n  version: string\n}\nconst latest: Release = { version: "1.0.0" }\nconst label = `v${latest.version}`',
   )
+})
+
+test("the Islands shell docks its header below the banner and keeps Ask AI off the footer", async ({
+  page,
+}) => {
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!
+  const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme })
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport)
+      await page.goto(origin + "/guide/start")
+      const theme = colorScheme === "dark" ? "Dark" : "Light"
+      await page
+        .getByRole("group", { name: "Appearance" })
+        .getByRole("button", { name: theme })
+        .click()
+      await expect(page.locator("html")).toHaveAttribute("data-docs-theme", colorScheme)
+      await expect(page.locator(".docs-banner")).toBeVisible()
+      const banner = await box(".docs-banner")
+      const header = await box(".bar")
+      expect(header.y).toBeGreaterThanOrEqual(banner.y + banner.height)
+      if (viewport.width > 760) {
+        // The docked header and its brand sit inside the sidebar panel, below the banner.
+        const sidebar = await box(".layout > .ui-sidebar-rail")
+        expect(header.y).toBeCloseTo(sidebar.y, 0)
+        expect((await box(".bar .brand")).y).toBeGreaterThan(sidebar.y)
+      }
+      const ask = page.getByRole("button", { name: "Ask AI" })
+      await expect(ask).toBeVisible()
+      const appearance = await box(".site-footer .footer-appearance")
+      expect(overlaps((await ask.boundingBox())!, appearance)).toBe(false)
+    }
+  }
+  await page
+    .getByRole("group", { name: "Appearance" })
+    .getByRole("button", { name: "System" })
+    .click()
 })
 
 test("React theme plugins add a banner, page actions, image zoom and Ask AI to Next pages", async ({

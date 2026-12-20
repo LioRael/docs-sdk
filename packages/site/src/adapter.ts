@@ -30,6 +30,7 @@ import {
   componentsPlugin,
   clientFeaturesOption,
   clientFeaturesPlugin,
+  omitBuiltInStyleImports,
   type ClientFeature,
   islandRuntimesPlugin,
   islandRuntime,
@@ -127,6 +128,7 @@ export async function buildSiteAssets(
   const server = join(stage, "server")
   const output = join(stage, "public")
   const rendererModule = pathToFileURL(join(server, "render.mjs")).href
+  const builtInStyles = (options.themeConfig?.cssMode ?? "extend") === "extend"
   const framework = options.renderer ?? "solid"
   const react = framework === "react"
   const renderer = fileURLToPath(
@@ -187,6 +189,7 @@ export async function buildSiteAssets(
       JSON.stringify({
         format: 3,
         renderer: framework,
+        builtInStyles,
         recordGraph,
         capturedModules: !!options.moduleSource,
         sourceRoot: !!options.prepareSourceRoot,
@@ -435,7 +438,8 @@ export async function buildSiteAssets(
           compiledExamples,
           options.components ?? {},
         ),
-        clientFeaturesPlugin(clientFeatures, framework),
+        clientFeaturesPlugin(clientFeatures, framework, builtInStyles),
+        !builtInStyles && omitBuiltInStyleImports(),
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
         themePlugin(
@@ -589,7 +593,7 @@ export async function buildSiteAssets(
     styles.add(href)
     if (feature) featureStyles[href] = feature
   }
-  if (design.cssMode !== "extend" && css === undefined)
+  if ((design.cssMode === "replace" || design.cssMode === "replace-skin") && css === undefined)
     throw new DocsError(
       "DOCS_SITE_INVALID",
       `site.theme.cssMode ${design.cssMode} requires site/style.css.`,

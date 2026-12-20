@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/solid",
-  "version": "0.13.2",
+  "version": "0.16.1",
   "description": "Solid 2 runtime, headless components and themes for Docs SDK",
   "license": "MIT",
   "type": "module",
@@ -157,6 +157,15 @@
       "types": "./styles/banner.css.d.ts",
       "default": "./styles/banner.css"
     },
+    "./sketch": {
+      "types": "./dist/sketch.d.ts",
+      "browser": "./dist/sketch.browser.js",
+      "default": "./dist/sketch.js"
+    },
+    "./sketch.css": {
+      "types": "./styles/sketch.css.d.ts",
+      "default": "./styles/sketch.css"
+    },
     "./page-actions": {
       "types": "./dist/page-actions.d.ts",
       "browser": "./dist/page-actions.browser.js",
@@ -238,15 +247,15 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/reader": "0.13.2",
-    "@docs-sdk-dev/core": "0.13.2",
-    "@docs-sdk-dev/web": "0.13.2"
+    "@docs-sdk-dev/reader": "0.16.1",
+    "@docs-sdk-dev/core": "0.16.1",
+    "@docs-sdk-dev/web": "0.16.1"
   },
   "peerDependencies": {
     "solid-js": "2.0.5",
     "@solidjs/web": "2.0.5",
     "@ui-sdk/solid": "0.1.0-beta.24",
-    "@docs-sdk-dev/typescript": "0.13.2",
+    "@docs-sdk-dev/typescript": "0.16.1",
     "@ui-sdk/core": "0.1.0-beta.24"
   },
   "peerDependenciesMeta": {

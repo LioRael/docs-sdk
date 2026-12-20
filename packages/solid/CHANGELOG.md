@@ -1,5 +1,59 @@
 # @docs-sdk-dev/solid
 
+## 0.16.1
+
+### Patch Changes
+
+- Updated dependencies [b51385e]
+  - @docs-sdk-dev/web@0.16.1
+  - @docs-sdk-dev/core@0.16.1
+  - @docs-sdk-dev/reader@0.16.1
+  - @docs-sdk-dev/typescript@0.16.1
+
+## 0.16.0
+
+### Minor Changes
+
+- 49b1eba: Keep component behavior and visual styling separate. Standalone document components no longer set the visual layout of the tab indicator or embedded panel. Use Site's `site.theme.cssMode: "none"` to render the same document and keep its controls without loading the SDK's visual theme, including styles for lazily enhanced widgets. The default Islands theme remains enabled for ordinary sites.
+
+### Patch Changes
+
+- Updated dependencies [49b1eba]
+- Updated dependencies [49b1eba]
+  - @docs-sdk-dev/core@0.16.0
+  - @docs-sdk-dev/web@0.16.0
+  - @docs-sdk-dev/typescript@0.16.0
+  - @docs-sdk-dev/reader@0.16.0
+
+## 0.15.1
+
+### Patch Changes
+
+- Updated dependencies [73117ec]
+  - @docs-sdk-dev/web@0.15.1
+  - @docs-sdk-dev/core@0.15.1
+  - @docs-sdk-dev/reader@0.15.1
+  - @docs-sdk-dev/typescript@0.15.1
+
+## 0.15.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @docs-sdk-dev/core@0.15.0
+  - @docs-sdk-dev/reader@0.15.0
+  - @docs-sdk-dev/web@0.15.0
+  - @docs-sdk-dev/typescript@0.15.0
+
+## 0.14.0
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.14.0
+  - @docs-sdk-dev/reader@0.14.0
+  - @docs-sdk-dev/typescript@0.14.0
+  - @docs-sdk-dev/web@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

@@ -5,10 +5,11 @@ import test, { type TestContext } from "node:test"
 import { execute } from "@docs-sdk-dev/cli"
 import { resolveTemplateDefinition } from "@docs-sdk-dev/core"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
+import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { mergePresentationItems, validPresentationItems } from "@docs-sdk-dev/reader"
 import { resolvePresentationLayout } from "@docs-sdk-dev/web/document"
 import { createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
-import { DocsPage } from "@docs-sdk-dev/react/server"
+import { composeThemes, defineTheme, DocsPage, uiSdkTheme } from "@docs-sdk-dev/react/server"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { compileWebPublication } from "../packages/node/src/web-publication.ts"
@@ -370,6 +371,95 @@ One prop.
     rail,
     /data-docs-toc[\s\S]*data-docs-outline-supplement[\s\S]*<dt>@ui-sdk\/solid<\/dt>/,
   )
+})
+
+test("React pages write the tokens of the composed theme below host settings", async (t) => {
+  const root = await project(t, {
+    "docs.config.ts": `export default { site: { title: "Components" } }`,
+    "content/pages/install.md": "# Install\n\nRun the installer.\n",
+  })
+  const { manifest, documents } = await compileWebPublication(root)
+  const present = createPublishedDocumentPresenter(manifest)
+  const page = { document: documents[0]!, ...present(documents[0]!) }
+  const tokens = { colors: { accent: { light: "#7a3b12", dark: "#f0b27a" }, muted: "#6b5e52" } }
+  const theme = composeThemes(uiSdkTheme, defineTheme({ tokens }))
+  const render = (props: Partial<Parameters<typeof DocsPage>[0]>) =>
+    renderToStaticMarkup(createElement(DocsPage, { page, ...props }))
+  const style = (html: string) =>
+    html.match(/<style data-docs-theme-tokens="">([\s\S]*?)<\/style>/)?.[1]
+
+  assert.equal(style(render({})), undefined)
+  assert.equal(style(render({ theme: uiSdkTheme })), undefined)
+  const themed = render({ theme })
+  assert.equal(style(themed), themeTokenStyles(resolveTheme({}, tokens)))
+  assert.match(style(themed)!, /--docs-color-accent: #7a3b12;/)
+  assert.ok(themed.indexOf("data-docs-theme-tokens") < themed.indexOf("data-docs-page"))
+
+  const host = { tokens: { colors: { accent: "#123456" } } }
+  const overridden = style(render({ theme, themeConfig: host }))!
+  assert.equal(overridden, themeTokenStyles(resolveTheme(host, tokens)))
+  assert.match(overridden, /--docs-color-accent: #123456;/)
+  assert.match(overridden, /--docs-color-muted: #6b5e52;/)
+
+  assert.match(style(render({ themeConfig: { palette: "blue" } }))!, /--docs-color-accent:/)
+  assert.equal(style(render({ theme, themeConfig: false })), undefined)
+  assert.equal(style(render({ theme, themeConfig: { cssMode: "none" } })), undefined)
+})
+
+test("a React Site applies composed theme tokens once in its stylesheet", async (t) => {
+  const root = await project(t, {
+    "docs.config.ts": `export default { site: { title: "Components", renderer: "react" } }`,
+    "site/theme.tsx": `import { composeThemes, defineTheme, uiSdkTheme } from "@docs-sdk-dev/react/theme"
+export default composeThemes(uiSdkTheme, defineTheme({ tokens: { colors: { accent: "#7a3b12" } } }))
+`,
+    "content/pages/install.md": "# Install\n\nRun the installer.\n",
+  })
+  const { html } = await build(root)
+  const page = await html("install")
+  assert.doesNotMatch(page, /data-docs-theme-tokens/)
+  const styles = await Promise.all(
+    [...page.matchAll(/<link rel="stylesheet" href="(\/assets\/[^"]+\.css)"/g)].map((match) =>
+      readFile(join(root, "dist/site", match[1]!), "utf8"),
+    ),
+  )
+  assert.match(styles.join("\n"), /--docs-color-accent:\s*#7a3b12/)
+})
+
+test("Site and React render a Markdown home hero with the same title, lead, and actions", async (t) => {
+  const siteTitle = "Acme Developer Docs"
+  const root = await project(t, {
+    "docs.config.ts": `export default { site: { title: "${siteTitle}" } }`,
+    "content/pages/welcome.md": `---
+title: Welcome
+description: Build and publish with Acme.
+layout: home
+actions:
+  - text: Get started
+    href: /guide/
+  - text: Read the API
+    href: /api/
+---
+
+## Overview
+
+Start with this introduction.
+`,
+  })
+  const { html } = await build(root)
+  const { manifest, documents } = await compileWebPublication(root)
+  const present = createPublishedDocumentPresenter(manifest)
+  const document = documents.find((item) => item.route === "/welcome/")!
+  const react = renderToStaticMarkup(
+    createElement(DocsPage, { siteTitle, page: { document, ...present(document) } }),
+  )
+  for (const output of [await html("welcome"), react]) {
+    const hero = output.match(/<header class="hero">([\s\S]*?)<\/header>/)?.[1] ?? ""
+    assert.match(hero, /<h1>Acme Developer Docs<\/h1>/)
+    assert.match(hero, /<p class="lead">Build and publish with Acme\.<\/p>/)
+    assert.match(hero, /<a class="action" data-primary(?:="")? href="\/guide\/">Get started<\/a>/)
+    assert.match(hero, /<a class="action" href="\/api\/">Read the API<\/a>/)
+    assert.match(output, /Start with this introduction\./)
+  }
 })
 
 test("configuration and environment references list only declared facts and never read real .env files", async (t) => {

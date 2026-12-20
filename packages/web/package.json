@@ -1,5 +1,5 @@
 {
-  "version": "0.13.2",
+  "version": "0.16.1",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -127,6 +127,11 @@
       "types": "./dist/api-request.d.ts",
       "default": "./dist/api-request.js"
     },
+    "./internal/navigation-hover": {
+      "types": "./dist/navigation-hover.d.ts",
+      "default": "./dist/navigation-hover.js"
+    },
+    "./internal/navigation-hover.css": "./styles/navigation-hover.css",
     "./internal/preview-host": {
       "types": "./dist/preview-host.d.ts",
       "default": "./dist/preview-host.js"
@@ -162,6 +167,10 @@
     "./banner": {
       "types": "./dist/banner.d.ts",
       "default": "./dist/banner.js"
+    },
+    "./sketch": {
+      "types": "./dist/sketch.d.ts",
+      "default": "./dist/sketch.js"
     },
     "./verified-examples": {
       "types": "./dist/verified-examples.d.ts",
@@ -225,6 +234,7 @@
     "./page-actions.css": "./styles/page-actions.css",
     "./image-zoom.css": "./styles/image-zoom.css",
     "./banner.css": "./styles/banner.css",
+    "./sketch.css": "./styles/sketch.css",
     "./ask-ai.css": "./styles/ask-ai.css",
     "./verified-examples.css": "./styles/verified-examples.css",
     "./default-theme.css": "./styles/default-theme.css",
@@ -258,8 +268,8 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/reader": "0.13.2",
-    "@docs-sdk-dev/core": "0.13.2",
+    "@docs-sdk-dev/reader": "0.16.1",
+    "@docs-sdk-dev/core": "0.16.1",
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/web": "0.1.0-beta.24",
     "parse5": "8.1.1"

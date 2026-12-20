@@ -115,7 +115,11 @@ function Search(props: {
   let dialog: HTMLElement | undefined
   let disposeResultsMotion: (() => void) | undefined
   function startResultsMotion() {
-    if (dialog?.isConnected && !disposeResultsMotion)
+    if (
+      dialog?.isConnected &&
+      !disposeResultsMotion &&
+      !document.documentElement.hasAttribute("data-docs-ui-motion-off")
+    )
       disposeResultsMotion = mountSearchResultsMotion(dialog)
   }
   onCleanup(() => {

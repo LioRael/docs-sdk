@@ -33,6 +33,7 @@ import {
   privatePageHistoryScript,
   pageContextAttributes,
   resolvePageState,
+  siteDimensionSelectors,
 } from "./render-page-state.ts"
 import {
   createScopedThemes,
@@ -207,12 +208,21 @@ function renderPage(
     text: editionLabels,
     choices: (name) => editionModel.runtime.choices(document.identity, name, dimensionRequest),
   })
-  const selectors = assets.theme?.chrome?.selectors ?? []
+  const selectors = siteDimensionSelectors(
+    document,
+    dimensionState.definitions,
+    chrome?.selectors,
+    navigation.views?.products ? [localeKey] : [],
+  )
   const dimensionControls = (placement: string, name?: string, options?: ThemeDimensionOptions) => {
-    const automatic = !name && placement === "navigation.filters"
+    const automatic = !name && ["header", "drawer", "navigation.filters"].includes(placement)
     const controls = automatic
-      ? selectors.flatMap((key) => readingControls(placement, key))
-      : readingControls(placement, name)
+      ? selectors.names.flatMap((key) => readingControls(placement, key))
+      : readingControls(placement, name).filter(
+          (control) =>
+            name ||
+            !selectors.inline.has(control.kind === "edition" ? control.name : control.props.name),
+        )
     const hideSingle = automatic || options?.showSingle === false
     const renderControl = (control: (typeof controls)[number], currentLabel?: string) => {
       if (control.kind === "preference")
@@ -345,7 +355,8 @@ function renderPage(
         "data-docs-islands-site": islands ? "" : undefined,
         "data-docs-islands-theme": islands ? "" : undefined,
         "data-docs-preset": assets.theme?.preset,
-        "data-docs-ui-motion-off": site.motion === false ? "" : undefined,
+        "data-docs-ui-motion-off":
+          site.motion === false || assets.theme?.cssMode === "none" ? "" : undefined,
         "data-docs-skin": assets.theme?.skin === "fumadocs" ? "fumadocs" : undefined,
         "data-docs-appearance-default": assets.theme?.appearance,
         "data-docs-theme":
@@ -491,6 +502,7 @@ function renderPage(
               chrome,
               reading,
               presentation: assets.theme?.presentation,
+              sidebarMode: site.sidebar ?? "all",
               navigationPreset:
                 assets.theme?.navigationPreset ??
                 theme.navigationPreset ??

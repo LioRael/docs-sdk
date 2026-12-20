@@ -58,6 +58,8 @@ export type NavigationTreeProps = NavigationOptions & {
   inline?: boolean
   /** Render the top-level placements as named groups. */
   grouped?: boolean
+  /** Link to inactive sections without rendering their descendants. */
+  collapseInactive?: boolean
 } & ({ sections: readonly NavigationNode[] } | NavigationTreeInput)
 
 function sidebar(
@@ -157,12 +159,25 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
           : undefined
         const items = landing ? node.items.filter((item) => item !== landing) : node.items
         const href =
-          windowSize !== undefined && !node.active ? firstDirectoryRoute(node) : undefined
+          (props.collapseInactive ?? windowSize !== undefined) && !node.active
+            ? (landing?.route ?? firstDirectoryRoute(node))
+            : undefined
         if (href)
           return createElement(
-            "li",
-            { key: node.scope },
-            createElement(Link, { href, children: node.label }),
+            grouped ? "div" : "li",
+            grouped
+              ? {
+                  key: node.scope,
+                  className: "nav-group",
+                  "data-docs-nav-key": node.scope,
+                  "data-collapsed": "",
+                }
+              : { key: node.scope },
+            createElement(
+              grouped ? "p" : Fragment,
+              null,
+              createElement(Link, { href, children: node.label }),
+            ),
           )
         return createElement(
           grouped ? "div" : "li",

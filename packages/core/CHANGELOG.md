@@ -1,5 +1,46 @@
 # @docs-sdk-dev/core
 
+## 0.16.1
+
+### Patch Changes
+
+- @docs-sdk-dev/reader@0.16.1
+
+## 0.16.0
+
+### Minor Changes
+
+- 49b1eba: Keep component behavior and visual styling separate. Standalone document components no longer set the visual layout of the tab indicator or embedded panel. Use Site's `site.theme.cssMode: "none"` to render the same document and keep its controls without loading the SDK's visual theme, including styles for lazily enhanced widgets. The default Islands theme remains enabled for ordinary sites.
+
+### Patch Changes
+
+- @docs-sdk-dev/reader@0.16.0
+
+## 0.15.1
+
+### Patch Changes
+
+- @docs-sdk-dev/reader@0.15.1
+
+## 0.15.0
+
+### Minor Changes
+
+- Let Include inherit the surrounding document dimensions or override individual axes for one nested reference. Compose Markdown, fenced code, Includes, and interactive components inside Tabs, Accordions, and Callouts.
+
+  Align React and Solid Site dimension controls, reclaim space for empty setup controls, and keep the React/Next Islands frame inset evenly at both viewport edges.
+
+### Patch Changes
+
+- Updated dependencies
+  - @docs-sdk-dev/reader@0.15.0
+
+## 0.14.0
+
+### Patch Changes
+
+- @docs-sdk-dev/reader@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

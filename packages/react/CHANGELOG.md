@@ -1,5 +1,62 @@
 # @docs-sdk-dev/react
 
+## 0.16.1
+
+### Patch Changes
+
+- b51385e: Enable the shared Islands outline hover marker in standalone React and Next.js documents as well as in Site. The marker initializes from the first outline hover without opening a selector and honors reduced motion and isolated regions.
+- Updated dependencies [b51385e]
+  - @docs-sdk-dev/web@0.16.1
+  - @docs-sdk-dev/core@0.16.1
+  - @docs-sdk-dev/reader@0.16.1
+
+## 0.16.0
+
+### Minor Changes
+
+- 49b1eba: Keep component behavior and visual styling separate. Standalone document components no longer set the visual layout of the tab indicator or embedded panel. Use Site's `site.theme.cssMode: "none"` to render the same document and keep its controls without loading the SDK's visual theme, including styles for lazily enhanced widgets. The default Islands theme remains enabled for ordinary sites.
+
+### Patch Changes
+
+- Updated dependencies [49b1eba]
+- Updated dependencies [49b1eba]
+  - @docs-sdk-dev/core@0.16.0
+  - @docs-sdk-dev/web@0.16.0
+  - @docs-sdk-dev/reader@0.16.0
+
+## 0.15.1
+
+### Patch Changes
+
+- 73117ec: Match the Islands selector popup placement and sliding option highlight in React and Next to the standalone site. Long or scrollable lists and reduced-motion users keep the non-animated highlight.
+- 3251c14: Render Markdown home hero titles, descriptions, and actions in React and Next.js, matching Docs Site.
+- Honor the same sidebar publication modes in React Site and Solid Site. Configure all, section, window, or auto; omission preserves the existing Next embed defaults.
+- Updated dependencies [73117ec]
+  - @docs-sdk-dev/web@0.15.1
+  - @docs-sdk-dev/core@0.15.1
+  - @docs-sdk-dev/reader@0.15.1
+
+## 0.15.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @docs-sdk-dev/core@0.15.0
+  - @docs-sdk-dev/reader@0.15.0
+  - @docs-sdk-dev/web@0.15.0
+
+## 0.14.0
+
+### Minor Changes
+
+- Add an opt-in native Islands appearance selector for React and Next hosts. Set `appearance="outline"` on `DocsPage` to show a System, Light, and Dark dropdown in the right rail, with an article-end fallback on narrower screens and a navigation drawer control on mobile. Existing footer controls and default startup bundles are unchanged.
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.14.0
+  - @docs-sdk-dev/reader@0.14.0
+  - @docs-sdk-dev/web@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 # 自定义阅读体验
 
-Islands 默认使用 `slate`，官网用 `palette: "green"`。也可以选择 `blue`、`indigo`、`violet`、`amber`、`rose` 或 `teal`。用六位十六进制 `accent` 设置品牌色，`neutral` 控制底色。明暗模式独立派生，`tokens.colors.accent` 可逐项覆盖。警告、危险和成功状态沿用各自的颜色。
+Islands 默认使用 `slate`，官网用 `palette: "green"`。也可以选择 `blue`、`indigo`、`violet`、`amber`、`rose` 或 `teal`。用六位十六进制 `accent` 设置品牌色，`neutral` 控制底色。明暗模式独立派生，`tokens.colors.accent` 可逐项覆盖。警告、危险和成功状态沿用各自的颜色。想要手绘风格，可以使用 [Sketch 主题](https://docs-sdk.dev/zh-CN/site/sketch/)。
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
@@ -31,6 +31,8 @@ export default defineConfig({
 要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。Site 默认使用 Solid 2。自 0.5.0 起，可将 `site.renderer` 设为 `"react"`，再使用 React 主题入口。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](https://docs-sdk.dev/zh-CN/reference/api/site-config/)。
 
 如果应用已有页面框架，可使用对应的[原生适配器](https://docs-sdk.dev/zh-CN/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
+
+在 React 和 Next.js 中，`DocsPage` 会写入所传主题的 `tokens`，因此更换主题即可改变页面颜色，无需修改布局。将宿主设置作为 `themeConfig` 传入，可让它们优先于主题令牌。
 
 ## 配置文档动效
 

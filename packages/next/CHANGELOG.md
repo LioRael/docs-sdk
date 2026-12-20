@@ -1,5 +1,65 @@
 # @docs-sdk-dev/next
 
+## 0.16.1
+
+### Patch Changes
+
+- b51385e: Enable the shared Islands outline hover marker in standalone React and Next.js documents as well as in Site. The marker initializes from the first outline hover without opening a selector and honors reduced motion and isolated regions.
+- Updated dependencies [b51385e]
+  - @docs-sdk-dev/react@0.16.1
+  - @docs-sdk-dev/web@0.16.1
+  - @docs-sdk-dev/node@0.16.1
+  - @docs-sdk-dev/core@0.16.1
+  - @docs-sdk-dev/reader@0.16.1
+
+## 0.16.0
+
+### Patch Changes
+
+- Updated dependencies [49b1eba]
+- Updated dependencies [49b1eba]
+  - @docs-sdk-dev/core@0.16.0
+  - @docs-sdk-dev/node@0.16.0
+  - @docs-sdk-dev/react@0.16.0
+  - @docs-sdk-dev/web@0.16.0
+  - @docs-sdk-dev/reader@0.16.0
+
+## 0.15.1
+
+### Patch Changes
+
+- 73117ec: Match the Islands selector popup placement and sliding option highlight in React and Next to the standalone site. Long or scrollable lists and reduced-motion users keep the non-animated highlight.
+- Updated dependencies [73117ec]
+- Updated dependencies [3251c14]
+- Updated dependencies
+  - @docs-sdk-dev/react@0.15.1
+  - @docs-sdk-dev/web@0.15.1
+  - @docs-sdk-dev/node@0.15.1
+  - @docs-sdk-dev/core@0.15.1
+  - @docs-sdk-dev/reader@0.15.1
+
+## 0.15.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @docs-sdk-dev/core@0.15.0
+  - @docs-sdk-dev/reader@0.15.0
+  - @docs-sdk-dev/web@0.15.0
+  - @docs-sdk-dev/node@0.15.0
+  - @docs-sdk-dev/react@0.15.0
+
+## 0.14.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @docs-sdk-dev/react@0.14.0
+  - @docs-sdk-dev/core@0.14.0
+  - @docs-sdk-dev/node@0.14.0
+  - @docs-sdk-dev/reader@0.14.0
+  - @docs-sdk-dev/web@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

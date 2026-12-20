@@ -31,7 +31,8 @@ export function createSelectWidthTransition() {
       )
       stop()
       update()
-      if (reducedMotion.matches) return
+      if (reducedMotion.matches || document.documentElement.hasAttribute("data-docs-ui-motion-off"))
+        return
 
       for (const [element, start] of widths) {
         if (!element.isConnected || !element.getClientRects().length) continue

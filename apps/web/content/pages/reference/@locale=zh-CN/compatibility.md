@@ -100,6 +100,8 @@ Islands Site 的样式位于 `@docs-sdk-dev/web/islands.css`，字体定义位�
 
 已验证示例的徽标使用 `@docs-sdk-dev/solid/verified-examples.css`。
 
+[手绘风格主题](/zh-CN/site/sketch/)在 Site 中使用 `@docs-sdk-dev/solid/sketch.css`，在 React 和 Next 宿主中使用 `@docs-sdk-dev/react/sketch.css`。两者都导入共享的 `@docs-sdk-dev/web/sketch.css`，它从 `@docs-sdk-dev/web/fonts/*` 加载内置的 Caveat 字体。
+
 React 和 Next 宿主在使用 [React 插件](/zh-CN/site/appearance/#use-the-plugins-in-react-and-next)时导入 `@docs-sdk-dev/react/banner.css`、`@docs-sdk-dev/react/page-actions.css`、`@docs-sdk-dev/react/image-zoom.css`、`@docs-sdk-dev/react/ask-ai.css` 和 `@docs-sdk-dev/react/verified-examples.css`。Solid 和 React 的样式表导入相同的共享文件：`@docs-sdk-dev/web/banner.css`、`@docs-sdk-dev/web/page-actions.css`、`@docs-sdk-dev/web/image-zoom.css`、`@docs-sdk-dev/web/ask-ai.css` 和 `@docs-sdk-dev/web/verified-examples.css`。
 
 Twoslash 类型在 Site 中使用 `@docs-sdk-dev/solid/twoslash.css`，在 React 和 Next 宿主中使用 `@docs-sdk-dev/react/twoslash.css`，两者都导入共享的 `@docs-sdk-dev/web/twoslash.css`。见[在代码块中显示类型](/zh-CN/site/appearance/#show-types-in-code-blocks)。

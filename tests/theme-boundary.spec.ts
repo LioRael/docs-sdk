@@ -10,16 +10,20 @@ const themeFiles = [
   "islands.css",
 ]
 
-test("framework theme styles cannot cross host, live preview, or nested preset boundaries", async ({
-  page,
-}) => {
-  const theme = (
+async function frameworkTheme() {
+  return (
     await Promise.all(
       themeFiles.map((name) => readFile(resolve("packages/web/styles", name), "utf8")),
     )
   )
     .join("\n")
     .replace(/^@import[^;]+;/gm, "")
+}
+
+test("framework theme styles cannot cross host, live preview, or nested preset boundaries", async ({
+  page,
+}) => {
+  const theme = await frameworkTheme()
   await page.setContent(`<!doctype html>
     <html data-docs-theme-scope data-docs-preset="default">
     <head><style>
@@ -128,4 +132,42 @@ test("framework theme styles cannot cross host, live preview, or nested preset b
   expect(
     await page.locator("#legacy-popup").evaluate((el) => getComputedStyle(el).boxShadow),
   ).not.toBe(await page.locator("#islands-popup").evaluate((el) => getComputedStyle(el).boxShadow))
+})
+
+test("the React framework shell keeps both viewport edges inset with and without a footer", async ({
+  page,
+}) => {
+  const theme = await frameworkTheme()
+  await page.setContent(`<!doctype html>
+    <html data-docs-theme-scope data-docs-site-root data-docs-preset="default">
+    <head><style>:root { --docs-layout-column-gap: 6px; }</style></head>
+    <body>
+      <section data-docs-theme-scope data-docs-islands-shell data-docs-renderer="react">
+        <header class="bar">Header</header>
+        <div class="layout"><main>Article</main></div>
+        <footer class="site-footer">Footer</footer>
+      </section>
+    </body></html>`)
+  await page.addStyleTag({ content: theme })
+
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    for (const footerVisible of [true, false]) {
+      await page.locator(".site-footer").evaluate((footer, visible) => {
+        footer.style.display = visible ? "" : "none"
+      }, footerVisible)
+      const edges = await page.locator("[data-docs-islands-shell]").evaluate((shell, footer) => {
+        const top = shell.querySelector(".bar")!.getBoundingClientRect().top
+        const bottom = shell
+          .querySelector(footer ? ".site-footer" : ".layout")!
+          .getBoundingClientRect().bottom
+        const main = getComputedStyle(shell.querySelector("main")!)
+        return [top, window.innerHeight - bottom, main.paddingTop, main.paddingBottom]
+      }, footerVisible)
+      expect(edges).toEqual(width === 390 ? [6, 6, "24px", "32px"] : [6, 6, "64px", "36px"])
+    }
+  }
 })

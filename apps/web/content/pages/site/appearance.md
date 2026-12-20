@@ -5,7 +5,7 @@ description: "Set the accent, add a stylesheet, or compose a native theme."
 
 # Customize the reading experience
 
-Islands defaults to `slate`. The official site uses `palette: "green"`. Other palettes are `blue`, `indigo`, `violet`, `amber`, `rose` and `teal`. Set a six-digit `accent` for links and controls and `neutral` for surfaces. Override either derived accent with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Warning, danger and success colors stay independent.
+Islands defaults to `slate`. The official site uses `palette: "green"`. Other palettes are `blue`, `indigo`, `violet`, `amber`, `rose` and `teal`. Set a six-digit `accent` for links and controls and `neutral` for surfaces. Override either derived accent with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Warning, danger and success colors stay independent. For a hand-drawn look, use [the Sketch theme](/site/sketch/).
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
@@ -36,6 +36,8 @@ Run `docs dev --workbench`. Choosing a palette in **Theme** clears the custom ac
 For a reusable set of tokens, export a preset with `defineTokens`. For structural changes, call `defineTheme` from the host’s Solid or React theme entry. The Site defaults to Solid 2. Set `site.renderer` to `"react"` to use the React theme entry in 0.5.0 or later. A custom theme can supply renderers and replace a layout while retaining the same manifest, navigation data, search and Markdown output. Consult the [configuration declarations](/reference/api/site-config/) for the distinction between a preset and a complete theme.
 
 If an application already owns the shell, use its [native adapter](/framework/hosts/). To offer an appearance control, import `ThemeSwitcher` from `@docs-sdk-dev/solid/appearance` or `@docs-sdk-dev/react/client`. The control follows the operating system until the reader chooses Light or Dark, and shares the Site's saved preference. Render `appearanceScript` from the adapter's `/theme` entry as an inline script in the document head before the stylesheets. It applies a saved choice before the first paint. If the host hydrates the root `html` element with React, set `suppressHydrationWarning` there because the script may update its theme attribute.
+
+In React and Next.js, `DocsPage` writes the `tokens` of the theme passed to it, so changing the theme changes the page colors without a layout edit. Pass host settings as `themeConfig` to keep them above the theme's tokens.
 
 ## Configure document motion [#configure-document-motion]
 

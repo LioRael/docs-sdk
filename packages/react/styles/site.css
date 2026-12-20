@@ -4,3 +4,4 @@
 @import "@docs-sdk-dev/web/default-theme.css" layer(docs.components);
 @import "@docs-sdk-dev/web/islands-fonts.css";
 @import "@docs-sdk-dev/web/islands.css";
+@import "@docs-sdk-dev/web/internal/navigation-hover.css";

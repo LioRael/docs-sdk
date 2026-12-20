@@ -90,6 +90,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   /* docs:framework-shell */
+  [data-docs-islands-shell]:where(:scope, *):has(> .layout) {
+    box-sizing: border-box;
+  }
+
   [data-docs-islands-shell] {
     border: 0;
     box-shadow: none;
@@ -186,7 +190,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
         --islands-host-sidebar: var(--islands-rail-width);
       }
 
-      &:has(> .ui-outline-rail) {
+      /* Home and full pages keep only the compact outline, like the Site grid. */
+      &:has(> .ui-outline-rail):not([data-layout="home"], [data-layout="full"]) {
         --islands-host-outline: var(--islands-rail-width);
       }
     }
@@ -195,6 +200,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
 
   .layout > main {
     --docs-reading-scroll: pane;
+    /* Visually hidden content, such as a type table's header, scrolls and clips with the article pane. */
+    position: relative;
     inline-size: 100%;
     min-inline-size: 0;
     max-inline-size: none;
@@ -557,7 +564,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       ):has(> .layout > .ui-sidebar-rail)
       > .bar {
       position: absolute;
-      inset: var(--islands-gap) auto auto var(--islands-gap);
+      inset-block: var(--islands-gap) auto;
+      /* banner.css names the layout, so the docked header moves down with the sidebar.
+         Without that anchor, auto keeps the header at the shell's content start. */
+      inset-block-start: anchor(--docs-layout top);
       inset-inline: var(--islands-gap) auto;
       display: grid;
       inline-size: var(--islands-rail-width);
@@ -2927,7 +2937,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     }
 
     &[data-range-active] a:is([data-viewport-active], [aria-current="location"]):not(:active) {
-      background: none;
+      --islands-outline-hover: none;
     }
 
     a + a {
@@ -4254,6 +4264,12 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   @media (width <= /* islands mobile */ 760px) {
+    .docs-mobile-switchers {
+      &:not(:has(> :not(.docs-drawer-dimensions), .docs-drawer-dimensions > :not([hidden]))) {
+        display: none;
+      }
+    }
+
     :scope:not([data-docs-selector-style="group"])
       .docs-drawer-dimensions
       > [data-docs-switcher]:not(.docs-language-picker) {
@@ -4271,7 +4287,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     }
 
     .docs-drawer-dimensions {
-      --docs-dimension-stack-display: grid;
       --drawer-language-row: 0px;
       --drawer-choice-1-row: 0px;
       --drawer-choice-2-row: 0px;
@@ -4280,6 +4295,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
         );
       min-inline-size: 0;
       overflow: clip;
+
+      &:has(> :not([hidden])) {
+        --docs-dimension-stack-display: grid;
+      }
 
       &:has(details[open]:not([hidden])) {
         z-index: 1;
@@ -4423,6 +4442,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   /* docs:chrome-controls */
+  :where(:scope[data-docs-islands-site]) :where([data-docs-article-actions]) {
+    margin-block-start: 16px;
+  }
+
   @media (width <= /* islands narrow */ 1120px) {
     [data-docs-article-actions="wide"] {
       display: none;
