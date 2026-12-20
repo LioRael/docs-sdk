@@ -1,5 +1,18 @@
 # @docs-sdk-dev/site
 
+## 0.16.1
+
+### Patch Changes
+
+- Updated dependencies [b51385e]
+  - @docs-sdk-dev/react@0.16.1
+  - @docs-sdk-dev/web@0.16.1
+  - @docs-sdk-dev/node@0.16.1
+  - @docs-sdk-dev/solid@0.16.1
+  - @docs-sdk-dev/core@0.16.1
+  - @docs-sdk-dev/reader@0.16.1
+  - @docs-sdk-dev/typescript@0.16.1
+
 ## 0.16.0
 
 ### Minor Changes
