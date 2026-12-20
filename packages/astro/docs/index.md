@@ -1,4 +1,4 @@
-# Docs SDK guides (@docs-sdk-dev/astro 0.14.0)
+# Docs SDK guides (@docs-sdk-dev/astro 0.15.0)
 
 Read the guide for your task and verify API signatures in the installed package declarations.
 
