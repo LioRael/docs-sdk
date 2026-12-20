@@ -100,9 +100,46 @@ Framework 宿主自行装配区域时，可以沿用相同的主题规则。从�
 
 使用 `site.theme.cssMode: "extend"` 可在默认皮肤之后加载 `site/style.css`。选择 `"replace-skin"` 时，该文件提供外观样式，并可使用生成的全局和作用域 CSS 令牌。如果样式表也自行提供所有令牌，使用 `"replace"`。两种替换模式都需要 `site/style.css`。
 
-使用 `site.theme.cssMode: "none"` 可保留同一份文档和交互控件，但不加载 SDK 的主题样式。此模式不要求 `site/style.css`；如果提供了，Site 仍会加载它。交互增强时也不会补加载内置控件的外观样式。自定义组件自己导入的样式不受影响。
+## 只使用自己的样式 [#use-your-own-styles]
 
-在应用中直接嵌入 React 或 Solid 文档组件时，只在需要默认外观时导入框架的主题样式表。要保留外壳而自行设计某个区域，可以给该区域的容器添加 `data-docs-style-isolate`，再提供自己的 CSS。
+需要开箱外观时保留 Islands。如果想完全自己设计，继续使用同一套文档组件，但不加载 SDK 的主题样式表。不需要另建一个 Headless 主题。
+
+| 宿主                        | 如何不加载默认样式                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Docs Site（Solid 或 React） | 在 `docs.config.ts` 里设定 `site.theme.cssMode: "none"`。可以在 `site/style.css` 写自己的样式，也可以不创建该文件。  |
+| 独立 React 或 Solid         | 不导入对应的 `@docs-sdk-dev/react/styles.css` 或 `@docs-sdk-dev/solid/ui-sdk-layout.css`，改由宿主导入自己的样式表。 |
+| Next.js App Router          | 从包裹文档路由的布局里移除 `@docs-sdk-dev/next/styles.css`。Next 使用同一套 React 文档组件。                         |
+
+独立宿主如果不需要可选插件的样式表或生成的主题令牌 CSS，也不要导入这些文件。保留原来的路由加载器和[文档组件组合](/zh-CN/framework/hosts/#compose-a-document)。替换 CSS 不会改变发布物、锚点或交互控件的激活方式。你自己的组件或示例预览导入的样式不属于文档主题。
+
+例如，保留布局，在 `Document.Root`（Site 布局里是 `regions.article()`）外加一个容器：
+
+```html
+<div class="product-guide">
+  <!-- 在这里渲染 Document.Root 及其内容。 -->
+</div>
+```
+
+然后在宿主样式表里只写需要的规则。如果用 Site，就放在 `site/style.css`：
+
+```css
+.product-guide {
+  max-inline-size: 68ch;
+  margin-inline: auto;
+}
+
+.product-guide [data-docs-callout] {
+  border-inline-start: 0.25rem solid currentColor;
+  padding: 0.75rem 1rem;
+}
+
+.product-guide [role="tab"]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+```
+
+找一页带提示框和标签页的文档验证：提示框只应用你的样式，键盘仍可切换标签并显示对应面板。如果还看得到默认外观，检查最近一层布局有没有导入主题样式表。如果只想自定义某个区域，其他地方仍用 Islands，给该区域的容器加 `data-docs-style-isolate` 即可，不必关闭整个宿主的样式。
 
 ## 排列阅读控件 [#order-reading-controls]
 

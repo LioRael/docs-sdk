@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import { createCompiler } from "@docs-sdk-dev/core"
 import { Document } from "@docs-sdk-dev/react/document"
 import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 import { documentKey, type Manifest } from "@docs-sdk-dev/reader"
@@ -77,6 +78,35 @@ test("headless React document parts render the data supplied by the Reader runti
   assert.match(html, /href="\/source\/content\/guide\/install.md">content\/guide\/install.md:3–6/)
   assert.match(html, /<time dateTime="2026-12-03T00:00:00.000Z">2026<\/time>/i)
   assert.match(html, /href="\/edit\/content\/guide\/install.md">Edit this page/)
+})
+
+test("standalone document parts preserve notes and anchors without emitting theme CSS", async () => {
+  const compiler = createCompiler(async () => ({
+    text: "> [!NOTE]\n> Use the Reader.\n\n## Install\n\nInstall the package.\n",
+    revision: "fixture",
+  }))
+  const document = await compiler.page({
+    id: "setup",
+    scope: "guide",
+    title: "Set up",
+    file: "setup.md",
+  })
+  const html = renderToStaticMarkup(
+    createElement(
+      "div",
+      { className: "product-guide" },
+      createElement(
+        Document.Root,
+        null,
+        createElement(Document.Title, { document }),
+        createElement(Document.Content, { document }),
+      ),
+    ),
+  )
+  assert.match(html, /<div class="product-guide"><article><h1>Set up<\/h1>/)
+  assert.match(html, /<blockquote data-docs-callout="" role="note"/)
+  assert.match(html, /<h2 id="install">Install<\/h2>/)
+  assert.doesNotMatch(html, /<style\b|style=|rel="stylesheet"/)
 })
 
 test("Reader-bound server markup calls the fallback for an unpublished document", () => {

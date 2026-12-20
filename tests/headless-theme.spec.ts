@@ -8,7 +8,7 @@ for (const renderer of ["solid", "react"] as const) {
   test(
     renderer + " Site has the same working components with and without a theme",
     async ({ page }) => {
-      test.setTimeout(120_000)
+      test.setTimeout(180_000)
       await mkdir(".docs-sdk", { recursive: true })
       const root = await mkdtemp(resolve(".docs-sdk/headless-theme-"))
       const fixture = join(root, "content")
@@ -58,7 +58,18 @@ Second panel.
       })
       let server: Awaited<ReturnType<typeof servePreview>> | undefined
       try {
-        for (const cssMode of ["none", "extend"]) {
+        for (const mode of ["none", "authored", "extend"] as const) {
+          const cssMode = mode === "extend" ? "extend" : "none"
+          const site = join(root, "site")
+          if (mode === "authored") {
+            await mkdir(site, { recursive: true })
+            await writeFile(
+              join(site, "style.css"),
+              "[data-docs-callout] { border-inline-start: 4px solid currentColor; padding: 12px 16px }",
+            )
+          } else {
+            await rm(site, { recursive: true, force: true })
+          }
           await writeFile(
             join(root, "docs.config.ts"),
             `import { hostedPages } from "@docs-sdk-dev/core/sources"
@@ -93,6 +104,15 @@ Second panel.
             await expect(callout).not.toHaveAttribute("style")
             if (cssMode === "none")
               await expect(callout).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+            const styles = page.locator('link[rel="stylesheet"]')
+            let authoredStylesheet: string | null = null
+            if (mode === "authored") {
+              await expect(callout).toHaveCSS("border-inline-start-width", "4px")
+              await expect(callout).toHaveCSS("padding-inline-start", "16px")
+              await expect(styles).toHaveCount(1)
+              authoredStylesheet = await styles.getAttribute("href")
+              expect(authoredStylesheet).toBeTruthy()
+            }
             const first = page.getByRole("tab", { name: "First" })
             const second = page.getByRole("tab", { name: "Second" })
             await first.focus()
@@ -119,8 +139,13 @@ Second panel.
             await page.goto(new URL("/reference/ping/", server.url).href)
             await page.getByRole("button", { name: /try it/i }).click()
             await expect(page.getByRole("button", { name: /send request/i })).toBeVisible()
-            if (cssMode === "none") {
-              await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0)
+            if (mode === "authored") {
+              await expect(styles).toHaveCount(1)
+              expect([...new Set(cssRequests)]).toEqual([
+                new URL(authoredStylesheet!, server.url).href,
+              ])
+            } else if (mode === "none") {
+              await expect(styles).toHaveCount(0)
               expect(cssRequests).toEqual([])
             } else {
               expect(cssRequests.length).toBeGreaterThan(0)
