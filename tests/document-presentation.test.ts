@@ -372,6 +372,43 @@ One prop.
   )
 })
 
+test("Site and React render a Markdown home hero with the same title, lead, and actions", async (t) => {
+  const siteTitle = "Acme Developer Docs"
+  const root = await project(t, {
+    "docs.config.ts": `export default { site: { title: "${siteTitle}" } }`,
+    "content/pages/welcome.md": `---
+title: Welcome
+description: Build and publish with Acme.
+layout: home
+actions:
+  - text: Get started
+    href: /guide/
+  - text: Read the API
+    href: /api/
+---
+
+## Overview
+
+Start with this introduction.
+`,
+  })
+  const { html } = await build(root)
+  const { manifest, documents } = await compileWebPublication(root)
+  const present = createPublishedDocumentPresenter(manifest)
+  const document = documents.find((item) => item.route === "/welcome/")!
+  const react = renderToStaticMarkup(
+    createElement(DocsPage, { siteTitle, page: { document, ...present(document) } }),
+  )
+  for (const output of [await html("welcome"), react]) {
+    const hero = output.match(/<header class="hero">([\s\S]*?)<\/header>/)?.[1] ?? ""
+    assert.match(hero, /<h1>Acme Developer Docs<\/h1>/)
+    assert.match(hero, /<p class="lead">Build and publish with Acme\.<\/p>/)
+    assert.match(hero, /<a class="action" data-primary(?:="")? href="\/guide\/">Get started<\/a>/)
+    assert.match(hero, /<a class="action" href="\/api\/">Read the API<\/a>/)
+    assert.match(output, /Start with this introduction\./)
+  }
+})
+
 test("configuration and environment references list only declared facts and never read real .env files", async (t) => {
   const root = await project(t, {
     "docs.config.ts": `import { configurationDocs, environmentDocs } from "@docs-sdk-dev/core/presets"
