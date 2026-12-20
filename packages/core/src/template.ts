@@ -485,7 +485,13 @@ function checkContent(value: unknown) {
     const target = value[kind]
     if (
       !isRecord(target) ||
-      Object.keys(value).some((key) => key !== kind && key !== "source" && key !== "access")
+      Object.keys(value).some(
+        (key) =>
+          key !== kind &&
+          key !== "source" &&
+          key !== "access" &&
+          !(kind === "include" && ["with", "key", "dimensions"].includes(key)),
+      )
     )
       return false
     const only = (...keys: string[]) => Object.keys(target).every((key) => keys.includes(key))
@@ -497,6 +503,16 @@ function checkContent(value: unknown) {
         (target.select === undefined || typeof target.select === "string") &&
         (target.factRevision === undefined || typeof target.factRevision === "string")
       )
+    if (
+      (value.with !== undefined && !isComputeArguments(value.with)) ||
+      (value.key !== undefined && (typeof value.key !== "string" || !/^[\w-]+$/.test(value.key))) ||
+      (value.dimensions !== undefined &&
+        (!isRecord(value.dimensions) ||
+          Object.entries(value.dimensions).some(
+            ([name, pin]) => !name.trim() || typeof pin !== "string" || !pin.trim(),
+          )))
+    )
+      return false
     if ("package" in target)
       return (
         only("package", "export") &&

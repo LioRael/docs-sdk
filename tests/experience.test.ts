@@ -704,6 +704,18 @@ test("MDX embeds only authorized package exports with exact publication and edit
     content: [include(doc("help/start")), include(packageDoc("host-help", "article"))],
   }
   assert.deepEqual(await composed.compose(view), parts)
+  const pinnedView: ContentView = {
+    id: "pinned-help",
+    content: [
+      include(doc("help/start"), { dimensions: { locale: "fr" } }),
+      include(packageDoc("host-help", "article"), { dimensions: { locale: "fr" } }),
+      include(doc("help/start")),
+    ],
+  }
+  assert.deepEqual(
+    (await composed.compose(pinnedView)).map((part) => part.status),
+    ["unavailable", "unavailable", "exact"],
+  )
   assert.equal(
     (await composed.readPackage(packageDoc("host-help", "undeclared"))).status,
     "missing",
@@ -1990,4 +2002,86 @@ test("a configured discover/extract source validates its options and record sche
     code: "DOCS_SOURCE_INVALID",
     location: { source: "data.json" },
   })
+})
+
+test("Include dimension pins affect only the selected branch, including in Tabs", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-include-dimensions-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const guide = join(root, "content/pages/guide")
+  const file = async (path: string, text: string) => {
+    const target = join(guide, path)
+    await mkdir(resolve(target, ".."), { recursive: true })
+    await writeFile(target, text)
+  }
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `export default { dimensions: {
+      locale: { kind: "edition", values: ["en", "zh"], default: "zh" },
+      framework: { kind: "edition", values: ["react", "solid"], default: "solid" },
+      version: { kind: "edition", values: ["v1", "v2"], default: "v1" },
+    } }`,
+  )
+  for (const locale of ["en", "zh"]) {
+    await file(
+      "@locale=" + locale + "/middle.mdx",
+      '# Middle\n\n<Include ref="guide/leaf" section="body" />',
+    )
+    for (const framework of ["react", "solid"]) {
+      for (const version of ["v1", "v2"]) {
+        await file(
+          "@locale=" + locale + "/@framework=" + framework + "/@version=" + version + "/leaf.md",
+          "# Leaf\n\n" + locale + "-" + framework + "-" + version + " release.",
+        )
+      }
+    }
+  }
+  await file("shared.md", "# Shared\n\nShared instructions.")
+  const entry = "@locale=zh/@framework=react/@version=v2/start.mdx"
+  const text = [
+    "# Start",
+    "<Tabs>",
+    '<Tab title="English">',
+    "",
+    '<Include ref="guide/middle" dimensions={{ locale: "en" }} key="english" />',
+    "",
+    "</Tab>",
+    "</Tabs>",
+    "",
+    '<Include ref="guide/leaf" section="body" key="chinese" />',
+    "",
+    '<Accordions type="single">',
+    '<Accordion title="Original">',
+    "",
+    '<Include ref="guide/middle" dimensions={{ locale: "en" }} key="original" />',
+    "",
+    "</Accordion>",
+    "</Accordions>",
+    "",
+    '<Include ref="guide/shared" section="body" />',
+  ].join("\n")
+  await file(entry, text)
+  const compile = async () => {
+    const snap = await capture(root)
+    return project(snap, await loadProject(root, snap)).compile()
+  }
+  const pages = await compile()
+  const page = pages.find((item) => item.identity.id === "start")!
+  assert.equal(page.identity.dimensions.locale, "zh")
+  assert.equal(page.identity.dimensions.framework, "react")
+  assert.equal(page.identity.dimensions.version, "v2")
+  const body = page.sections[0]!.artifacts[0]!
+  for (const output of [body.html, body.markdown]) {
+    assert.match(output, /en-react-v2 release/)
+    assert.match(output, /zh-react-v2 release/)
+    assert.match(output, /Shared instructions/)
+    assert.doesNotMatch(output, /(?:solid|v1) release/)
+  }
+  await file(
+    entry,
+    text.replace(
+      '<Include ref="guide/shared" section="body" />',
+      '<Include ref="guide/shared" dimensions={{ locale: "en" }} />',
+    ),
+  )
+  await assert.rejects(compile(), /explicitly declares locale=en/)
 })

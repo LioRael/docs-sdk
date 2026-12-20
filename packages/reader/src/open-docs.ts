@@ -65,14 +65,15 @@ export async function openDocs({
     return facts
   }
   function scoped(context: Context) {
-    async function read(
-      ref: string | ReturnType<typeof doc>,
-      options?: { section?: string; fallback?: Context },
-    ) {
+    type ReadOptions = { section?: string; fallback?: Context }
+    function read(ref: LocalRef, options?: ReadOptions) {
+      return readSelection(ref, context, options)
+    }
+    async function readSelection(ref: LocalRef, selection: Context, options?: ReadOptions) {
       const target = typeof ref === "string" ? doc(ref) : ref
       const section = options?.section ?? target.section
       const result = selectDocument(
-        { ...target, dimensions: context },
+        { ...target, dimensions: selection },
         { fallback: options?.fallback },
       )
       if (result.status === "ambiguous") return result
@@ -89,14 +90,17 @@ export async function openDocs({
         ...(result.resolution && { resolution: result.resolution }),
       }
     }
-    async function readPackage(ref: PackageRef) {
+    function readPackage(ref: PackageRef) {
+      return readPackageSelection(ref, context)
+    }
+    async function readPackageSelection(ref: PackageRef, selection: Context) {
       const module = modules.get(ref.package)
       if (!module)
         throw new DocsError(
           "DOCS_REFERENCE_DENIED",
           "The host has not supplied a pinned publication for " + ref.package + ".",
         )
-      const result = await module.readExport(ref.export, context)
+      const result = await module.readExport(ref.export, selection)
       if (result.status === "exact" && result.kind !== "markdown")
         throw new DocsError(
           "DOCS_REFERENCE_INVALID",
@@ -112,11 +116,25 @@ export async function openDocs({
       refs: readonly (LocalRef | PackageRef)[] | ContentView,
     ): Promise<(Awaited<ReturnType<typeof read>> | Awaited<ReturnType<typeof readPackage>>)[]>
     function compose(refs: readonly (LocalRef | PackageRef)[] | ContentView) {
-      const targets = "content" in refs ? refs.content.map((item) => item.include) : refs
+      async function readTarget(ref: LocalRef | PackageRef, pins?: Context) {
+        const selection = pins ? { ...context, ...pins } : context
+        const result =
+          typeof ref === "object" && "package" in ref
+            ? await readPackageSelection(ref, selection)
+            : await readSelection(ref, selection)
+        if (
+          pins &&
+          "identity" in result &&
+          result.identity &&
+          Object.entries(pins).some(([name, value]) => result.identity?.dimensions[name] !== value)
+        )
+          return { status: "unavailable" as const, available: [result.identity.dimensions] }
+        return result
+      }
       return Promise.all(
-        targets.map((ref) =>
-          typeof ref === "object" && "package" in ref ? readPackage(ref) : read(ref),
-        ),
+        "content" in refs
+          ? refs.content.map(({ include, dimensions }) => readTarget(include, dimensions))
+          : refs.map((ref) => readTarget(ref)),
       )
     }
     async function retrieve(query: string, options: RetrievalQueryOptions = {}) {
