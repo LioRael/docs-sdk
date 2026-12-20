@@ -32,6 +32,14 @@ For a reusable set of tokens, export a preset with `defineTokens`. For structura
 
 If an application already owns the shell, use its [native adapter](https://docs-sdk.dev/framework/hosts/). To offer an appearance control, import `ThemeSwitcher` from `@docs-sdk-dev/solid/appearance` or `@docs-sdk-dev/react/client`. The control follows the operating system until the reader chooses Light or Dark, and shares the Site's saved preference. Render `appearanceScript` from the adapter's `/theme` entry as an inline script in the document head before the stylesheets. It applies a saved choice before the first paint. If the host hydrates the root `html` element with React, set `suppressHydrationWarning` there because the script may update its theme attribute.
 
+In React and Next.js, `DocsPage` applies the `tokens` of the theme you pass to it, including themes composed with `composeThemes`. Keep `themeTokenStyles(resolveTheme())` in the root layout for the default tokens. The page writes the theme's tokens after it, so changing the theme changes the page colors without a layout edit. Host settings take precedence over theme tokens when you pass them as `themeConfig`:
+
+```tsx
+<DocsPage page={page} theme={theme} themeConfig={{ palette: "blue" }} />
+```
+
+Pass `themeConfig={false}` if the layout already writes `themeTokenStyles(resolveTheme(config, theme.tokens))`.
+
 ## Configure document motion
 
 Islands enables sliding hover by default. Switching dimensions animates changed content in place, and Package Install animates changed command tokens. Site honors reduced motion.

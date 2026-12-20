@@ -489,6 +489,8 @@ function renderPage(
                 ...(auth?.dynamic && { private: true as const }),
               },
               theme: content.theme,
+              // The Site stylesheet and the scoped token style already carry the resolved tokens.
+              themeConfig: false,
               siteTitle: site.title,
               access: auth,
               search,
