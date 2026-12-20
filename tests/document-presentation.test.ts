@@ -403,10 +403,7 @@ Start with this introduction.
     const hero = output.match(/<header class="hero">([\s\S]*?)<\/header>/)?.[1] ?? ""
     assert.match(hero, /<h1>Acme Developer Docs<\/h1>/)
     assert.match(hero, /<p class="lead">Build and publish with Acme\.<\/p>/)
-    assert.match(
-      hero,
-      /<a class="action" data-primary(?:="")? href="\/guide\/">Get started<\/a>/,
-    )
+    assert.match(hero, /<a class="action" data-primary(?:="")? href="\/guide\/">Get started<\/a>/)
     assert.match(hero, /<a class="action" href="\/api\/">Read the API<\/a>/)
     assert.match(output, /Start with this introduction\./)
   }
