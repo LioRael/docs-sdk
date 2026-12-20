@@ -22,7 +22,8 @@ test("the Islands outline paints one shared gradient for visible headings", asyn
   })
   await page.mouse.move(0, 0)
 
-  await expect(page.locator(".islands-outline-range")).toHaveCSS("background-image", /linear-gradient/)
+  const range = page.locator(".islands-outline-range")
+  await expect(range).toHaveCSS("background-image", /linear-gradient/)
   for (const name of ["Copy the task", "Set up manually"]) {
     const item = page.getByRole("link", { name })
     await expect(item).toHaveCSS("background-image", "none")
