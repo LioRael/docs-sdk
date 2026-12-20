@@ -37,7 +37,7 @@ description: "为页面选择正文、结构化内容或原生组件编写方式
 
 每个代码元素接收一个来源。多行示例可使用代码围栏子元素。
 
-引用标签按当前文档的上下文解析。使用 `Value` 读取绑定值，`Reference` 引用语义实体，`APIReference` 引用 API 操作，`Include` 组合具名章节或固定的软件包导出。将 `Include` 放在页面顶层。需要固定底层事实时，为实体引用传入 `factRevision`。
+引用标签按当前文档的上下文解析。使用 `Value` 读取绑定值，`Reference` 引用语义实体，`APIReference` 引用 API 操作，`Include` 组合具名章节或固定的软件包导出。将 `Include` 写成独立块。它也可以放在 `Tab`、`Accordion` 和 `Callout` 中，与 Markdown、围栏代码块及支持文本投影的组件混用。相邻块之间留空行。需要固定底层事实时，为实体引用传入 `factRevision`。
 
 ```mdx
 <APIReference entity="api:reference/backup-api/listBackups" />

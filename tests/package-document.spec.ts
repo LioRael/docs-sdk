@@ -113,6 +113,14 @@ state: { upstream: 30 }
 <Tabs>
 <Tab title="Radius">
 
+[Tab setup link](https://example.com/panel)
+
+- Tab setup item
+
+\`\`\`js
+console.log("tab setup code")
+\`\`\`
+
 <Callout>
 <Steps>
 <Step>
@@ -127,6 +135,26 @@ state: { upstream: 30 }
 <Tab title="Notes">
 
 The radius control is in the first tab.
+
+<Accordions type="single">
+<Accordion id="panel-examples" title="Panel examples">
+
+[Accordion setup link](https://example.com/accordion)
+
+1. Accordion setup item
+
+\`\`\`sh
+echo accordion setup code
+\`\`\`
+
+<Callout>
+
+<Include package="component-notes" export="control" key="accordion" with={{ label: "Accordion instance" }} />
+
+</Callout>
+
+</Accordion>
+</Accordions>
 
 </Tab>
 </Tabs>
@@ -159,6 +187,26 @@ The radius control is in the first tab.
     await page.getByRole("button", { name: "Increase radius" }).first().click()
     await expect(second.getByText("Upstream: 31.")).toBeVisible()
     await expect(first.getByText("Upstream: 0.")).toBeVisible()
+    const radiusPanel = page.getByRole("tabpanel", { name: "Radius" })
+    await expect(radiusPanel.getByRole("link", { name: "Tab setup link" })).toBeVisible()
+    await expect(
+      radiusPanel.getByRole("listitem").filter({ hasText: "Tab setup item" }),
+    ).toBeVisible()
+    await expect(radiusPanel.locator("pre").filter({ hasText: "tab setup code" })).toBeVisible()
+    await page.getByRole("tab", { name: "Notes" }).click()
+    const notesPanel = page.getByRole("tabpanel", { name: "Notes" })
+    await notesPanel.getByText("Panel examples", { exact: true }).click()
+    await expect(notesPanel.getByRole("link", { name: "Accordion setup link" })).toBeVisible()
+    await expect(
+      notesPanel.getByRole("listitem").filter({ hasText: "Accordion setup item" }),
+    ).toBeVisible()
+    await expect(
+      notesPanel.locator("pre").filter({ hasText: "accordion setup code" }),
+    ).toBeVisible()
+    const accordion = notesPanel.locator('[data-docs-instance="accordion"]')
+    await expect(accordion.getByRole("heading", { name: "Accordion instance" })).toBeVisible()
+    await accordion.getByRole("button", { name: "Increase radius" }).click()
+    await expect(accordion.getByText("Live radius: 6.")).toBeVisible()
   } finally {
     await server?.close()
     await rm(root, { recursive: true, force: true })

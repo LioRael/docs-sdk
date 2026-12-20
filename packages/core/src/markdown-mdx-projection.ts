@@ -613,7 +613,17 @@ export function projectMdx(
           },
         ]
       : []
-    if (children.every(isBlock))
+    // Semantic flow nodes are already projected, but mdast's Block union only lists standard nodes.
+    const isFlow = (child: Node): child is Block => {
+      if (isBlock(child)) return true
+      const custom = child as unknown as DocumentNode | ComponentNode
+      return (
+        custom.type === "docsScope" ||
+        custom.type === "docsWhen" ||
+        (custom.type === "docsComponent" && !custom.inline)
+      )
+    }
+    if (children.every(isFlow))
       return {
         type: "blockquote",
         data: {
