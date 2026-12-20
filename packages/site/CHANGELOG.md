@@ -1,5 +1,18 @@
 # @docs-sdk-dev/site
 
+## 0.14.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @docs-sdk-dev/react@0.14.0
+  - @docs-sdk-dev/core@0.14.0
+  - @docs-sdk-dev/node@0.14.0
+  - @docs-sdk-dev/reader@0.14.0
+  - @docs-sdk-dev/solid@0.14.0
+  - @docs-sdk-dev/typescript@0.14.0
+  - @docs-sdk-dev/web@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes
