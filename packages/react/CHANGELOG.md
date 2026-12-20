@@ -1,5 +1,17 @@
 # @docs-sdk-dev/react
 
+## 0.14.0
+
+### Minor Changes
+
+- Add an opt-in native Islands appearance selector for React and Next hosts. Set `appearance="outline"` on `DocsPage` to show a System, Light, and Dark dropdown in the right rail, with an article-end fallback on narrower screens and a navigation drawer control on mobile. Existing footer controls and default startup bundles are unchanged.
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.14.0
+  - @docs-sdk-dev/reader@0.14.0
+  - @docs-sdk-dev/web@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

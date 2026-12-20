@@ -1,5 +1,14 @@
 # @docs-sdk-dev/astro
 
+## 0.14.0
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.14.0
+  - @docs-sdk-dev/node@0.14.0
+  - @docs-sdk-dev/vite@0.14.0
+  - @docs-sdk-dev/web@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes
