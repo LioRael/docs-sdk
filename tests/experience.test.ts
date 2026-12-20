@@ -2004,7 +2004,7 @@ test("a configured discover/extract source validates its options and record sche
   })
 })
 
-test("Include dimension pins affect only the selected branch, including in Tabs", async (t) => {
+test("Include dimension pins affect only the selected branch, including in mixed Tab and Accordion panels", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-include-dimensions-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const guide = join(root, "content/pages/guide")
@@ -2039,10 +2039,28 @@ test("Include dimension pins affect only the selected branch, including in Tabs"
   const entry = "@locale=zh/@framework=react/@version=v2/start.mdx"
   const text = [
     "# Start",
+    "",
     "<Tabs>",
     '<Tab title="English">',
     "",
+    "Tab introductory [link](https://example.com/tab).",
+    "",
+    "- Tab first item",
+    "- Tab second item",
+    "",
+    "```js",
+    'console.log("tab code")',
+    "```",
+    "",
+    "<Callout>",
+    "",
+    "Tab callout content.",
+    "",
+    "</Callout>",
+    "",
     '<Include ref="guide/middle" dimensions={{ locale: "en" }} key="english" />',
+    "",
+    "Tab ending paragraph.",
     "",
     "</Tab>",
     "</Tabs>",
@@ -2050,9 +2068,26 @@ test("Include dimension pins affect only the selected branch, including in Tabs"
     '<Include ref="guide/leaf" section="body" key="chinese" />',
     "",
     '<Accordions type="single">',
-    '<Accordion title="Original">',
+    '<Accordion id="original" title="Original">',
+    "",
+    "Accordion introductory [link](https://example.com/accordion).",
+    "",
+    "1. Accordion first item",
+    "2. Accordion second item",
+    "",
+    "```sh",
+    "echo accordion code",
+    "```",
     "",
     '<Include ref="guide/middle" dimensions={{ locale: "en" }} key="original" />',
+    "",
+    "<Callout>",
+    "",
+    "Accordion callout content.",
+    "",
+    "</Callout>",
+    "",
+    "Accordion ending paragraph.",
     "",
     "</Accordion>",
     "</Accordions>",
@@ -2060,21 +2095,56 @@ test("Include dimension pins affect only the selected branch, including in Tabs"
     '<Include ref="guide/shared" section="body" />',
   ].join("\n")
   await file(entry, text)
+  await file(entry.replace("framework=react", "framework=solid"), text)
   const compile = async () => {
     const snap = await capture(root)
     return project(snap, await loadProject(root, snap)).compile()
   }
   const pages = await compile()
-  const page = pages.find((item) => item.identity.id === "start")!
-  assert.equal(page.identity.dimensions.locale, "zh")
-  assert.equal(page.identity.dimensions.framework, "react")
-  assert.equal(page.identity.dimensions.version, "v2")
-  const body = page.sections[0]!.artifacts[0]!
-  for (const output of [body.html, body.markdown]) {
-    assert.match(output, /en-react-v2 release/)
-    assert.match(output, /zh-react-v2 release/)
-    assert.match(output, /Shared instructions/)
-    assert.doesNotMatch(output, /(?:solid|v1) release/)
+  for (const framework of ["react", "solid"]) {
+    const page = pages.find(
+      (item) => item.identity.id === "start" && item.identity.dimensions.framework === framework,
+    )!
+    assert.equal(page.identity.dimensions.locale, "zh")
+    assert.equal(page.identity.dimensions.version, "v2")
+    const body = page.sections[0]!.artifacts[0]!
+    for (const output of [body.html, body.markdown]) {
+      assert.match(output, new RegExp("en-" + framework + "-v2 release"))
+      assert.match(output, new RegExp("zh-" + framework + "-v2 release"))
+      assert.match(output, /Shared instructions/)
+      assert.doesNotMatch(output, /-v1 release/)
+      const tabParts = [
+        "https://example.com/tab",
+        "Tab first item",
+        "Tab second item",
+        "tab code",
+        "Tab callout content.",
+        "en-" + framework + "-v2 release",
+        "Tab ending paragraph.",
+      ]
+      const accordionParts = [
+        "https://example.com/accordion",
+        "Accordion first item",
+        "Accordion second item",
+        "accordion code",
+        "en-" + framework + "-v2 release",
+        "Accordion callout content.",
+        "Accordion ending paragraph.",
+      ]
+      let end = 0
+      for (const part of [...tabParts, ...accordionParts]) {
+        const index = output.indexOf(part, end)
+        assert.ok(index >= end, "Missing or misplaced panel content: " + part + "\n" + output)
+        end = index + part.length
+      }
+    }
+    const html = body.html
+    assert.match(html, /<ul>[\s\S]*Tab first item[\s\S]*<\/ul>/)
+    assert.match(html, /<ol>[\s\S]*Accordion first item[\s\S]*<\/ol>/)
+    assert.match(html, /<pre[\s\S]*tab code[\s\S]*<\/pre>/)
+    assert.match(html, /<pre[\s\S]*accordion code[\s\S]*<\/pre>/)
+    assert.match(html, /data-docs-tabs/)
+    assert.match(html, /data-docs-accordions/)
   }
   await file(
     entry,
