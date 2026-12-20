@@ -1,7 +1,7 @@
 import { navigationChrome } from "./navigation-chrome.js"
 import type { SiteThemeChrome, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { ProductMenu } from "./product-menu.js"
-import { LayoutAppearance } from "./appearance.js"
+import { LayoutAppearance } from "./layout-appearance.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
 import type { Document as CompiledDocument, ResolvedMetadata } from "@docs-sdk-dev/core"

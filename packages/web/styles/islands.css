@@ -4351,6 +4351,16 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       margin-block-start: 12px;
       padding: 0 16px 16px;
     }
+
+    /* Keep the opt-in host control within reach even in long navigation drawers. */
+    .nav-mobile
+      > .drawer-content
+      > [data-docs-appearance-location="drawer"]:has(> [data-docs-layout-appearance]) {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 1;
+      background: var(--docs-color-elevated);
+    }
   }
 
   @media (width > /* islands narrow */ 1120px) {
@@ -4366,8 +4376,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       }
 
       > [data-docs-appearance-location="outline"] {
-        grid-row: 2;
         --docs-appearance-slot-display: flex;
+
+        &:has(> [data-docs-layout-appearance]) {
+          grid-row: 2;
+        }
         justify-content: end;
         padding: 0 clamp(16px, 2.2vw, 32px) 16px;
       }

@@ -1,6 +1,7 @@
 import { createElement, useEffect, useSyncExternalStore } from "react"
 import { createRoot } from "react-dom/client"
-import { AppearancePicker } from "@docs-sdk-dev/react/appearance"
+import { DimensionSelect } from "@docs-sdk-dev/react/dimension-picker"
+import { appearanceIcons, appearanceValues } from "@docs-sdk-dev/web/appearance"
 import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { createSelectWidthTransition } from "./select-width.ts"
 import { preference, prefer } from "./preference.ts"
@@ -19,12 +20,39 @@ export function mount(host: HTMLElement, defaultOpen: boolean) {
   function Picker() {
     useEffect(() => width.dispose, [])
     const current = useSyncExternalStore(subscribe, () => preference.get().value)
-    return createElement(AppearancePicker, {
+    return createElement(DimensionSelect, {
       label: labels.appearance,
-      labels: names,
-      current,
+      choices: appearanceValues.map((value) => ({
+        value,
+        label: names[value],
+        available: true,
+        current: value === current,
+      })),
       select: prefer,
       defaultOpen,
+      popupClassName: "docs-control-menu docs-control-menu--appearance",
+      leading: createElement(
+        "svg",
+        {
+          width: 14,
+          height: 14,
+          viewBox: "0 0 24 24",
+          "aria-hidden": true,
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 2,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "data-docs-appearance-icon": "",
+        },
+        appearanceValues.map((value) =>
+          createElement("path", {
+            key: value,
+            d: appearanceIcons[value],
+            opacity: value === current ? 1 : 0,
+          }),
+        ),
+      ),
     })
   }
   createRoot(host).render(createElement(Picker))
