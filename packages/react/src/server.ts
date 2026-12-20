@@ -1,6 +1,7 @@
 import { navigationChrome } from "./navigation-chrome.js"
 import { SelectorHover } from "./selector-hover.js"
-import type { SiteThemeChrome, ThemeConfig } from "@docs-sdk-dev/core/theme"
+import { resolveTheme, type SiteThemeChrome, type ThemeConfig } from "@docs-sdk-dev/core/theme"
+import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
 import {
@@ -1056,12 +1057,41 @@ function documentShell({
   })
 }
 
-export function DocsPage({ page, labels, ...options }: PageOptions): ReactNode {
+export interface DocsPageOptions extends PageOptions {
+  /**
+   * Host theme settings, as in `site.theme`, resolved above the theme's own `tokens`. The page writes its token CSS
+   * when the theme brings tokens or these settings are set. Pass false when the host writes all token CSS itself.
+   */
+  themeConfig?: ThemeConfig | false
+}
+
+/** Render a presented page on the server, with the token CSS of the theme passed to it. */
+export function DocsPage({ page, labels, themeConfig, ...options }: DocsPageOptions): ReactNode {
   const locale = page.locale ?? page.document.identity.dimensions.locale ?? "en"
-  return createElement(PreparedDocsPage, {
+  const tokens = pageTokenStyles(options.theme ?? uiSdkTheme, themeConfig)
+  const rendered = createElement(PreparedDocsPage, {
     ...options,
     page: { ...page, locale, themeLabels: labelsFor(locale, labels, page.themeLabels) },
   })
+  // Inline and unhoisted so client navigation to a page without these tokens removes them.
+  return tokens
+    ? createElement(
+        Fragment,
+        null,
+        createElement("style", { "data-docs-theme-tokens": "" }, tokens),
+        rendered,
+      )
+    : rendered
+}
+
+/** Token CSS for the theme's tokens below the host settings, or nothing when the host keeps the defaults. */
+function pageTokenStyles(
+  theme: ReactDocsTheme,
+  config: ThemeConfig | false | undefined,
+): string | undefined {
+  if (config === false || (config === undefined && theme.tokens === undefined)) return
+  if (config?.cssMode === "replace" || config?.cssMode === "none") return
+  return themeTokenStyles(resolveTheme(config, theme.tokens))
 }
 
 /** Render the active language labels supplied with an already presented page. */
