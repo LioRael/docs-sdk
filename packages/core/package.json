@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/core",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Framework-independent Docs SDK compiler and artifact reader",
   "license": "MIT",
   "type": "module",
@@ -119,7 +119,7 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/reader": "0.14.0",
+    "@docs-sdk-dev/reader": "0.15.0",
     "csv-parse": "5.5.6",
     "jsonc-parser": "3.3.1",
     "micromark": "4.0.3",

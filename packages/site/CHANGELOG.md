@@ -1,5 +1,22 @@
 # @docs-sdk-dev/site
 
+## 0.15.0
+
+### Patch Changes
+
+- Let Include inherit the surrounding document dimensions or override individual axes for one nested reference. Compose Markdown, fenced code, Includes, and interactive components inside Tabs, Accordions, and Callouts.
+
+  Align React and Solid Site dimension controls, reclaim space for empty setup controls, and keep the React/Next Islands frame inset evenly at both viewport edges.
+
+- Updated dependencies
+  - @docs-sdk-dev/core@0.15.0
+  - @docs-sdk-dev/reader@0.15.0
+  - @docs-sdk-dev/web@0.15.0
+  - @docs-sdk-dev/node@0.15.0
+  - @docs-sdk-dev/react@0.15.0
+  - @docs-sdk-dev/solid@0.15.0
+  - @docs-sdk-dev/typescript@0.15.0
+
 ## 0.14.0
 
 ### Patch Changes
