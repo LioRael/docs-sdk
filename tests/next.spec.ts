@@ -528,7 +528,7 @@ test("Next uses the Islands rail, article and drawer for outline appearance", as
   await expect(at("article-end")).toBeVisible()
   await expect(appearance).toHaveCount(1)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.locator(".docs-header-menu-trigger:visible").first().click()
+  await page.locator(".nav-mobile > summary:visible").click()
   await expect(at("drawer")).toBeVisible()
   await expect(appearance).toHaveCount(1)
   await expect(appearance).toHaveText("Dark")
