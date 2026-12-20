@@ -4254,8 +4254,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   @media (width <= /* islands mobile */ 760px) {
-    .docs-mobile-switchers:not(:has(> :not(.docs-drawer-dimensions), .docs-drawer-dimensions > :not([hidden]))) {
-      display: none;
+    .docs-mobile-switchers {
+      &:not(:has(> :not(.docs-drawer-dimensions), .docs-drawer-dimensions > :not([hidden]))) {
+        display: none;
+      }
     }
 
     :scope:not([data-docs-selector-style="group"])
