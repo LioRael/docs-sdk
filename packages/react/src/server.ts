@@ -567,24 +567,51 @@ function documentShell({
     previousLabel: labels.previousPage,
     nextLabel: labels.nextPage,
   }
+  const home = document.presentation?.layout === "home"
+  const homeActions = home ? (document.presentation?.actions ?? []) : []
   const articleHeader = () =>
     slot(
       "ArticleHeader",
-      createElement(
-        "header",
-        docsChrome.articleHeading,
-        createElement(
-          "div",
-          docsChrome.articleTitle,
-          createElement(Document.Title, { document }),
-          islandsSite && createElement(ArticleNeighbors, adjacent),
-        ),
-        createElement(Document.Description, {
-          document,
-          className: docsChrome.articleDescription.className,
-        }),
-        presentationRegion("article.header"),
-      ),
+      home
+        ? createElement(
+            "header",
+            { className: "hero" },
+            createElement("h1", null, siteTitle),
+            document.description && createElement("p", { className: "lead" }, document.description),
+            presentationRegion("article.header"),
+            homeActions.length > 0 &&
+              createElement(
+                "div",
+                { className: "actions" },
+                homeActions.map(({ href, text }, index) =>
+                  createElement(
+                    "a",
+                    {
+                      key: index,
+                      className: "action",
+                      "data-primary": index === 0 ? "" : undefined,
+                      href: mountNavigationRoute(base, href),
+                    },
+                    text,
+                  ),
+                ),
+              ),
+          )
+        : createElement(
+            "header",
+            docsChrome.articleHeading,
+            createElement(
+              "div",
+              docsChrome.articleTitle,
+              createElement(Document.Title, { document }),
+              islandsSite && createElement(ArticleNeighbors, adjacent),
+            ),
+            createElement(Document.Description, {
+              document,
+              className: docsChrome.articleDescription.className,
+            }),
+            presentationRegion("article.header"),
+          ),
     )
   const pagination = () =>
     slot(
