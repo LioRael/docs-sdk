@@ -127,6 +127,11 @@
       "types": "./dist/api-request.d.ts",
       "default": "./dist/api-request.js"
     },
+    "./internal/navigation-hover": {
+      "types": "./dist/navigation-hover.d.ts",
+      "default": "./dist/navigation-hover.js"
+    },
+    "./internal/navigation-hover.css": "./styles/navigation-hover.css",
     "./internal/preview-host": {
       "types": "./dist/preview-host.d.ts",
       "default": "./dist/preview-host.js"
