@@ -4351,6 +4351,13 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       margin-block-start: 12px;
       padding: 0 16px 16px;
     }
+
+    .nav-mobile [data-docs-appearance-location="drawer"] {
+      &:has(> [data-docs-layout-appearance]) {
+        margin-block: 0 12px;
+        padding: 0;
+      }
+    }
   }
 
   @media (width > /* islands narrow */ 1120px) {
@@ -4367,9 +4374,21 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
 
       > [data-docs-appearance-location="outline"] {
         --docs-appearance-slot-display: flex;
+
+        &:has(> [data-docs-layout-appearance]) {
+          grid-row: 2;
+        }
         justify-content: end;
         padding: 0 clamp(16px, 2.2vw, 32px) 16px;
       }
+    }
+  }
+
+  [data-docs-appearance-location="outline"] > [data-docs-layout-appearance] {
+    inline-size: 100%;
+
+    [data-slot="select-trigger"] {
+      inline-size: 100%;
     }
   }
 

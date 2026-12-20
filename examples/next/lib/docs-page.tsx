@@ -80,6 +80,7 @@ export function renderDocsPage(page: PresentedPage | null) {
       <DocsPage
         page={page}
         islandPreviews={islandPreviews}
+        appearance={runtime ? "outline" : undefined}
         theme={reference ? referenceTheme : siteTheme}
         search={
           <>
@@ -107,11 +108,13 @@ export function renderDocsPage(page: PresentedPage | null) {
                 </div>
               )
             )}
-            <footer className="site-footer" data-slot="docs-footer">
-              <div className="appearance footer-appearance">
-                <ThemeSwitcher defaultAppearance="light" />
-              </div>
-            </footer>
+            {!runtime && (
+              <footer className="site-footer" data-slot="docs-footer">
+                <div className="appearance footer-appearance">
+                  <ThemeSwitcher defaultAppearance="light" />
+                </div>
+              </footer>
+            )}
           </>
         }
         link={(props) =>

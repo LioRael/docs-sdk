@@ -2,7 +2,7 @@ import { navigationChrome } from "./navigation-chrome.js"
 import type { SiteThemeChrome, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
-import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
+import { createElement, Fragment, lazy, Suspense, type ComponentType, type ReactNode } from "react"
 import type { Document as CompiledDocument, ResolvedMetadata } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
@@ -66,6 +66,10 @@ import { SidebarPreferences, type SidebarPreferenceProps } from "./sidebar-prefe
 import { ProtectedPage } from "./protected-page.js"
 import { IslandResourceHints, eagerResourcePreviews } from "./island-resources.js"
 import { DocsAccess, type DocsAccessProps } from "./access-status.js"
+
+const LayoutAppearance = lazy(async () => ({
+  default: (await import("./layout-appearance.js")).LayoutAppearance,
+}))
 
 export * from "./content.js"
 export { Document } from "./document.js"
@@ -206,6 +210,8 @@ interface PageOptions {
   islands?: ReactNode
   footer?: ReactNode
   footerAppearance?: ReactNode
+  /** Mount the Islands appearance selector in the right rail, drawer or article fallback. */
+  appearance?: "outline"
   access?: Omit<DocsAccessProps, "theme">
   surface?: "page" | "embedded"
   labels?: Parameters<typeof labelsFor>[1]
@@ -256,6 +262,7 @@ function documentShell({
   islands,
   footer,
   footerAppearance,
+  appearance: appearancePlacement,
   access,
   surface,
   labels,
@@ -292,12 +299,6 @@ function documentShell({
     isDefaultDocsLayout(Layout) &&
     articleAttributes?.["data-docs-site-shell"] === undefined
   const islandsSite = hostIslandsShell && !!articleAttributes
-  const appearanceSlot = (position: "header" | "drawer" | "sidebar" | "outline" | "article-end") =>
-    islandsSite &&
-    createElement("div", {
-      "data-docs-appearance-location": position,
-      style: { display: "var(--docs-appearance-slot-display,contents)" },
-    })
   const headerSearch =
     searchInLayout && search
       ? createElement("div", { "data-docs-header-search-fallback": "" }, search)
@@ -592,6 +593,35 @@ function documentShell({
     isStaticRegion(Layout) &&
     !theme.Outline &&
     document.presentation?.layout !== "home"
+  const layoutAppearance = hostIslandsShell && appearancePlacement === "outline"
+  const appearanceDrawer =
+    showSidebar && sidebarSetting !== false && nativeLayout !== "full" && theme.Sidebar !== null
+  const appearanceSlot = (
+    position: "header" | "drawer" | "sidebar" | "outline" | "article-end",
+  ) => {
+    if (!islandsSite && !layoutAppearance) return null
+    const inline =
+      layoutAppearance &&
+      (position === "outline" || position === "drawer" || position === "article-end")
+    if (!islandsSite && !inline) return null
+    return createElement(
+      "div",
+      {
+        "data-docs-appearance-location": position,
+        style: { display: "var(--docs-appearance-slot-display,contents)" },
+      },
+      inline &&
+        createElement(
+          Suspense,
+          { fallback: null },
+          createElement(LayoutAppearance, {
+            location: position,
+            outline: defaultOutline,
+            drawer: Boolean(appearanceDrawer),
+          }),
+        ),
+    )
+  }
   const actions = showOutlineActions
     ? namedSlot("outline.actions", slot("OutlineActions", outlineActions))
     : null
@@ -646,7 +676,8 @@ function documentShell({
       contents,
     )
     return defaultOutline &&
-      (outline.length ||
+      (layoutAppearance ||
+        outline.length ||
         composition.outline ||
         actions ||
         hasSupplement ||
@@ -887,11 +918,12 @@ function documentShell({
                               Fragment,
                               null,
                               compose("after", true),
-                              appearanceSlot("drawer"),
+                              !layoutAppearance && appearanceSlot("drawer"),
                             ),
                             mobileIntro: createElement(
                               Fragment,
                               null,
+                              layoutAppearance && appearanceSlot("drawer"),
                               productSections(true),
                               !islandsSite && productMenu(true),
                               createElement(

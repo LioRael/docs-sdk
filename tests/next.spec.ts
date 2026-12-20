@@ -506,6 +506,37 @@ test("Next hydrates the shared appearance control with a saved preference", asyn
   expect(errors).toEqual([])
 })
 
+test("Next uses the Islands rail, article and drawer for outline appearance", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(origin + "/guide/runtime")
+  const appearance = page.getByRole("combobox", { name: "Appearance" })
+  const at = (location: string) =>
+    page
+      .locator(`[data-docs-appearance-location="${location}"]`)
+      .getByRole("combobox", { name: "Appearance" })
+  await expect(at("outline")).toBeVisible()
+  await expect(
+    page.locator(".ui-outline-rail > [data-docs-appearance-location=outline]"),
+  ).toHaveCount(1)
+  await expect(page.locator("footer")).toHaveCount(0)
+  await appearance.click()
+  await page.getByRole("option", { name: "Dark" }).click()
+  await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "dark")
+  await page.reload()
+  await expect(appearance).toHaveText("Dark")
+  await page.setViewportSize({ width: 960, height: 900 })
+  await expect(at("article-end")).toBeVisible()
+  await expect(appearance).toHaveCount(1)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator(".nav-mobile > summary:visible").click()
+  await expect(at("drawer")).toBeInViewport()
+  await expect(appearance).toHaveCount(1)
+  await expect(appearance).toHaveText("Dark")
+  await appearance.click()
+  await page.getByRole("option", { name: "System" }).click()
+  await expect(page.locator("html")).not.toHaveAttribute("data-docs-theme")
+})
+
 test("a registered Solid island mounts from a Next RSC document after activation", async ({
   page,
 }) => {
