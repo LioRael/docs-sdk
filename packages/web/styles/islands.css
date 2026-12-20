@@ -4254,6 +4254,12 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   }
 
   @media (width <= /* islands mobile */ 760px) {
+    .docs-mobile-switchers {
+      &:not(:has(> :not(.docs-drawer-dimensions), .docs-drawer-dimensions > :not([hidden]))) {
+        display: none;
+      }
+    }
+
     :scope:not([data-docs-selector-style="group"])
       .docs-drawer-dimensions
       > [data-docs-switcher]:not(.docs-language-picker) {
@@ -4271,7 +4277,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     }
 
     .docs-drawer-dimensions {
-      --docs-dimension-stack-display: grid;
       --drawer-language-row: 0px;
       --drawer-choice-1-row: 0px;
       --drawer-choice-2-row: 0px;
@@ -4280,6 +4285,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
         );
       min-inline-size: 0;
       overflow: clip;
+
+      &:has(> :not([hidden])) {
+        --docs-dimension-stack-display: grid;
+      }
 
       &:has(details[open]:not([hidden])) {
         z-index: 1;

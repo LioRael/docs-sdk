@@ -2,7 +2,15 @@ import { navigationChrome } from "./navigation-chrome.js"
 import type { SiteThemeChrome, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
-import { createElement, Fragment, lazy, Suspense, type ComponentType, type ReactNode } from "react"
+import {
+  Children,
+  createElement,
+  Fragment,
+  lazy,
+  Suspense,
+  type ComponentType,
+  type ReactNode,
+} from "react"
 import type { Document as CompiledDocument, ResolvedMetadata } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
@@ -715,7 +723,11 @@ function documentShell({
       ),
     )
   const integrated = islandsSite && dimensionControls && (chrome?.selectors?.length || products)
-  const automaticControls = () => dimensionControls?.("navigation.filters")
+  const automaticControls = (placement: "header" | "drawer") => {
+    const controls = dimensionControls?.(placement)
+    if (Children.toArray(controls).length) return controls
+    return dimensionControls?.("navigation.filters")
+  }
   const headerDimensions =
     (integrated || theme.slots?.["header.dimensions"]) &&
     createElement(
@@ -727,7 +739,7 @@ function documentShell({
       createElement(
         "div",
         { className: "docs-header-preferences", "data-docs-nav": "header-preferences" },
-        namedSlot("header.dimensions", integrated ? automaticControls() : null),
+        namedSlot("header.dimensions", integrated ? automaticControls("header") : null),
       ),
     )
   const drawerFilters = integrated
@@ -737,7 +749,7 @@ function documentShell({
           className: "docs-drawer-dimensions",
           style: { display: "var(--docs-dimension-stack-display,contents)" },
         },
-        automaticControls(),
+        automaticControls("drawer"),
       )
     : hostIslandsShell && dimensionControls && theme.slots?.["navigation.filters"] === undefined
       ? filters("drawer-filters")

@@ -4,6 +4,7 @@ import {
   selectContextProjection,
   localeDimension,
   localizedTitles,
+  type RegisteredDimension,
 } from "@docs-sdk-dev/reader"
 import { createEditions, type Document, type Editions } from "@docs-sdk-dev/core"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
@@ -55,6 +56,31 @@ const publishedByKey = new WeakMap<
   DimensionManifest,
   ReadonlyMap<string, DimensionManifest["documents"][number]>
 >()
+
+/** Resolve the default selector list once, independently of Solid or React markup. */
+export function siteDimensionSelectors(
+  document: Document,
+  definitions: readonly RegisteredDimension[],
+  selectors: readonly string[] | undefined,
+  fallback: readonly string[] = [],
+) {
+  const inline = new Set(
+    definitions.flatMap(({ name, owner, kind, contextKey }) =>
+      owner.kind === "document" &&
+      kind === "preference" &&
+      contextKey &&
+      document.sections.some(({ artifacts }) =>
+        artifacts.some(({ html }) => html.includes(`data-docs-bound-key="${contextKey}"`)),
+      )
+        ? [name]
+        : [],
+    ),
+  )
+  return {
+    names: [...new Set(selectors ?? fallback)].filter((name) => !inline.has(name)),
+    inline,
+  }
+}
 
 export const privatePageHistoryScript =
   'addEventListener("pagehide",()=>{document.documentElement.style.display="none"});addEventListener("pageshow",event=>{if(event.persisted)location.reload()});'

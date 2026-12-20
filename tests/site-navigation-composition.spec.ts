@@ -303,6 +303,65 @@ for (const renderer of ["solid", "react"] as const)
     },
   )
 
+for (const renderer of ["solid", "react"] as const)
+  test(`${renderer} Site does not reserve navigation space for unavailable selectors`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    await mkdir(".docs-sdk", { recursive: true })
+    const root = await mkdtemp(resolve(".docs-sdk/selector-slots-"))
+    let server: Awaited<ReturnType<typeof servePreview>> | undefined
+    try {
+      await mkdir(join(root, "content"), { recursive: true })
+      await writeFile(join(root, "content/start.md"), "# Start\n\n## Read\n\nFirst paragraph.")
+      await writeFile(join(root, "content/next.md"), "# Next\n\nAnother page.")
+      await writeFile(
+        join(root, "docs.config.ts"),
+        `export default {
+          dimensions: {
+            mode: { kind: "preference", values: ["Basic", "Expert"], default: "Basic" },
+            output: { kind: "preference", values: ["Reports", "Events"], default: "Reports", when: {mode: "Expert"} },
+            solo: { kind: "preference", values: ["One"], default: "One" }
+          },
+          site: {
+            renderer: "${renderer}",
+            theme: { navigationPreset: "sidebar", chrome: { selectors: ["unregistered", "output", "solo"] } }
+          }
+        }`,
+      )
+      await buildSite(root)
+      server = await servePreview(root, { host: "127.0.0.1", port: 0 })
+      const url = new URL("/start/", server.url)
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 820 })
+        for (const active of [false, true]) {
+          url.search = active ? "?ctx.mode=Expert" : ""
+          await page.goto(url.href)
+          if (width === 390)
+            await page
+              .locator(".nav-mobile > summary, .docs-mobile-menu-trigger")
+              .filter({ visible: true })
+              .first()
+              .click()
+          const output = page.locator('[data-docs-switcher="output"]:visible')
+          await expect(output).toHaveCount(active ? 1 : 0)
+          await expect(
+            page.locator('[data-docs-switcher="unregistered"], [data-docs-switcher="mode"]'),
+          ).toHaveCount(0)
+          await expect(page.locator('[data-docs-switcher="solo"]:visible')).toHaveCount(0)
+          if (width === 390) {
+            const stack = page.locator(".docs-mobile-switchers")
+            if (active) await expect(stack).toBeVisible()
+            else await expect(stack).toBeHidden()
+          }
+        }
+      }
+    } finally {
+      await server?.close()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
 test("React Site shares Islands controls across desktop, mobile and lazy search", async ({
   page,
 }) => {
