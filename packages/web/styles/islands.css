@@ -556,19 +556,16 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       --docs-grid-rail-width: var(--islands-rail-width);
     }
 
-    :is(body, [data-docs-islands-shell]):where(:scope, *) > .layout {
-      anchor-name: --islands-layout;
-    }
-
     :is(body, [data-docs-islands-shell]):is(
         :scope:not([data-docs-header="top"], [data-docs-header="hidden"]),
         :scope:not([data-docs-header="top"], [data-docs-header="hidden"]) *
       ):has(> .layout > .ui-sidebar-rail)
       > .bar {
       position: absolute;
-      inset: var(--islands-gap) auto auto var(--islands-gap);
-      /* A banner above the layout moves the sidebar down; the docked header follows it. */
-      inset-block-start: anchor(--islands-layout top, var(--islands-gap));
+      inset-block: var(--islands-gap) auto;
+      /* banner.css names the layout, so the docked header moves down with the sidebar.
+         Without that anchor, auto keeps the header at the shell's content start. */
+      inset-block-start: anchor(--docs-layout top);
       inset-inline: var(--islands-gap) auto;
       display: grid;
       inline-size: var(--islands-rail-width);
@@ -4458,15 +4455,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     display: none;
   }
 
-  /* The floating Ask AI button stays above a visible footer and its appearance switcher. */
-  [data-docs-ask-ai] > .docs-ask-ai-open {
-    inset-block-end: calc(
-      max(0px, anchor(--islands-footer top, 0px)) + max(1rem, env(safe-area-inset-bottom))
-    );
-  }
-
   :is(body, [data-docs-islands-shell]):where(:scope, *) > .site-footer {
-    anchor-name: --islands-footer;
     position: relative;
     flex: none;
     margin: 0;

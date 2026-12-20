@@ -11,6 +11,10 @@
   font-size: var(--docs-typography-small-size);
   text-align: center;
 }
+/* A skin's docked header can follow the layout below the banner with anchor(--docs-layout top). */
+.docs-banner ~ .layout {
+  anchor-name: --docs-layout;
+}
 .docs-banner[hidden] {
   display: none;
 }
