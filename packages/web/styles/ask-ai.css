@@ -2,6 +2,10 @@
 .docs-ask-ai-open {
   position: fixed;
   inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  /* Stay above a visible footer, such as the Islands footer with its appearance switcher. */
+  inset-block-end: calc(
+    max(0px, anchor(--docs-footer top, 0px)) + max(1rem, env(safe-area-inset-bottom))
+  );
   inset-inline-end: max(1rem, env(safe-area-inset-right));
   z-index: 20;
   min-block-size: 2.5rem;
@@ -15,6 +19,9 @@
   font-size: var(--docs-typography-small-size);
   font-weight: 500;
   cursor: pointer;
+}
+.site-footer {
+  anchor-name: --docs-footer;
 }
 .docs-ask-ai-open[hidden] {
   display: none;
