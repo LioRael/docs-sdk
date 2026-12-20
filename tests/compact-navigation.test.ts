@@ -290,3 +290,54 @@ test("site.navigation.titles names scopes in the navigation and llms.txt", async
   assert.match(llmsText(manifest as never, "Docs", { reference: "API" }), /^## API$/m)
   assert.match(llmsText(manifest as never, "Docs"), /^## Reference$/m)
 })
+
+test("React and Solid publish matching explicit sidebar modes", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/sidebar-parity-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const directory = (group: string) => resolve(root, `content/pages/generated-${group}`)
+  const writePage = (group: string, index: number) =>
+    writeFile(resolve(directory(group), `page-${index}.md`), `# ${group} ${index}\n`)
+  await Promise.all(["a", "b"].map((group) => mkdir(directory(group), { recursive: true })))
+  await Promise.all([
+    ...Array.from({ length: 25 }, (_, i) => writePage("a", i)),
+    writePage("b", 0),
+    writePage("b", 1),
+  ])
+  const route = "/generated-a/page-0/"
+  async function render(
+    renderer: "react" | "solid",
+    sidebar: "all" | "section" | "window" | "auto",
+  ) {
+    const config = {
+      site: { renderer, theme: { navigationPreset: "sidebar" }, navigation: { sidebar } },
+    }
+    await writeFile(resolve(root, "docs.config.ts"), "export default " + JSON.stringify(config))
+    await buildSite(root)
+    const html = await readFile(resolve(root, "dist/site", "." + route, "index.html"), "utf8")
+    const desktop = /<div class="nav-desktop"[^>]*>[^]*?<details class="nav-mobile">/.exec(
+      html,
+    )?.[0]
+    assert.ok(desktop, `${renderer} rendered a desktop sidebar`)
+    assert.match(
+      desktop,
+      /<a(?=[^>]*aria-current="page")(?=[^>]*href="\/generated-a\/page-0\/")[^>]*>/,
+    )
+    return [...desktop.matchAll(/href="(\/generated-[ab]\/page-\d+\/)"/g)].map((match) => match[1])
+  }
+  for (const mode of ["all", "section", "window", "auto"] as const) {
+    const solid = await render("solid", mode)
+    assert.deepEqual(await render("react", mode), solid, mode)
+    assert.equal(
+      solid.filter((link) => link?.startsWith("/generated-b/")).length,
+      mode === "section" || mode === "window" ? 1 : 2,
+    )
+    if (mode === "window") assert.ok(solid.length < 26)
+    else assert.equal(solid.filter((link) => link?.startsWith("/generated-a/")).length, 25)
+  }
+  // After crossing 100 distinct pages, auto matches the explicit bounded window.
+  await Promise.all(Array.from({ length: 74 }, (_, i) => writePage("a", i + 25)))
+  const solid = await render("solid", "auto")
+  assert.ok(solid.length <= 25)
+  assert.deepEqual(await render("react", "auto"), solid)
+})

@@ -501,6 +501,7 @@ function renderPage(
               chrome,
               reading,
               presentation: assets.theme?.presentation,
+              sidebarMode: site.sidebar ?? "all",
               navigationPreset:
                 assets.theme?.navigationPreset ??
                 theme.navigationPreset ??
