@@ -1,5 +1,15 @@
 # @docs-sdk-dev/react
 
+## 0.16.1
+
+### Patch Changes
+
+- b51385e: Enable the shared Islands outline hover marker in standalone React and Next.js documents as well as in Site. The marker initializes from the first outline hover without opening a selector and honors reduced motion and isolated regions.
+- Updated dependencies [b51385e]
+  - @docs-sdk-dev/web@0.16.1
+  - @docs-sdk-dev/core@0.16.1
+  - @docs-sdk-dev/reader@0.16.1
+
 ## 0.16.0
 
 ### Minor Changes

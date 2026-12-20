@@ -1,5 +1,15 @@
 # @docs-sdk-dev/node
 
+## 0.16.1
+
+### Patch Changes
+
+- Updated dependencies [b51385e]
+  - @docs-sdk-dev/web@0.16.1
+  - @docs-sdk-dev/core@0.16.1
+  - @docs-sdk-dev/linker@0.16.1
+  - @docs-sdk-dev/reader@0.16.1
+
 ## 0.16.0
 
 ### Minor Changes
