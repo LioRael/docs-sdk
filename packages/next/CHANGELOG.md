@@ -1,5 +1,19 @@
 # @docs-sdk-dev/next
 
+## 0.15.1
+
+### Patch Changes
+
+- 73117ec: Match the Islands selector popup placement and sliding option highlight in React and Next to the standalone site. Long or scrollable lists and reduced-motion users keep the non-animated highlight.
+- Updated dependencies [73117ec]
+- Updated dependencies [3251c14]
+- Updated dependencies
+  - @docs-sdk-dev/react@0.15.1
+  - @docs-sdk-dev/web@0.15.1
+  - @docs-sdk-dev/node@0.15.1
+  - @docs-sdk-dev/core@0.15.1
+  - @docs-sdk-dev/reader@0.15.1
+
 ## 0.15.0
 
 ### Patch Changes

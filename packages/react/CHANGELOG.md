@@ -1,5 +1,17 @@
 # @docs-sdk-dev/react
 
+## 0.15.1
+
+### Patch Changes
+
+- 73117ec: Match the Islands selector popup placement and sliding option highlight in React and Next to the standalone site. Long or scrollable lists and reduced-motion users keep the non-animated highlight.
+- 3251c14: Render Markdown home hero titles, descriptions, and actions in React and Next.js, matching Docs Site.
+- Honor the same sidebar publication modes in React Site and Solid Site. Configure all, section, window, or auto; omission preserves the existing Next embed defaults.
+- Updated dependencies [73117ec]
+  - @docs-sdk-dev/web@0.15.1
+  - @docs-sdk-dev/core@0.15.1
+  - @docs-sdk-dev/reader@0.15.1
+
 ## 0.15.0
 
 ### Patch Changes
