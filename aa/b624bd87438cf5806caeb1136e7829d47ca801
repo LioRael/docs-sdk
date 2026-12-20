@@ -1,0 +1,28 @@
+packages/web/styles/islands.css
+  s_35c0876bcc31f6::t_75409547dea736 565
+  s_35c0876bcc31f6::t_e7946d3b4a5498 566-568
+packages/web/styles/banner.css
+  s_35c0876bcc31f6::t_97f6d28c1b0ef2 14-17
+packages/web/styles/ask-ai.css
+  s_35c0876bcc31f6::t_b98e310956c28e 6-8
+  s_35c0876bcc31f6::t_d91d750530b679 5
+  s_35c0876bcc31f6::t_8719f9e040a7ed 23-25
+.changeset/islands-shell-banner-home.md
+  s_35c0876bcc31f6::t_9ba417589b3c9d 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aab624bd87438cf5806caeb1136e7829d47ca801",
+  "prompts": {},
+  "sessions": {
+    "s_35c0876bcc31f6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6d01862e-3ff0-49e3-b876-9e3758f93c69",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
