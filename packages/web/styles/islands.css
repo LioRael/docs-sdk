@@ -199,6 +199,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
 
   .layout > main {
     --docs-reading-scroll: pane;
+    /* Visually hidden content, such as a type table's header, scrolls and clips with the article pane. */
+    position: relative;
     inline-size: 100%;
     min-inline-size: 0;
     max-inline-size: none;
