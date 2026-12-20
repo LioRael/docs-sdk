@@ -26,9 +26,11 @@ export function mount(host: HTMLElement, defaultOpen = false) {
         if (value === untrack(appearance)) return
         const trigger = host.querySelector<HTMLElement>('[data-slot="select-trigger"]')
         const update = () => {
-          const paths = !reducedMotion.matches
-            ? trigger?.querySelectorAll<SVGPathElement>("[data-docs-appearance-icon] path")
-            : undefined
+          const paths =
+            !reducedMotion.matches &&
+            !document.documentElement.hasAttribute("data-docs-ui-motion-off")
+              ? trigger?.querySelectorAll<SVGPathElement>("[data-docs-appearance-icon] path")
+              : undefined
           const frames = Array.from(paths ?? [], (path, index) => {
             const style = getComputedStyle(path)
             const opacity = Number(style.opacity)

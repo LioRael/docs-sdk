@@ -96,6 +96,20 @@ test("the page plan bundles disclosure styles only with a sidebar that uses them
   assert.deepEqual(plan(calloutAndCards, true), ["/sidebar-combined.css"])
 })
 
+test("document panel styling is requested only for panels or opaque custom renderers", () => {
+  const plan = (html: string, customRenderers = false, example = false) =>
+    planPageResources(
+      { sections: [{ artifacts: [{ html, example }] }] } as unknown as Document,
+      { featureStyles: { "/panel.css": "document-panel" }, styles: ["/panel.css"] },
+      { customRenderers, inlineExamples: false, restricted: false },
+    ).styles.map(({ href }) => href)
+
+  assert.deepEqual(plan("<p>Plain guide</p>"), [])
+  assert.deepEqual(plan("<p>Example without a panel</p>", false, true), [])
+  assert.deepEqual(plan('<article data-docs-surface="panel"></article>'), ["/panel.css"])
+  assert.deepEqual(plan("", true), ["/panel.css"])
+})
+
 test("the page plan shares one stylesheet when the header and outline both need motion", () => {
   const featureStyles = {
     "/dimensions.css": "dimensions",

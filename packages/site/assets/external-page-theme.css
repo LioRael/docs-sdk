@@ -1,0 +1,10 @@
+@layer docs.components {
+  @scope (html[data-docs-site-root]) to ([data-docs-style-isolate]) {
+    :where([data-docs-external-page-frame]) {
+      display: block;
+      inline-size: 100%;
+      min-block-size: 28rem;
+      border: 0;
+    }
+  }
+}

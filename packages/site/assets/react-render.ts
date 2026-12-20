@@ -355,7 +355,8 @@ function renderPage(
         "data-docs-islands-site": islands ? "" : undefined,
         "data-docs-islands-theme": islands ? "" : undefined,
         "data-docs-preset": assets.theme?.preset,
-        "data-docs-ui-motion-off": site.motion === false ? "" : undefined,
+        "data-docs-ui-motion-off":
+          site.motion === false || assets.theme?.cssMode === "none" ? "" : undefined,
         "data-docs-skin": assets.theme?.skin === "fumadocs" ? "fumadocs" : undefined,
         "data-docs-appearance-default": assets.theme?.appearance,
         "data-docs-theme":

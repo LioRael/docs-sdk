@@ -141,11 +141,6 @@ function ResolvedDocumentRoot(props: DocumentFrameProps & { state: SelectedDocum
           data-docs-local={surface().local ? "" : undefined}
           data-docs-target-anchor={props.activeAnchor}
           data-docs-surface={surface().kind}
-          style={
-            surface().kind === "panel"
-              ? { "max-block-size": "min(70dvh, 40rem)", overflow: "auto" }
-              : undefined
-          }
         >
           {props.children}
           <ScrollSpy

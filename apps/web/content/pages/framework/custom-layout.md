@@ -101,6 +101,10 @@ Framework hosts can apply the same theme rules when they assemble their own regi
 
 Set `site.theme.cssMode: "extend"` to add `site/style.css` after the default skin. With `"replace-skin"`, that file supplies the skin and can use the generated global and scoped CSS tokens. Use `"replace"` when your stylesheet also supplies all tokens. Both replacement modes require `site/style.css`.
 
+Use `site.theme.cssMode: "none"` to keep the same documents and interactive controls without SDK theme styles. This mode does not require `site/style.css`; if you provide one, Site loads it. The built-in visual styles of enhanced controls do not load on interaction. Styles authored by your own components remain available.
+
+When you embed raw React or Solid document components in an app, import the framework’s theme stylesheet only if you want its default skin. To keep the shell and style an isolated region yourself, put the region inside an element with `data-docs-style-isolate` and supply your own CSS.
+
 ## Order reading controls [#order-reading-controls]
 
 Use the [reading controls recipe](/framework/theme-customization/#order-reading-controls) to set their order or show the same control in two places.

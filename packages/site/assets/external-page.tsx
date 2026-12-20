@@ -1,3 +1,4 @@
+import "./external-page-theme.css"
 import { createSignal, Show } from "solid-js"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
@@ -30,7 +31,7 @@ export function mount(signal: AbortSignal) {
               src={url.href}
               sandbox={props.scripts ? "allow-scripts" : ""}
               referrerpolicy="no-referrer"
-              style="display:block;width:100%;min-height:28rem;border:0"
+              data-docs-external-page-frame=""
             />
           </Show>
         </>

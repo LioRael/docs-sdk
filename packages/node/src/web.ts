@@ -555,7 +555,7 @@ export function siteSettings(
       field: "site.agent",
     })
   const theme = resolveTheme(site?.theme)
-  if (theme.cssMode !== "extend" && hasStylesheet === false)
+  if ((theme.cssMode === "replace" || theme.cssMode === "replace-skin") && hasStylesheet === false)
     throw new DocsError(
       "DOCS_SITE_INVALID",
       `site.theme.cssMode ${theme.cssMode} requires site/style.css.`,

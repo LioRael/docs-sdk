@@ -314,8 +314,8 @@ export interface ThemeConfig {
   presentation?: { items?: PresentationItems }
   /** Opt into a directory sidebar or an authored product navigation view. */
   navigationPreset?: "sidebar" | "products"
-  /** Keep the built-in skin, replace only the skin, or supply all styles including tokens. */
-  cssMode?: "extend" | "replace-skin" | "replace"
+  /** Load the default theme, replace it, or skip all SDK visual styles with "none". */
+  cssMode?: "extend" | "replace-skin" | "replace" | "none"
 }
 export interface ResolvedTheme {
   preset: string
@@ -689,7 +689,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
         "navigationPreset",
       ),
     }),
-    cssMode: choice(config.cssMode, ["extend", "replace-skin", "replace"], "cssMode"),
+    cssMode: choice(config.cssMode, ["extend", "replace-skin", "replace", "none"], "cssMode"),
     light: resolve("light"),
     dark: resolve("dark"),
   }

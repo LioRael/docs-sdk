@@ -1,3 +1,4 @@
+import "./external-page-theme.css"
 import { createElement, Fragment, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { Button } from "@ui-sdk/react/button"
@@ -20,7 +21,7 @@ function ExternalPage({ title, url, scripts }: { title: string; url: string; scr
         src: url,
         sandbox: scripts ? "allow-scripts" : "",
         referrerPolicy: "no-referrer",
-        style: { display: "block", width: "100%", minHeight: "28rem", border: 0 },
+        "data-docs-external-page-frame": "",
       }),
   )
 }

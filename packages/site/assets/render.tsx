@@ -1830,10 +1830,7 @@ function defaultHtmlPage(
           {!hasCompactOutline &&
             (hasOutlineActions || hasOutlineSupplement) &&
             (!hasCompactActions || !hasOutlineRail) && (
-              <div
-                data-docs-article-actions={hasCompactActions ? "wide" : ""}
-                style="margin-block-start:16px"
-              >
+              <div data-docs-article-actions={hasCompactActions ? "wide" : ""}>
                 {outlineSupplement(true)}
                 {outlineActions()}
               </div>
@@ -2214,7 +2211,9 @@ function defaultHtmlPage(
         data-docs-islands-site={islandsSite ? "" : undefined}
         data-docs-chrome-layout={islandsSite ? "" : undefined}
         data-docs-islands-theme={islands ? "" : undefined}
-        data-docs-ui-motion-off={site.motion === false ? "" : undefined}
+        data-docs-ui-motion-off={
+          site.motion === false || assets.theme?.cssMode === "none" ? "" : undefined
+        }
         {...themeChromeAttributes(chrome)}
         data-lenso-docs={fumadocs ? "" : undefined}
         data-docs-appearance-default={appearance}
