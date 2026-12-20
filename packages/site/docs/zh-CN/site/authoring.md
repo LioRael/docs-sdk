@@ -54,15 +54,13 @@ export default defineMeta({
 
 ## 在 Markdown 正文中使用 value.json
 
-参见[让多篇 Markdown 文档共用一个版本号](https://docs-sdk.dev/zh-CN/site/authoring/shared-values/)中的 `content/value.json` 示例。Markdown 正文中的 `{{version}}` 会读取最近作用域的 Value。
+参见[让多篇 Markdown 文档共用一个版本号](https://docs-sdk.dev/zh-CN/site/authoring/shared-values/)的 `content/value.json` 示例。`{{version}}` 读取最近的声明。
 
-项目根目录的 `value.json` 或 `value.ts` 作用于整个项目，放在 `content/` 或其他父目录时作用于其下的页面。同名配套文件 `setup.value.json` 只作用于 `setup.md` 或 `setup.mdx`。最近的声明按键替换；对象和 `null` 也遵循这条规则。
+`value.json` 或 `value.ts` 可放在项目根目录或父目录。`setup.value.json` 仅作用于 `setup.md` 或 `setup.mdx`。最近的同名键优先，对象及 `null` 也一样。
 
-MDX 可以用 `<Value ref="registry#name" />` 读取字段。配置数据、阅读偏好和 Include 参数仍使用各自的显式命名空间。
+MDX 用 `<Value ref="registry#name" />` 读取字段。用 `<Value ref="registry#name" format="code" />` 在 HTML 和导出的 Markdown 中显示行内代码；普通反引号按字面保留。配置数据、阅读偏好和 Include 参数使用显式命名空间。
 
-在 MDX 中使用 `<Value ref="registry#name" format="code" />`，可将解析后的值渲染为行内代码。普通 Markdown 反引号内的内容保持原样，方便直接展示值引用的语法。
-
-TypeScript 文件默认导出相同的 JSON 结构，并使用项目可信的构建配置运行。它导入的文件受项目输入快照约束。出现在文档中的值也可能进入已发布的 Markdown、搜索和 Agent 输出。用 `values.computed` 注册可信计算。不需要输入的计算写作 `{{compute.name}}`，需要传入 JSON 输入时写作 `{{compute(name,{"version":"v2"})}}`。
+`value.ts` 默认导出相同的 JSON 结构，在可信构建中运行，且只能导入已捕获的项目输入。值可进入导出的 Markdown、搜索和 Agent 输出。用 `values.computed` 注册可信计算；无参数用 `{{compute.name}}`，传入 JSON 用 `{{compute(name,{"version":"v2"})}}`。
 
 ## 从动态目录生成页面
 
