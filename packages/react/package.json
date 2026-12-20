@@ -158,6 +158,14 @@
       "types": "./styles/banner.css.d.ts",
       "default": "./styles/banner.css"
     },
+    "./sketch": {
+      "types": "./dist/sketch.d.ts",
+      "default": "./dist/sketch.js"
+    },
+    "./sketch.css": {
+      "types": "./styles/sketch.css.d.ts",
+      "default": "./styles/sketch.css"
+    },
     "./verified-examples.css": {
       "types": "./styles/verified-examples.css.d.ts",
       "default": "./styles/verified-examples.css"

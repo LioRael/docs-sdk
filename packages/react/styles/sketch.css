@@ -1,0 +1,2 @@
+/* The hand-drawn layer from sketchTheme. Import this stylesheet where the app imports its Docs SDK styles. */
+@import "@docs-sdk-dev/web/sketch.css";
