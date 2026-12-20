@@ -562,6 +562,11 @@ export async function prepareIncludes(
           source,
           line: node.position?.start.line,
         })
+      const valueText = (value: string) => {
+        if (props.format === "code" && value !== "")
+          return { type: "inlineCode" as const, value: value.replace(/\r\n|[\r\n]/g, " ") }
+        return { type: "text" as const, value }
+      }
       let reference = name === "Value" && parseValueReference(props[key]!)
       if (props.args !== undefined) {
         if (
@@ -601,7 +606,7 @@ export async function prepareIncludes(
             source,
             line,
           })
-        const child = { type: "text", value: String(output) }
+        const child = valueText(String(output))
         return (
           element.type === "mdxJsxFlowElement" ? { type: "paragraph", children: [child] } : child
         ) as Node
@@ -633,9 +638,9 @@ export async function prepareIncludes(
         ? {
             type: "link" as const,
             url: fact.url,
-            children: [{ type: "text" as const, value: fact.text }],
+            children: [valueText(fact.text)],
           }
-        : { type: "text" as const, value: fact.text }
+        : valueText(fact.text)
       return (
         element.type === "mdxJsxFlowElement" ? { type: "paragraph", children: [child] } : child
       ) as Node
