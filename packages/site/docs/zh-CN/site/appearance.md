@@ -1,6 +1,6 @@
 # 自定义阅读体验
 
-Islands 默认使用 `slate`，官网用 `palette: "green"`。也可以选择 `blue`、`indigo`、`violet`、`amber`、`rose` 或 `teal`。用六位十六进制 `accent` 设置品牌色，`neutral` 控制底色。明暗模式独立派生，`tokens.colors.accent` 可逐项覆盖。警告、危险和成功状态沿用各自的颜色。
+Islands 默认使用 `slate`，官网用 `palette: "green"`。也可以选择 `blue`、`indigo`、`violet`、`amber`、`rose` 或 `teal`。用六位十六进制 `accent` 设置品牌色，`neutral` 控制底色。明暗模式独立派生，`tokens.colors.accent` 可逐项覆盖。警告、危险和成功状态沿用各自的颜色。想要手绘风格，可以使用 [Sketch 主题](https://docs-sdk.dev/zh-CN/site/sketch/)。
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
@@ -224,36 +224,6 @@ const config = defineConfig({ site: { title: "Acme" } })
 键盘用户也能查看类型。按 Tab 会移到代码块中第一个带类型的标识符，方向键、Home 和 End 在标识符之间移动；获得焦点的标识符会显示类型，按 Escape 隐藏。站点显示行号时，代码块会保留行号；代码行下方显示类型或错误的行，行号栏留空。
 
 [React · Next.js · TwoSlash](https://docs-sdk.dev/zh-CN/site/appearance/#show-types-in-code-blocks)
-
-## 手绘风格
-
-`sketchTheme` 把 Islands 布局重画成纸上的墨线：浅色模式是棉纸，深色模式是暖炭灰。标题使用内置的 Caveat 字体，面板、代码块和表格带有不规则的墨线描边，二级标题、行内代码和当前页面用荧光笔标出。在 `site/theme.tsx` 中组合它并导入样式表：
-
-```tsx title="site/theme.tsx"
-import { defineTheme } from "@docs-sdk-dev/solid/theme"
-import { sketchTheme } from "@docs-sdk-dev/solid/sketch"
-import "@docs-sdk-dev/solid/sketch.css"
-
-export default defineTheme({ extends: sketchTheme() })
-```
-
-主题自带颜色和字体 token，即 `sketchTokens`。内容组件、菜单、搜索对话框、目录、[Islands 首页布局](authoring.md#customize-the-islands-homepage)和 Markdown `layout: home` 首页都使用同样的风格。正文保留默认字体。Caveat 只覆盖拉丁字母，中文标题使用系统里的楷体。
-
-导航条目的 `icon` 如果是主题内置的手绘图标名，就显示对应的图标：`arrow`、`book`、`bulb`、`check`、`chevron`、`close`、`code`、`copy`、`cube`、`danger`、`external`、`folder`、`gear`、`github`、`home`、`important`、`link`、`monitor`、`moon`、`note`、`pen`、`rocket`、`search`、`sparkle`、`star`、`sun`、`tip` 和 `warning`。其他名称不显示图标。用 `icons` 添加新名称或替换已有图标，每项返回一个 24 单位、使用 `currentColor` 着色的图形：
-
-```tsx title="site/theme.tsx（片段）"
-sketchTheme({
-  icons: {
-    terminal: () => (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M4 6l6 6-6 6v-2l4-4-4-4zm8 10h8v2h-8z" />
-      </svg>
-    ),
-  },
-})
-```
-
-`SketchIcon` 可以在你自己的组件中渲染内置图标，例如 `<SketchIcon name="rocket" />`。React 和 Next 宿主从 `@docs-sdk-dev/react/sketch` 导入同一个主题，用法同 [React 插件](#use-the-plugins-in-react-and-next)。
 
 ## 在 React 和 Next 中使用插件
 

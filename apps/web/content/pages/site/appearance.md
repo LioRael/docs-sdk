@@ -5,7 +5,7 @@ description: "Set the accent, add a stylesheet, or compose a native theme."
 
 # Customize the reading experience
 
-Islands defaults to `slate`. The official site uses `palette: "green"`. Other palettes are `blue`, `indigo`, `violet`, `amber`, `rose` and `teal`. Set a six-digit `accent` for links and controls and `neutral` for surfaces. Override either derived accent with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Warning, danger and success colors stay independent.
+Islands defaults to `slate`. The official site uses `palette: "green"`. Other palettes are `blue`, `indigo`, `violet`, `amber`, `rose` and `teal`. Set a six-digit `accent` for links and controls and `neutral` for surfaces. Override either derived accent with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Warning, danger and success colors stay independent. For a hand-drawn look, use [the Sketch theme](/site/sketch/).
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
@@ -296,36 +296,6 @@ Import `@docs-sdk-dev/react/twoslash.css` in the root layout to style the types 
 
 See the [TwoSlash Extension options](/reference/api/site-plugin-twoslash/) for every option.
 
-## Draw the site by hand [#draw-the-site-by-hand]
-
-`sketchTheme` redraws the Islands layout as ink on paper: cotton paper in light mode and warm charcoal in dark mode. Headings use the bundled Caveat font, and panels, code blocks and tables get uneven ink outlines. Section headings, inline code and the current page get a highlighter mark. Compose it in `site/theme.tsx` and import its stylesheet:
-
-```tsx title="site/theme.tsx"
-import { defineTheme } from "@docs-sdk-dev/solid/theme"
-import { sketchTheme } from "@docs-sdk-dev/solid/sketch"
-import "@docs-sdk-dev/solid/sketch.css"
-
-export default defineTheme({ extends: sketchTheme() })
-```
-
-The theme brings its own color and font tokens, exported as `sketchTokens`. Content components, menus, the search dialog, the outline, the [Islands homepage layouts](/site/authoring/#customize-the-islands-homepage) and the Markdown `layout: home` hero use the same look. Body text keeps the default font, and Chinese headings use a Kaiti font from the system because Caveat covers Latin only.
-
-Navigation entries whose `icon` names one of the theme's hand-drawn icons show that drawing: `arrow`, `book`, `bulb`, `check`, `chevron`, `close`, `code`, `copy`, `cube`, `danger`, `external`, `folder`, `gear`, `github`, `home`, `important`, `link`, `monitor`, `moon`, `note`, `pen`, `rocket`, `search`, `sparkle`, `star`, `sun`, `tip` and `warning`. Other names show no icon. Pass `icons` to add names or replace a drawing. Each entry returns markup for a 24-unit box that paints with `currentColor`:
-
-```tsx title="site/theme.tsx (partial)"
-sketchTheme({
-  icons: {
-    terminal: () => (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M4 6l6 6-6 6v-2l4-4-4-4zm8 10h8v2h-8z" />
-      </svg>
-    ),
-  },
-})
-```
-
-`SketchIcon` renders one of the built-in drawings in your own components, for example `<SketchIcon name="rocket" />`. React and Next hosts import the same theme from `@docs-sdk-dev/react/sketch`, as [the React plugins](#use-the-plugins-in-react-and-next) do.
-
 ## Use the plugins in React and Next
 
 Set `placement: "outline"` on `pageActionsTheme()` to move opt-in actions to the desktop outline. Use `markdown` to supply the host’s public Markdown path when it differs from the default Next endpoint.
@@ -357,16 +327,6 @@ import "@docs-sdk-dev/react/ask-ai.css"
 ```
 
 Copy page reads the Markdown the host serves at `/api/markdown/<route>`, which the Next starter's route handler provides. Set `markdown` to a function from route to URL when the host serves it elsewhere. When Next serves the site under a `basePath`, set `base` on `askAiTheme` so answer links keep it. Serve the endpoint from a route handler with `createAskHandler`.
-
-To draw a React or Next site by hand, compose `sketchTheme()` from `@docs-sdk-dev/react/sketch` and import `@docs-sdk-dev/react/sketch.css` in the root layout. A Next layout writes the color tokens itself, so pass the theme's tokens there too, or the outlines appear without the paper colors:
-
-```tsx title="app/layout.tsx (partial)"
-import "@docs-sdk-dev/react/sketch.css"
-import { sketchTokens } from "@docs-sdk-dev/react/sketch"
-
-// In <head>:
-;<style>{themeTokenStyles(resolveTheme({}, sketchTokens))}</style>
-```
 
 `verifiedExamplesTheme` from `@docs-sdk-dev/react/verified-examples` shows the same badges as on the Site, styled by `@docs-sdk-dev/react/verified-examples.css`. The publication carries the checks `docs verify-examples` recorded, so the React page renders each badge after its example without reading the semantic index.
 

@@ -47,7 +47,13 @@ export default defineNavigation([
       section("configuration", { en: "Configuration", "zh-CN": "配置" }, [
         nav.group(
           { en: "Site experience", "zh-CN": "站点体验" },
-          pages("site/appearance", "site/presentation", "site/tokens/reference", "site/search"),
+          pages(
+            "site/appearance",
+            "site/sketch",
+            "site/presentation",
+            "site/tokens/reference",
+            "site/search",
+          ),
         ),
         nav.group(
           { en: "Delivery", "zh-CN": "交付" },
