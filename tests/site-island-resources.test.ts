@@ -99,7 +99,7 @@ test("the page plan bundles disclosure styles only with a sidebar that uses them
 test("document panel styling is requested only for panels or opaque custom renderers", () => {
   const plan = (html: string, customRenderers = false, example = false) =>
     planPageResources(
-      { sections: [{ artifacts: [{ html, example }] }] } as Document,
+      { sections: [{ artifacts: [{ html, example }] }] } as unknown as Document,
       { featureStyles: { "/panel.css": "document-panel" }, styles: ["/panel.css"] },
       { customRenderers, inlineExamples: false, restricted: false },
     ).styles.map(({ href }) => href)
