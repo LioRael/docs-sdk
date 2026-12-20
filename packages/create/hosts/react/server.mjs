@@ -23,6 +23,7 @@ import {
   prefersMarkdown,
 } from "@docs-sdk-dev/node/internal/web-serving"
 import { Page } from "./page.mjs"
+import theme from "./site/theme.mjs"
 
 const dev = process.argv.includes("--dev")
 const clients = new Set()
@@ -62,7 +63,7 @@ async function openRuntime() {
       ? [preferred, ...manifest.documents.filter((page) => page !== preferred)]
       : []
   const contextFor = createPageContextPresenter(manifest)
-  const styles = themeTokenStyles(resolveTheme())
+  const styles = themeTokenStyles(resolveTheme({}, theme.tokens))
   const contentTypes = new Map([
     [".js", "text/javascript"],
     [".css", "text/css"],

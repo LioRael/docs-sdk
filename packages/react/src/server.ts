@@ -215,11 +215,6 @@ interface PageOptions {
   sidebarMode?: "all" | "section" | "window" | "auto"
   /** Site-wide presentation item settings, as in `site.theme.presentation`. */
   presentation?: ThemeConfig["presentation"]
-  /**
-   * Host theme settings, as in `site.theme`, resolved above the theme's own `tokens`. The page writes its token CSS
-   * when the theme brings tokens or these settings are set. Pass false when the host writes all token CSS itself.
-   */
-  themeConfig?: ThemeConfig | false
   reading?: Readonly<Record<string, string>>
   quickstart?: ReactNode
   headerActions?: ReactNode
@@ -1062,12 +1057,31 @@ function documentShell({
   })
 }
 
-export function DocsPage({ page, labels, ...options }: PageOptions): ReactNode {
+export interface DocsPageOptions extends PageOptions {
+  /**
+   * Host theme settings, as in `site.theme`, resolved above the theme's own `tokens`. The page writes its token CSS
+   * when the theme brings tokens or these settings are set. Pass false when the host writes all token CSS itself.
+   */
+  themeConfig?: ThemeConfig | false
+}
+
+/** Render a presented page on the server, with the token CSS of the theme passed to it. */
+export function DocsPage({ page, labels, themeConfig, ...options }: DocsPageOptions): ReactNode {
   const locale = page.locale ?? page.document.identity.dimensions.locale ?? "en"
-  return createElement(PreparedDocsPage, {
+  const tokens = pageTokenStyles(options.theme ?? uiSdkTheme, themeConfig)
+  const rendered = createElement(PreparedDocsPage, {
     ...options,
     page: { ...page, locale, themeLabels: labelsFor(locale, labels, page.themeLabels) },
   })
+  // Inline and unhoisted so client navigation to a page without these tokens removes them.
+  return tokens
+    ? createElement(
+        Fragment,
+        null,
+        createElement("style", { "data-docs-theme-tokens": "" }, tokens),
+        rendered,
+      )
+    : rendered
 }
 
 /** Token CSS for the theme's tokens below the host settings, or nothing when the host keeps the defaults. */
@@ -1086,30 +1100,8 @@ export function PreparedDocsPage({
   theme = uiSdkTheme,
   siteTitle = "Documentation",
   surface = "page",
-  themeConfig,
   ...options
 }: Omit<PageOptions, "labels">): ReactNode {
-  const tokens = pageTokenStyles(theme, themeConfig)
-  const rendered = preparedDocsPage({ page, theme, siteTitle, surface, ...options })
-  // Inline and unhoisted so client navigation to a page without these tokens removes them.
-  return tokens
-    ? createElement(
-        Fragment,
-        null,
-        createElement("style", { "data-docs-theme-tokens": "" }, tokens),
-        rendered,
-      )
-    : rendered
-}
-
-function preparedDocsPage({
-  page,
-  theme,
-  siteTitle,
-  surface,
-  ...options
-}: Omit<PageOptions, "labels" | "themeConfig"> &
-  Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>): ReactNode {
   const layout = documentShell({
     page,
     theme,
