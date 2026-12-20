@@ -19,3 +19,7 @@ The built-in theme's Geist stack names a local Latin fallback between Geist and 
 The face uses locally installed Arial or its metrically compatible Liberation Sans fallback, with a matching local bold face available at heavier weights. The overrides use the same approximation for both ranges. No fallback font is downloaded. If neither local face is available, the stack continues to the system font. The local face is limited to Latin text and common marks. The Latin faces use `font-display: optional` so a late response does not replace the text already on screen. Other Geist faces use `swap` and have disjoint Unicode ranges.
 
 The smaller Latin subsets reduce the bytes fetched by the browser. The monospace stack uses a locally available Courier New or Liberation Mono fallback, with metrics matched to Geist Mono.
+
+## Sketch heading font
+
+`sketch/Caveat-Latin.woff2` is `files/caveat-latin-wght-normal.woff2` from `@fontsource-variable/caveat` 5.3.1, a variable Latin subset with weights 400 to 700. Its `@font-face` in `../sketch.css` repeats the package's Latin `unicode-range`, so other scripts fall through to the next heading font. The font is distributed under the adjacent SIL Open Font License.

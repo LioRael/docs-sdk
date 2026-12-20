@@ -168,6 +168,10 @@
       "types": "./dist/banner.d.ts",
       "default": "./dist/banner.js"
     },
+    "./sketch": {
+      "types": "./dist/sketch.d.ts",
+      "default": "./dist/sketch.js"
+    },
     "./verified-examples": {
       "types": "./dist/verified-examples.d.ts",
       "default": "./dist/verified-examples.js"
@@ -230,6 +234,7 @@
     "./page-actions.css": "./styles/page-actions.css",
     "./image-zoom.css": "./styles/image-zoom.css",
     "./banner.css": "./styles/banner.css",
+    "./sketch.css": "./styles/sketch.css",
     "./ask-ai.css": "./styles/ask-ai.css",
     "./verified-examples.css": "./styles/verified-examples.css",
     "./default-theme.css": "./styles/default-theme.css",

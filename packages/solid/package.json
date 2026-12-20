@@ -157,6 +157,15 @@
       "types": "./styles/banner.css.d.ts",
       "default": "./styles/banner.css"
     },
+    "./sketch": {
+      "types": "./dist/sketch.d.ts",
+      "browser": "./dist/sketch.browser.js",
+      "default": "./dist/sketch.js"
+    },
+    "./sketch.css": {
+      "types": "./styles/sketch.css.d.ts",
+      "default": "./styles/sketch.css"
+    },
     "./page-actions": {
       "types": "./dist/page-actions.d.ts",
       "browser": "./dist/page-actions.browser.js",
