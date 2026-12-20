@@ -209,6 +209,8 @@ interface PageOptions {
   searchInLayout?: boolean
   chrome?: SiteThemeChrome
   navigationPreset?: ThemeConfig["navigationPreset"]
+  /** Sidebar publication size. Omit to preserve framework defaults. */
+  sidebarMode?: "all" | "section" | "window" | "auto"
   /** Site-wide presentation item settings, as in `site.theme.presentation`. */
   presentation?: ThemeConfig["presentation"]
   reading?: Readonly<Record<string, string>>
@@ -267,6 +269,7 @@ function documentShell({
   quickstart,
   headerActions,
   outlineActions,
+  sidebarMode,
   islands,
   footer,
   footerAppearance,
@@ -298,6 +301,12 @@ function documentShell({
   const rendererProfile = profile ?? documentRendererProfile(document)
   const windowSize =
     navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
+  const sidebarWindowSize =
+    sidebarMode === "window"
+      ? 20
+      : sidebarMode === undefined || sidebarMode === "auto"
+        ? windowSize
+        : undefined
   const locale = page.locale ?? document.identity.dimensions.locale ?? "en"
   const base = page.basePath ?? page.resourceBase
   const Layout = pageLayout(page, theme, surface)
@@ -910,7 +919,9 @@ function documentShell({
                                         : navigation.sections,
                                   }),
                             link: Link,
-                            windowSize,
+                            windowSize: sidebarWindowSize,
+                            collapseInactive:
+                              sidebarMode === "section" || sidebarWindowSize !== undefined,
                             icon,
                             mobile: surface === "page",
                             desktopContent: (children) =>
