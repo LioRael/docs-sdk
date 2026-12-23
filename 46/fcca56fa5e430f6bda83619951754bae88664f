@@ -1,0 +1,71 @@
+apps/web/content/pages/reference/compatibility.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 8,10-18,20,22,24,27-28,31,35,37,41,55
+packages/react/docs/framework/hosts.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 46
+apps/web/content/pages/get-started/installation.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 52
+packages/react/src/content.ts
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 372,470-484
+packages/next/docs/zh-CN/framework/hosts.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 50
+apps/web/content/pages/sdk/@locale=zh-CN/reader.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 7
+apps/web/content/pages/get-started/@locale=zh-CN/introduction.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 13
+packages/solid/docs/zh-CN/framework/hosts.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 62
+packages/web/styles/site.css
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 706-710
+packages/react/docs/zh-CN/framework/hosts.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 46
+packages/reader/docs/sdk/reader.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 3
+apps/web/content/pages/reference/value.ts
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 7-36
+apps/web/content/pages/get-started/@locale=zh-CN/installation.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 51
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 7,9-17,19,21,23,26-27,30,34,36,40,54
+apps/web/content/pages/framework/hosts.mdx
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 72
+apps/web/content/pages/reference/@locale=zh-CN/api.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 7
+scripts/check-official-coverage.ts
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 165-167,918-946,974-976
+packages/reader/docs/zh-CN/sdk/reader.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 3
+apps/web/content/pages/reference/api.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 8
+apps/web/content/pages/get-started/introduction.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 16
+packages/solid/docs/framework/hosts.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 62
+tests/islands-article-overflow.spec.ts
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 9,25-33,51-73
+apps/web/content/pages/sdk/reader.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 8
+apps/web/docs.derivations.json
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 545,665,673,761,777,1025
+packages/next/docs/framework/hosts.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 52
+.changeset/readable-wide-tables.md
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 1-6
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_056384d32fc3cd::t_3f2c6bbccc9b01 69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46fcca56fa5e430f6bda83619951754bae88664f",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
