@@ -31,3 +31,4 @@ export {
 } from "./source-review.js"
 
 export { newDocument, type NewDocument } from "./new-document.js"
+export { declarationFacts } from "./declaration-facts.js"

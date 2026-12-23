@@ -470,6 +470,16 @@ export interface FixInput {
 
 async function prepareFix(root: string, input: FixInput) {
   const state = await inspectProject(root, await captureExpected(root))
+  return redirectRepairs(state, input)
+}
+
+export async function redirectRepairs(
+  state: Pick<
+    Awaited<ReturnType<typeof inspectProject>>,
+    "snapshot" | "documents" | "model" | "redirects" | "privateSources"
+  >,
+  input: FixInput = {},
+) {
   const routes = new Map(state.documents.map((page) => [page.route, page]))
   const redirects = new Map(
     state.redirects.filter(({ to }) => routes.has(to)).map(({ from, to }) => [from, to]),

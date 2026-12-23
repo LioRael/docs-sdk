@@ -19,6 +19,7 @@ async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) 
   if (
     ![
       "docs.build",
+      "autopilot.run",
       "sources.inspect",
       "sources.sync",
       "sources.restore",
@@ -410,6 +411,15 @@ try {
           process.stderr.write("The requested document, section or heading is unavailable.\n")
           process.exitCode = 1
         } else process.stdout.write(read.markdown)
+      } else if (
+        command === "autopilot" &&
+        (explicit === "markdown" || format === "text") &&
+        ["autopilot.run", "autopilot.show"].includes(request.operation)
+      ) {
+        const { formatRun } = await import("./autopilot-format.js")
+        process.stdout.write(
+          formatRun(response.result as Parameters<typeof formatRun>[0], explicit === "markdown"),
+        )
       } else if (command === "review" && explicit === "markdown") {
         const { documentationReviewMarkdown } = await import("./maintenance.js")
         process.stdout.write(

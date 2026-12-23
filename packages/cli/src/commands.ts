@@ -559,6 +559,79 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
       }
     },
   ),
+  bind(
+    "autopilot",
+    "init",
+    "autopilot.init",
+    (args) => {
+      if (args.length !== 1) throw new Error("Expected autopilot init.")
+      return {}
+    },
+    "init",
+  ),
+  bind(
+    "autopilot",
+    "run [--since <git-ref>] [--code <directory>...] [--against <dist-dir> --baseline-pin <sha256>] [--insights <file>] [--request <task>] [--agent | --proposal <json>] [--examples] [--allow-execute] [--expected-snapshot <sha256>] [--format markdown]",
+    "autopilot.run",
+    (args) => {
+      const {
+        positional,
+        input: { proposal, format, ...input },
+        repeated,
+      } = workflowArgs(
+        args.slice(1),
+        {
+          since: "since",
+          code: "code",
+          against: "against",
+          "baseline-pin": "baselinePin",
+          insights: "insights",
+          request: "request",
+          proposal: "proposal",
+          "expected-snapshot": "expectedSnapshot",
+          format: "format",
+        },
+        { agent: "agent", "allow-execute": "allowExecute", examples: "examples" },
+        ["code"],
+      )
+      if (
+        positional.length ||
+        (format !== undefined && !["text", "json", "markdown"].includes(String(format)))
+      )
+        throw new Error("Unexpected autopilot run argument.")
+      return {
+        input: {
+          ...input,
+          ...repeated,
+          ...(typeof proposal === "string" && { proposal: json(proposal, {}) }),
+        },
+      }
+    },
+    "run",
+  ),
+  bind(
+    "autopilot",
+    "history [--limit <count>]",
+    "autopilot.history",
+    (args) => {
+      const { positional, input } = workflowArgs(args.slice(1), { limit: "limit" })
+      if (positional.length) throw new Error("Expected autopilot history [--limit <count>].")
+      return { input: input.limit ? { limit: Number(input.limit) } : {} }
+    },
+    "history",
+  ),
+  ...["show", "apply", "revert"].map((action) =>
+    bind(
+      "autopilot",
+      action + " <review>",
+      "autopilot." + action,
+      (args) => {
+        if (args.length !== 2) throw new Error("Expected autopilot " + action + " <review>.")
+        return { input: { review: args[1] } }
+      },
+      action,
+    ),
+  ),
   jsonCommand("impact-page", "docs.impact.page"),
   bind(
     "review",
@@ -888,7 +961,8 @@ export function decodeInvocation(args: readonly string[], terminal: boolean) {
     explicit !== "text" &&
     !(
       explicit === "markdown" &&
-      (command === "review" ||
+      ((command === "autopilot" && ["run", "show"].includes(rest[0] ?? "")) ||
+        command === "review" ||
         command === "impact" ||
         command === "upgrade-guide" ||
         command === "read")
