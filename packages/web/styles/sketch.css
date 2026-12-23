@@ -210,7 +210,6 @@ html[data-docs-theme="dark"] [data-docs-islands-shell] {
     .prose .docs-tabs[data-docs-code-tabs] [role="tabpanel"]:not([hidden]) {
       border-block-start: var(--docs-shape-divider-width) dashed var(--sketch-faint-ink);
     }
-    /* Solid wraps tables in .table-scroll; React renders the table on its own. */
     .prose :is(.table-scroll, :not(.table-scroll) > table) {
       border: var(--docs-shape-divider-width) solid var(--sketch-ink);
       border-radius: var(--sketch-edge-small);

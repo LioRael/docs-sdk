@@ -162,6 +162,9 @@ function markdownFor(document: Manifest["documents"][number]) {
 }
 
 type PackageManifest = {
+  engines?: { node?: string }
+  peerDependencies?: Record<string, string>
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>
   name: string
   version: string
   private?: boolean
@@ -912,6 +915,35 @@ const releaseGuides = [
   ["", "/zh-CN"].map((locale) => `${locale}/reference/compatibility/#${anchor}`),
 )
 for (const guide of releaseGuides) documentAt(guide)
+
+for (const locale of ["", "/zh-CN"]) {
+  const route = `${locale}/reference/compatibility/`
+  const guide = documentAt(route)
+  if (!guide) continue
+  // Markdown escapes the @ before an exact version to avoid email autolinks.
+  const body = (await markdownFor(guide)).replaceAll("\\@", "@")
+  const rows = body.split("\n").filter((line) => line.startsWith("|"))
+  for (const label of ["CLI", "Site", "Solid", "React", "Next.js", "Astro", "Vite"]) {
+    const name = "@docs-sdk-dev/" + label.toLowerCase().replace(".js", "")
+    const pkg = workspace.find((candidate) => candidate.name === name)!
+    const row = rows.find((line) => line.split("|")[1]?.includes(label))
+    if (!pkg.engines?.node || !row?.includes(pkg.engines.node))
+      faults.push(`Check the Node.js requirement for ${name} in ${route}.`)
+    for (const [peer, range] of Object.entries(pkg.peerDependencies ?? {})) {
+      if (pkg.peerDependenciesMeta?.[peer]?.optional) continue
+      if (!row?.includes(`${peer}@${range}`))
+        faults.push(`Missing ${peer}@${range} for ${name} in ${route}.`)
+    }
+    if (label === "CLI" && !body.includes(`CLI ${pkg.version}`))
+      faults.push(`Check the CLI version in ${route}.`)
+    if (
+      label === "Solid" &&
+      !body.includes(`@solidjs/web@${pkg.peerDependencies?.["@solidjs/web"]}`)
+    )
+      faults.push(`Check the Solid Web version in ${route}.`)
+  }
+}
+
 type ReleaseBehavior = {
   releases: {
     version: string
@@ -929,8 +961,6 @@ try {
     { cwd: root, timeout: 360_000 },
   )
   releaseBehavior = JSON.parse(stdout) as ReleaseBehavior
-  const compatibility = published.get("/reference/compatibility/")
-  const compatibilityText = compatibility ? await markdownFor(compatibility) : ""
   for (const { version, role, published: packages } of releaseBehavior.releases) {
     for (const { name, integrity } of packages) {
       // The declaration snapshot records the current release. Historical baselines only pin their tarballs.
@@ -940,19 +970,10 @@ try {
       )
         faults.push(`Registry behavior evidence does not match the pinned package release: ${name}`)
     }
-    const statement =
-      role === "current"
-        ? `The npm baseline verified here for Core, CLI, and Site is ${version}.`
-        : `| npm ${version}`
-    if (!compatibilityText.includes(statement))
-      faults.push(`Update the compatibility guide for the ${role} npm release ${version}.`)
   }
-  for (const { name, version } of releaseBehavior.source.packages) {
-    if (!compatibilityText.includes(`The source packages also declare ${version}.`))
-      faults.push(
-        `Update the compatibility guide for the source distribution of ${name}@${version}.`,
-      )
-  }
+  for (const { name, version } of releaseBehavior.source.packages)
+    if (sourceVersion.get(name) !== version)
+      faults.push(`Unexpected source distribution for ${name}@${version}.`)
 } catch (error) {
   faults.push(
     `Release behavior comparison failed: ${error instanceof Error ? error.message : error}`,

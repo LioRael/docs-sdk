@@ -542,7 +542,7 @@
         "variant": "document:framework/hosts@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "46bb864ab90f42ddfe4a4bbcfe3f610541a5e8e5c38e9b672f47d5852d0591ce"
+        "revision": "02dbfe92fcf3d2407ebaf53648eb37ebba17b005be41e75c8302a54ae561c1f2"
       }
     },
     "document:framework/overview@locale=zh-CN": {
@@ -662,7 +662,7 @@
         "variant": "document:get-started/installation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "e23995de17648cb1ca9cd51478ae627d113de7f3ee1f99f668ad0503d8af0101"
+        "revision": "4ca3410cef103608cba0f10ab00c1d8366b676e46f60959f19114444c961c17e"
       }
     },
     "document:get-started/introduction@locale=zh-CN": {
@@ -670,7 +670,7 @@
         "variant": "document:get-started/introduction@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "9b93665a58f5a91c8ea428c42a83b83f23045df78963951c0a1e7e11b4dd3588"
+        "revision": "06811001163bde15f0c67255d6a3a7cf51d0b86ed6cc780b184a5ed916184098"
       }
     },
     "document:get-started/project-structure@locale=zh-CN": {
@@ -758,7 +758,7 @@
         "variant": "document:reference/api@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "36c56f14a43b788a1560d199d4b6132743515d9ec0616af0381ae77d9daef41a"
+        "revision": "ca5aa36b433393b40ee2735bf7cc6d7e989df398bb4137eab71d11524b8cfad5"
       }
     },
     "document:reference/cli@locale=zh-CN": {
@@ -774,7 +774,7 @@
         "variant": "document:reference/compatibility@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "fe46cb3fc97a0f4f9009ac0412b936313544b4e60b017c589440cf2a754531f4"
+        "revision": "005304fc8ad7d554390b3e43e8b1043addad41bbbb8077805571e9b428b1c1aa"
       }
     },
     "document:reference/configuration@locale=zh-CN": {
@@ -1022,7 +1022,7 @@
         "variant": "document:sdk/reader@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "31360aeca69014a51394d8e653b78efdd0235fb942fc18495c861f92713001ae"
+        "revision": "1fcbc69eb3e1529ea52e441021d05fb810c6cd9272a46315e8e37ba44c8cbe69"
       }
     },
     "document:sdk/resource-generation@locale=zh-CN": {

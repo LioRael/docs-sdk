@@ -1,6 +1,6 @@
 # 读取固定修订版的发布物
 
-用 `@docs-sdk-dev/reader` 的 `openDocs` 打开发布物。较早版本的入口见[软件包兼容性](https://docs-sdk.dev/zh-CN/reference/compatibility/)。宿主负责文件读取和 SHA-256。Node 宿主可使用发布目录，以及构建或部署时记录的产物清单修订版。
+用 `@docs-sdk-dev/reader` 的 `openDocs` 打开发布物。核对已安装版本的入口，请参阅[软件包兼容性](https://docs-sdk.dev/zh-CN/reference/compatibility/)。宿主负责文件读取和 SHA-256。Node 宿主可使用发布目录，以及构建或部署时记录的产物清单修订版。
 
 ```ts twoslash
 import { createHash } from "node:crypto"

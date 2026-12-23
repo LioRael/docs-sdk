@@ -703,6 +703,11 @@
   margin: 0;
 }
 
+/* Keep prose columns readable beside unbreakable code. The wrapper owns overflow. */
+:where(:scope) .table-scroll > table:not([data-docs-type-table]) > thead > tr:has(> :nth-child(4)) > th {
+  min-inline-size: 12em;
+}
+
 :where(:scope) .table-scroll:focus-visible {
   outline: 2px solid var(--docs-color-focus);
   outline-offset: 2px;
