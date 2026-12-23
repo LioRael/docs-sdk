@@ -1,5 +1,11 @@
 # create-docs-sdk
 
+## 0.17.0
+
+### Patch Changes
+
+- 8a09eff: `DocsPage` now writes the `tokens` of the theme passed to it, so a composed theme with brand colors changes React and Next.js pages without editing the root layout. Keep `themeTokenStyles(resolveTheme())` in the layout for the defaults. Pass host settings as `themeConfig` to keep them above the theme's tokens, or `themeConfig={false}` when the layout already writes the theme's tokens. The Next.js starter no longer passes theme tokens to its layout.
+
 ## 0.16.1
 
 No changes in this release.

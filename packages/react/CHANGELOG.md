@@ -1,5 +1,22 @@
 # @docs-sdk-dev/react
 
+## 0.17.0
+
+### Minor Changes
+
+- 8a09eff: `DocsPage` now writes the `tokens` of the theme passed to it, so a composed theme with brand colors changes React and Next.js pages without editing the root layout. Keep `themeTokenStyles(resolveTheme())` in the layout for the defaults. Pass host settings as `themeConfig` to keep them above the theme's tokens, or `themeConfig={false}` when the layout already writes the theme's tokens. The Next.js starter no longer passes theme tokens to its layout.
+- 568c625: Add a hand-drawn Sketch theme for Islands. Compose `sketchTheme()` from `@docs-sdk-dev/solid/sketch` or `@docs-sdk-dev/react/sketch` and import its `sketch.css` to get cotton paper in light mode, warm charcoal in dark mode, Caveat headings, ink outlines, highlighter marks and 28 original oil-pastel icons that navigation items can name. The theme also restyles content components, popups, the outline and the Mark, Poster and Index home layouts. Next hosts pass `sketchTokens` to `resolveTheme` in their layout to get the paper colors.
+
+### Patch Changes
+
+- Updated dependencies [c382b92]
+- Updated dependencies [5d24b86]
+- Updated dependencies [568c625]
+- Updated dependencies [27bbdd4]
+  - @docs-sdk-dev/reader@0.17.0
+  - @docs-sdk-dev/web@0.17.0
+  - @docs-sdk-dev/core@0.17.0
+
 ## 0.16.1
 
 ### Patch Changes
