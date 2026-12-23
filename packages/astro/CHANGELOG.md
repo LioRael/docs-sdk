@@ -1,5 +1,18 @@
 # @docs-sdk-dev/astro
 
+## 0.17.0
+
+### Patch Changes
+
+- Updated dependencies [27bbdd4]
+- Updated dependencies [c382b92]
+- Updated dependencies [5d24b86]
+- Updated dependencies [568c625]
+  - @docs-sdk-dev/vite@0.17.0
+  - @docs-sdk-dev/core@0.17.0
+  - @docs-sdk-dev/node@0.17.0
+  - @docs-sdk-dev/web@0.17.0
+
 ## 0.16.1
 
 ### Patch Changes

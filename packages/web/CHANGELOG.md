@@ -1,5 +1,19 @@
 # @docs-sdk-dev/web
 
+## 0.17.0
+
+### Minor Changes
+
+- 568c625: Add a hand-drawn Sketch theme for Islands. Compose `sketchTheme()` from `@docs-sdk-dev/solid/sketch` or `@docs-sdk-dev/react/sketch` and import its `sketch.css` to get cotton paper in light mode, warm charcoal in dark mode, Caveat headings, ink outlines, highlighter marks and 28 original oil-pastel icons that navigation items can name. The theme also restyles content components, popups, the outline and the Mark, Poster and Index home layouts. Next hosts pass `sketchTokens` to `resolveTheme` in their layout to get the paper colors.
+
+### Patch Changes
+
+- c382b92: Keep the visually hidden header and optional markers of a type table inside the Islands article pane. A page with a type table no longer makes the whole window scroll past the islands.
+- 5d24b86: Fix three layout issues in the stock Islands skin. Markdown pages with `layout: home` in the React Site and Next now use the full width instead of leaving an empty outline column. When a banner is shown, the docked header now sits inside the sidebar panel below it in the Solid Site, React Site and Next. The banner stylesheet names the layout below it, and the docked header follows that edge. The floating Ask AI button now stays above a visible footer, so it no longer covers the appearance switcher.
+- Updated dependencies [27bbdd4]
+  - @docs-sdk-dev/reader@0.17.0
+  - @docs-sdk-dev/core@0.17.0
+
 ## 0.16.1
 
 ### Patch Changes

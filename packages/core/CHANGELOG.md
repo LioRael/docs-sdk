@@ -1,5 +1,15 @@
 # @docs-sdk-dev/core
 
+## 0.17.0
+
+### Minor Changes
+
+- 27bbdd4: Render bound `Value` references as explicit inline code, including values in included content.
+
+### Patch Changes
+
+- @docs-sdk-dev/reader@0.17.0
+
 ## 0.16.1
 
 ### Patch Changes
