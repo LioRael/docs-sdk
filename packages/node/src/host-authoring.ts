@@ -32,3 +32,12 @@ export {
 
 export { newDocument, type NewDocument } from "./new-document.js"
 export { declarationFacts } from "./declaration-facts.js"
+export type {
+  AutopilotCodeChange,
+  AutopilotComparison,
+  AutopilotFinding,
+  AutopilotCandidate,
+  AutopilotRun,
+  AutopilotReview,
+  AutopilotSummary,
+} from "./autopilot.js"

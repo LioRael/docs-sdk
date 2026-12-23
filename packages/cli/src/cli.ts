@@ -162,6 +162,25 @@ try {
       host: typeof input.host === "string" ? input.host : undefined,
     })
     process.stderr.write("Serving Docs SDK with SSR at " + site.url + "\n")
+  } else if (command === "studio") {
+    if (args.includes("--no-project-code"))
+      throw new Error("docs studio requires permission to execute project code.")
+    const { positional, input } = utilityArgs({ port: "port" }, ["ssr", "allow-execute", "agent"])
+    const port = input.port === undefined ? undefined : Number(input.port)
+    if (
+      positional.length ||
+      (port !== undefined && (!/^\d+$/.test(String(input.port)) || port > 65535))
+    )
+      throw new Error(
+        "Expected docs studio [--port <0–65535>] [--ssr] [--agent] [--allow-execute].",
+      )
+    const { serveStudio } = await import("./studio.js")
+    await serveStudio(root, {
+      port,
+      ssr: input.ssr === true,
+      agent: input.agent === true,
+      allowExecute: input["allow-execute"] === true,
+    })
   } else if (command === "dev") {
     if (args.includes("--no-project-code"))
       throw new Error("docs dev requires permission to execute project code.")

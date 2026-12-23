@@ -760,6 +760,11 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
     summary: "Create a documentation project for the selected host.",
   },
   {
+    name: "studio",
+    arguments: "[--port <port>] [--ssr] [--agent] [--allow-execute]",
+    summary: "Open local authoring, previews and maintenance reviews on the development server.",
+  },
+  {
     name: "dev",
     arguments: "[--port <port>] [--workbench] [--ssr]",
     summary:
@@ -812,6 +817,8 @@ const everyday: readonly [string, string][] = [
     "dev [--port <port>]",
     "Build, serve on http://localhost:4173, rebuild on every save and update open pages.",
   ],
+  ["studio [--port <port>]", "Edit pages, preview the Site and review Autopilot runs locally."],
+  ["autopilot init | run | history", "Check docs and review proposed edits before applying them."],
   ["preview [--port <port>]", "Serve the existing static publication."],
   ["build", "Publish the site to dist/site."],
   ["validate", "Compile the project and check links without writing anything."],

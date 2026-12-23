@@ -102,6 +102,7 @@ const journalOperations = [
   "source.edit",
   "refactor.apply",
   "autopilot.apply",
+  "workbench.archive",
   "registry.install",
   "registry.migrate",
 ] as const

@@ -9,21 +9,11 @@ import { digest } from "@docs-sdk-dev/node/internal/project"
 import { localPath } from "./project-context.js"
 import { invalid, type AutopilotConfig } from "./autopilot-config.js"
 
-export interface CodeChange {
-  repository: string
-  file: string
-  line: number
-  kind: "version" | "engine" | "declaration" | "endpoint"
-  name: string
-  before?: string
-  after?: string
-}
-export interface Comparison {
-  repository: string
-  base: string
-  revision: string
-  files: string[]
-}
+import type {
+  AutopilotCodeChange as CodeChange,
+  AutopilotComparison as Comparison,
+} from "@docs-sdk-dev/node/internal/authoring"
+export type { CodeChange, Comparison }
 
 const run = promisify(execFile)
 const excluded =

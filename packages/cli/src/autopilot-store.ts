@@ -1,6 +1,6 @@
 import { readdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { canonicalJson, DocsError, type RetrievalDataset } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import {
   currentRefactorBytes,
   readRefactorJournal,
@@ -16,37 +16,10 @@ import {
   runDirectory,
   stale,
 } from "./autopilot-config.js"
-import { compareCode, type CodeChange, type Comparison } from "./autopilot-git.js"
-import type { Candidate, Finding } from "./autopilot-analysis.js"
+import { compareCode, type Comparison } from "./autopilot-git.js"
 
-export interface Run {
-  schemaVersion: 1
-  mode: "sdk" | "markdown"
-  at: string
-  request?: string
-  status: "clear" | "review" | "ready" | "fail"
-  snapshot: string
-  configRevision: string | null
-  candidateSnapshot: string
-  documents: number
-  pages: number
-  comparisons: Comparison[]
-  changes: CodeChange[]
-  findings: Finding[]
-  files: Candidate[]
-  checks: { name: string; status: "pass" | "fail" | "skipped"; detail?: string }[]
-  baseline?: { buildRevision: string; coverage: string; inventoryRevision: string }
-  feedback?: { buildRevision: string; dataset: RetrievalDataset }
-  agent?: {
-    summary: string
-    provider: string
-    sources: string[]
-    omittedPages: number
-    bytes: number
-    tokens?: number
-    attempts: number
-  }
-}
+import type { AutopilotRun as Run } from "@docs-sdk-dev/node/internal/authoring"
+export type { Run }
 
 function reviewId(run: Run) {
   return digest(canonicalJson(["docs-autopilot/v1", run]))

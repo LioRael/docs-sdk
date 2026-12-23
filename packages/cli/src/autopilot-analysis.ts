@@ -6,34 +6,11 @@ import { redirectRepairs } from "./workflow.js"
 import type { CodeChange } from "./autopilot-git.js"
 import { pagesFor, type AutopilotConfig } from "./autopilot-config.js"
 
-export interface Finding {
-  kind:
-    | "contract"
-    | "translation"
-    | "diagnostic"
-    | "impact"
-    | "coverage"
-    | "reference"
-    | "feedback"
-    | "request"
-    | "example"
-    | "link"
-    | "question"
-  severity: "error" | "warning" | "info"
-  message: string
-  file?: string
-  line?: number
-  target?: string
-  code?: string
-  change?: number
-}
-
-export interface Candidate {
-  file: string
-  before: string | null
-  after: string
-  reasons: string[]
-}
+import type {
+  AutopilotFinding as Finding,
+  AutopilotCandidate as Candidate,
+} from "@docs-sdk-dev/node/internal/authoring"
+export type { Finding, Candidate }
 
 export function draftFiles(pages: Map<string, string>) {
   const files = new Map<string, Candidate>()
@@ -172,7 +149,18 @@ export function matchChanges(
         : kind === "endpoint"
           ? name.slice(name.indexOf(" ") + 1)
           : name
-    const pattern = new RegExp("(?<![a-zA-Z0-9_$])" + escaped(search) + "(?![a-zA-Z0-9_$])")
+    const member = kind === "declaration" && name.includes(".")
+    // Common property names (from, to, color) occur in prose. Count code-like uses.
+    const mention = member
+      ? "(?:" +
+        escaped(name) +
+        "|(?<=[.`'\"])" +
+        escaped(search) +
+        "|" +
+        escaped(search) +
+        "(?=\\s*[=:(?]))"
+      : escaped(search)
+    const pattern = new RegExp("(?<![a-zA-Z0-9_$])" + mention + "(?![a-zA-Z0-9_$])")
     let matched = false
     for (const [file, text] of pages) {
       const at = text.search(pattern)

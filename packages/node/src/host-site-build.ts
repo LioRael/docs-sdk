@@ -43,6 +43,9 @@ export {
   type WithWeb,
 } from "./web-adapter.js"
 export {
+  applyArchive,
+  archivedPages,
+  previewArchive,
   applyWorkbench,
   previewWorkbench,
   scaffoldWorkbenchSource,

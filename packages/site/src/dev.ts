@@ -355,6 +355,8 @@ export async function serveDev(
   root: string,
   options: {
     workbench?: boolean
+    /** Enable the loopback Studio and supply its local maintenance operations. */
+    studio?: (action: string, input: unknown, signal: AbortSignal) => Promise<unknown>
     ssr?: boolean
     port?: number
     host?: string
@@ -417,7 +419,7 @@ export async function serveDev(
   // Builds never overlap: a change during a build queues exactly one more.
   let running: Promise<void> | undefined
   let queued = false
-  const liveWorkbench = options.workbench === true
+  const liveWorkbench = options.workbench === true || !!options.studio
   const buildLocal = createDevBuilder(root, ssr, liveWorkbench)
   let worker: ReturnType<typeof workerBuilder> | undefined
   let selection: Awaited<ReturnType<typeof snapshotSelection>>
@@ -518,11 +520,16 @@ export async function serveDev(
     ? (await import("./workbench-compile.js")).resolveWorkbenchEditor(root)
     : undefined
   const canEditPage = Boolean(editor)
-  const workbench = options.workbench
-    ? (await import("./workbench-http.js")).workbenchHandler(root, editor, async () => {
-        schedule()
-        await running
-      })
+  const workbench = liveWorkbench
+    ? (await import("./workbench-http.js")).workbenchHandler(
+        root,
+        editor,
+        async () => {
+          schedule()
+          await running
+        },
+        options.studio,
+      )
     : undefined
   type Mount = {
     directory: string
@@ -638,7 +645,9 @@ export async function serveDev(
     }
     if (
       workbench &&
-      (url.pathname === "/__docs/workbench" || url.pathname.startsWith("/__docs/workbench/"))
+      (url.pathname === "/__docs/workbench" ||
+        url.pathname.startsWith("/__docs/workbench/") ||
+        (options.studio && url.pathname === "/__docs/studio"))
     )
       return workbench(request, response, url, base)
     if (url.pathname === "/__docs/inspect") {
@@ -737,7 +746,8 @@ export async function serveDev(
   }
   const address = server.address()
   const url = `http://${options.host ?? "localhost"}:${typeof address === "object" && address ? address.port : options.port}/`
-  log(`Serving ${relative(process.cwd(), site) || site} at ${url}. Watching for changes.`)
+  if (options.studio) log("Docs Studio at " + url + "__docs/studio")
+  else log(`Serving ${relative(process.cwd(), site) || site} at ${url}. Watching for changes.`)
   return {
     url,
     next: () =>

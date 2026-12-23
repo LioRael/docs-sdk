@@ -7,6 +7,9 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { previewScaffold } from "@docs-sdk-dev/node/internal/registry"
 import {
+  applyArchive,
+  archivedPages,
+  previewArchive,
   applyWorkbench,
   inlineWorkbenchSource,
   organizeSidebar,
@@ -100,6 +103,7 @@ export function workbenchHandler(
   root: string,
   editor: WorkbenchEditor | undefined,
   publishSourceEdit: () => Promise<void>,
+  studio?: (action: string, input: unknown, signal: AbortSignal) => Promise<unknown>,
 ) {
   let bundle: Promise<string> | undefined
   let toolbar: Promise<string> | undefined
@@ -107,6 +111,7 @@ export function workbenchHandler(
   let math: Promise<string> | undefined
   let codeTokens: Promise<string> | undefined
   let controls: Promise<string> | undefined
+  let studioBundle: Promise<string> | undefined
   return async (
     request: IncomingMessage,
     response: ServerResponse,
@@ -128,7 +133,10 @@ export function workbenchHandler(
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
         "content-security-policy":
-          "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+          "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'" +
+          (studio && url.pathname === "/__docs/studio"
+            ? "; frame-src 'self'; img-src data: 'self'"
+            : ""),
       })
       response.end(body)
     }
@@ -149,6 +157,30 @@ export function workbenchHandler(
         ].some((route) => url.pathname === path + route)
       ) {
         send(404, "text/plain", "Inline editing is not installed.")
+        return
+      }
+      if (studio && request.method === "GET" && url.pathname === "/__docs/studio") {
+        const sheets = await Promise.all([
+          readFile(new URL(import.meta.resolve("@ui-sdk/core/layer.css")), "utf8"),
+          readFile(new URL(import.meta.resolve("@ui-sdk/core/web.css")), "utf8"),
+          readFile(new URL("../assets/studio.css", import.meta.url), "utf8"),
+        ])
+        send(
+          200,
+          "text/html; charset=utf-8",
+          '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Docs Studio</title><link rel="icon" href="data:,"><style>' +
+            sheets.join("\n") +
+            '</style><div id="studio"></div><script type="module" src="/__docs/workbench/studio.js"></script></html>',
+        )
+        return
+      }
+      if (studio && request.method === "GET" && url.pathname === path + "/studio.js") {
+        const entry = fileURLToPath(new URL("../assets/studio.tsx", import.meta.url))
+        studioBundle ??= buildClient(entry, root, { editor }).catch((error) => {
+          studioBundle = undefined
+          throw error
+        })
+        send(200, "text/javascript", await studioBundle)
         return
       }
       if (request.method === "GET" && url.pathname === path) {
@@ -254,6 +286,61 @@ export function workbenchHandler(
       const input: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"))
       let result
       switch (url.pathname.slice(path.length)) {
+        case "/archives":
+        case "/archive-preview":
+        case "/archive-apply":
+        case "/archive-restore": {
+          if (!studio) {
+            send(404, "text/plain", "Start docs studio to manage archived pages.")
+            return
+          }
+          if (url.pathname === path + "/archives") {
+            result = await archivedPages(root)
+            break
+          }
+          const { file, review } = fieldsOf(input)
+          if (typeof file !== "string") throw fileError()
+          if (url.pathname === path + "/archive-preview") {
+            result = await previewArchive(root, file)
+            break
+          }
+          if (typeof review !== "string") throw new Error("Choose a reviewed archive.")
+          result = await applyArchive(
+            root,
+            file,
+            review,
+            url.pathname === path + "/archive-restore",
+          )
+          await publishSourceEdit()
+          break
+        }
+        case "/studio": {
+          if (!studio) {
+            send(404, "text/plain", "Start docs studio to use this operation.")
+            return
+          }
+          const { action, params } = fieldsOf(input)
+          if (typeof action !== "string") throw new Error("Choose a Studio operation.")
+          const controller = new AbortController()
+          response.once("close", () => controller.abort())
+          result = await studio(action, params, controller.signal)
+          if (action === "settings") {
+            const manifest = JSON.parse(
+              await readFile(join(directory, "manifest.json"), "utf8"),
+            ) as Manifest
+            const config = await readDevConfig(root).catch(() => undefined)
+            result = {
+              ...fieldsOf(result),
+              ...(config?.values.title && { project: config.values.title }),
+              editor: !!editor,
+              basePath: manifest.basePath ?? "",
+              buildRevision: manifest.buildRevision,
+            }
+          }
+          if (["apply", "revert", "new-apply", "move-apply"].includes(action))
+            await publishSourceEdit()
+          break
+        }
         case "/config":
           result = await readDevConfig(root)
           break

@@ -1,14 +1,23 @@
 import { prepareProjectAnalysis } from "./project-analysis.js"
 import { sourceReview, sourceReviewId } from "./source-review.js"
-import { readFile } from "node:fs/promises"
-import { extname } from "node:path"
+import { readdir, readFile } from "node:fs/promises"
+import { extname, join } from "node:path"
 import { canonicalJson, documentMarkdown, DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
 import {
   inspectPageFrontmatter,
   markdownPageTitleSpan,
   pageEditorialSpans,
 } from "@docs-sdk-dev/core/internal/page-source"
-import { capture, captureExpected, digest, replaceSnapshotInput, projectPath } from "./project.js"
+import { compileProjectNavigation } from "./access-publication.js"
+import {
+  capture,
+  captureExpected,
+  digest,
+  replaceSnapshotInput,
+  editSnapshotInputs,
+  projectPath,
+  type Snapshot,
+} from "./project.js"
 import { withSourceLock } from "./source-write.js"
 import { commitReviewedSource, readRefactorJournal, writeRefactor } from "./refactor-write.js"
 import { assetFiles, checkSite, validateSemantics } from "./web.js"
@@ -193,16 +202,8 @@ async function previewCandidate(
   if (typeof edit.candidate !== "string")
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Expected candidate text.")
   const candidate = replaceSnapshotInput(snapshot, edit.file, edit.candidate)
-  const updated = await prepareProjectAnalysis(root, candidate)
   const before = await analysis.model.compile()
-  const after = await updated.model.compile()
-  checkSite(
-    after,
-    updated.definition.redirects,
-    assetFiles(candidate, updated.definition.sourceAssets),
-    updated.definition,
-  )
-  validateSemantics(after, { ...updated.definition, snapshot: candidate })
+  const after = await checkedPages(root, candidate)
   const documents = new Map(before.map((page) => [page.key, canonicalJson(page)]))
   const pages = after
     .filter((page) => documents.get(page.key) !== canonicalJson(page))
@@ -270,5 +271,118 @@ export function applyWorkbench(root: string, edit: WorkbenchEdit & { review: str
       )
     }
     return { status: "applied" as const, file: edit.file, revision }
+  })
+}
+
+async function checkedPages(root: string, snapshot: Snapshot, checkNavigation = false) {
+  const { model, definition } = await prepareProjectAnalysis(root, snapshot)
+  const pages = await model.compile()
+  checkSite(pages, definition.redirects, assetFiles(snapshot, definition.sourceAssets), definition)
+  const { index } = validateSemantics(pages, { ...definition, snapshot })
+  if (checkNavigation) compileProjectNavigation(definition, pages, index, snapshot)
+  return pages
+}
+
+function archiveId(snapshot: string, file: string, source: string) {
+  return digest(canonicalJson(["workbench.archive/v1", snapshot, file, digest(source)]))
+}
+
+async function readArchive(root: string, review: string) {
+  const journal = await readRefactorJournal(root, review)
+  if (journal?.operation !== "workbench.archive") return
+  const entry = journal.files[0]
+  if (
+    !entry ||
+    entry.encoding ||
+    journal.files.length !== 1 ||
+    entry.before === null ||
+    entry.after !== null ||
+    !/^content\/.+\.(?:mdx?|doc\.json)$/.test(entry.file) ||
+    archiveId(journal.snapshot, entry.file, entry.before) !== review
+  )
+    throw new DocsError("DOCS_WRITE_CONFLICT", "The archived page does not match its review.")
+  return { journal, file: entry.file, source: entry.before }
+}
+
+export async function archivedPages(root: string) {
+  const directory = join(root, ".docs-sdk", "refactors")
+  const entries = await readdir(directory).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error
+    return []
+  })
+  const archived = []
+  for (const name of entries) {
+    if (!/^[a-f0-9]{64}\.json$/.test(name)) continue
+    const review = name.slice(0, -5)
+    const item = await readArchive(root, review)
+    if (item && item.journal.state !== "reverted") archived.push({ file: item.file, review })
+  }
+  return archived
+}
+
+export async function previewArchive(root: string, file: string) {
+  const { snapshot, input, analysis } = await sourceContext(root, file)
+  if (!file.startsWith("content/") || input.revision !== digest(input.text))
+    throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a UTF-8 page in content/.")
+  const before = await analysis.model.compile()
+  const candidate = editSnapshotInputs(snapshot, [[file, null]])
+  const after = await checkedPages(root, candidate, true)
+  const remaining = new Set(after.map((item) => item.key))
+  const removed = before.filter((item) => !remaining.has(item.key)).map((item) => item.route)
+  if (!removed.length || !after.length)
+    throw new DocsError(
+      "DOCS_WORKBENCH_SOURCE",
+      "Choose a published page and keep at least one other page.",
+    )
+  return {
+    file,
+    source: input.text,
+    removed,
+    review: archiveId(snapshot.revision, file, input.text),
+    snapshot: snapshot.revision,
+  }
+}
+
+export function applyArchive(root: string, file: string, review: string, restore = false) {
+  return withSourceLock(root, async () => {
+    const item = await readArchive(root, review)
+    if (item && item.file !== file)
+      throw new DocsError("DOCS_PLAN_STALE", "This review is for a different page.")
+    const current = await capture(root)
+    const existing = current.files.get(file)
+    if (restore) {
+      if (!item) throw new DocsError("DOCS_PLAN_STALE", "No saved page matches this review.")
+      if (existing && existing.revision !== digest(item.source))
+        throw new DocsError("DOCS_WRITE_CONFLICT", "A different page now owns this path.")
+      if (existing && item.journal.state === "reverted") return { status: "already-current", file }
+      if (item.journal.state === "reverted")
+        throw new DocsError("DOCS_PLAN_STALE", "This page was already restored.")
+      const restored = editSnapshotInputs(current, [[file, item.source]])
+      await checkedPages(root, restored, true)
+      await captureExpected(root, current.revision)
+      await writeRefactor(root, item.journal, true)
+      return { status: "restored", file }
+    }
+    if (item && !existing && item.journal.state !== "reverted") {
+      if (item.journal.state === "pending")
+        await writeRefactor(root, item.journal, false, { resumePending: true })
+      return { status: "already-current", file }
+    }
+    const plan = await previewArchive(root, file)
+    if (plan.review !== review)
+      throw new DocsError("DOCS_PLAN_STALE", "Review the page again before archiving.")
+    await captureExpected(root, plan.snapshot)
+    await writeRefactor(
+      root,
+      {
+        review,
+        operation: "workbench.archive",
+        snapshot: plan.snapshot,
+        files: [{ file, before: plan.source, after: null }],
+      },
+      false,
+      { resumePending: true },
+    )
+    return { status: "archived", file }
   })
 }

@@ -97,6 +97,9 @@ const themeInputs = [
   { key: "darkElevated", label: "Panels · dark", color: true },
   { key: "surface", label: "Controls · light", color: true },
   { key: "darkSurface", label: "Controls · dark", color: true },
+  { key: "bodyFont", label: "Body font", color: false },
+  { key: "headingFont", label: "Heading font", color: false },
+  { key: "codeFont", label: "Code font", color: false },
   { key: "bodySize", label: "Body size", color: false },
   { key: "contentWidth", label: "Content width", color: false },
   { key: "sidebarWidth", label: "Sidebar width", color: false },
@@ -123,6 +126,9 @@ function themeInputDefaults(config: ThemeConfig) {
     darkSurface: dark.colors.surface,
     elevated: light.colors.elevated,
     darkElevated: dark.colors.elevated,
+    bodyFont: light.typography.body,
+    headingFont: light.typography.heading,
+    codeFont: light.typography.code,
     bodySize: light.typography.bodySize,
     contentWidth: light.layout.contentWidth,
     sidebarWidth: light.layout.sidebarWidth,
@@ -902,6 +908,25 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       window.removeEventListener("docs:dev-build", buildStatus)
     }
   }
+  function studioTool(event: Event) {
+    if (editingPage() || loadingEditor() || busy()) {
+      event.preventDefault()
+      return
+    }
+    const tool: unknown = (event as CustomEvent<unknown>).detail
+    if (tool === "edit" && props.canEditPage && !dirty()) void editPage()
+    else if (tool === "theme" || tool === "configuration" || tool === "source") {
+      setExpanded(true)
+      open(tool, themeButton ?? launcher ?? frame)
+    } else event.preventDefault()
+  }
+  function beforeStudioLeave(event: Event) {
+    if (dirty() || busy()) event.preventDefault()
+  }
+  if (window.parent !== window) {
+    window.addEventListener("docs:studio-tool", studioTool)
+    window.addEventListener("docs:before-layout-write", beforeStudioLeave)
+  }
   let disposed = false
   queueMicrotask(() =>
     untrack(() => {
@@ -917,6 +942,8 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     }),
   )
   onCleanup(() => {
+    window.removeEventListener("docs:studio-tool", studioTool)
+    window.removeEventListener("docs:before-layout-write", beforeStudioLeave)
     toolbarDisposed = true
     resetInlineMotion()
     disposePageEditor?.()
