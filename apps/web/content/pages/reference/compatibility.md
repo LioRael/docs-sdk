@@ -79,3 +79,5 @@ Twoslash types use `@docs-sdk-dev/solid/twoslash.css` on the Site and `@docs-sdk
 Hosts that render a standalone API request panel can import `@docs-sdk-dev/web/api-request.css` for its shared layout and interaction styles.
 
 Modules that render a [Segmented Control](/framework/components/disclosure/segmented-control/) import `@docs-sdk-dev/web/segmented-control.css` for its track, indicator and states.
+
+Import `@docs-sdk-dev/web/project-guide.css` alongside the [project guide picker](/sdk/project-context/#your-releases).

@@ -1,3 +1,4 @@
+import type { ProjectReading } from "@docs-sdk-dev/core/adaptive"
 import { diagnosticURL, type lookupErrors } from "./error-guide.js"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -280,14 +281,34 @@ export function formatResult(
     return lines.join("\n") + "\n"
   }
   if (command === "upgrade-guide" && typeof value.markdown === "string") return value.markdown
-  if (command === "connect" && typeof value.url === "string")
+  if (command === "connect" && typeof value.url === "string") {
+    const reading = value.reading as ProjectReading | undefined
     return (
       [
+        ...(reading
+          ? [
+              style.bold(reading.guide?.title ?? "Select a framework with --context."),
+              ...(reading.guide?.description ? [reading.guide.description] : []),
+              ...reading.checks.map((check) =>
+                [
+                  check.status,
+                  check.package,
+                  check.observed,
+                  check.source,
+                  "requires " + check.required,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              ),
+              ...(reading.command ? ["", reading.command, ""] : []),
+            ]
+          : []),
         value.url,
         ...((value.warnings as string[] | undefined) ?? []),
         ...(value.diff ? ["", String(value.diff)] : []),
       ].join("\n") + "\n"
     )
+  }
   if (command === "check" && Array.isArray(value.findings) && value.summary)
     return formatCheck(value as unknown as CheckReport, root, style)
   if (command === "validate" && value.valid === true)

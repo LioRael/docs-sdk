@@ -5,6 +5,8 @@ export interface ProjectContext {
   context: Record<string, string>
   dependencies: Record<string, string>
   warnings: string[]
+  /** Recognized packages whose private or non-version selectors were omitted. */
+  unresolved?: string[]
 }
 
 const supported = [
@@ -23,12 +25,16 @@ const supported = [
 ]
 
 /** Infer preferences from a parsed package.json in a browser or host. Ambiguous choices stay unset. */
-export function inferProjectContext(manifest: unknown): ProjectContext {
+export function inferProjectContext(
+  manifest: unknown,
+  packages: readonly string[] = [],
+): ProjectContext {
   if (!isRecord(manifest)) throw new TypeError("Expected a package.json object.")
   const context: Record<string, string> = {}
   const dependencies: Record<string, string> = {}
   const warnings: string[] = []
   const present = new Set<string>()
+  const names = new Set([...supported, ...packages])
   for (const group of [
     "peerDependencies",
     "devDependencies",
@@ -37,8 +43,8 @@ export function inferProjectContext(manifest: unknown): ProjectContext {
   ]) {
     const entries = manifest[group]
     if (!isRecord(entries)) continue
-    for (const name of supported) {
-      if (!Object.hasOwn(entries, name)) continue
+    for (const name of names) {
+      if (name === "__proto__" || !Object.hasOwn(entries, name)) continue
       const spec = entries[name]
       if (typeof spec !== "string" || !spec.trim()) continue
       present.add(name)
@@ -82,7 +88,8 @@ export function inferProjectContext(manifest: unknown): ProjectContext {
   }
   if (present.has("typescript")) context.language = "typescript"
   if (present.has("tailwindcss")) context.css = "tailwind"
-  return { context, dependencies, warnings }
+  const unresolved = [...present].filter((name) => !Object.hasOwn(dependencies, name))
+  return { context, dependencies, warnings, ...(unresolved.length && { unresolved }) }
 }
 
 /** Apply explicit choices without retaining an integration inferred for another renderer. */
@@ -93,5 +100,6 @@ export function projectPreferences(
   const context = { ...inferred, ...explicit }
   if (explicit.framework && explicit.framework !== inferred.framework && !explicit.integration)
     delete context.integration
+  if (context.integration !== "next" && !explicit.router) delete context.router
   return context
 }

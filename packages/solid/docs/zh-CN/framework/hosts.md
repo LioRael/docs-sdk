@@ -6,6 +6,12 @@
 
 已有 Astro 项目可参考 [Astro 集成](https://docs-sdk.dev/zh-CN/framework/hosts/astro/)，用静态构建或服务端渲染交付公开文档。
 
+## 匹配你的项目
+
+选择本地清单来查找指南并核对版本要求，也可以手动选择宿主和包管理器。打开推荐链接后，指南会采用相应的阅读选项。
+
+在应用目录中运行 `docs connect --adapt`，核对宿主版本并打开[匹配项目的指南](https://docs-sdk.dev/zh-CN/sdk/project-context/)。
+
 ## 快速启动
 
 [打开入门项目指南](https://docs-sdk.dev/zh-CN/framework/hosts/starter/)，或使用下面当前框架的命令。

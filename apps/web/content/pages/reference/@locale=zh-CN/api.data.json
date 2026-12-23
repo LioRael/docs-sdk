@@ -21465,6 +21465,130 @@
       "path": ["descriptions", "symbol:reference/reader-presentation/presentationItemProblem"],
       "from": "Return why a presentation item setting is invalid, or undefined when it is valid.",
       "value": "返回展示项设置无效的原因；设置有效时返回 undefined。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/cli-project-guide/docsSdkGuides"],
+      "from": "Browser-safe reading paths for this CLI release, using peer versions from the host packages.",
+      "value": "按当前 CLI 版本和宿主包声明的对等依赖生成阅读路径，可在浏览器中调用。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/ProjectGuide"],
+      "from": "One reading path. Order alternatives with equally strong evidence by editorial preference.",
+      "value": "一条阅读路径。多个选项的匹配程度相同时，按作者设定的顺序选择。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/ProjectGuide::property:requires"],
+      "from": "Host dependencies that must satisfy the guide's ranges.",
+      "value": "宿主必须满足的依赖版本范围。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/ProjectGuide::property:compatible"],
+      "from": "Check these dependencies only if present, e.g. other packages from one release.",
+      "value": "仅在项目已有这些依赖时检查，例如同一版本中的其他包。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/ProjectGuide::property:install"],
+      "from": "Exact releases to install when missing. Never obtained from user input.",
+      "value": "缺失时建议安装的确切版本。版本由指南作者指定。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/adaptProject"],
+      "from": "Use the Reader's conditions and prefer a compatible version. Never run installation commands.",
+      "value": "用 Reader 的条件选择兼容版本，仅提供安装命令供读者核对。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-adaptive/adaptProject::property:().profile.unresolved"
+      ],
+      "from": "Recognized packages whose private or non-version selectors were omitted.",
+      "value": "已识别的包名。其声明为私有来源或无法作为版本判断，具体内容已省略。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/guidePackages"],
+      "from": "List only dependencies named by guide authors. Pass this list to inferProjectContext.",
+      "value": "列出指南作者指定的依赖，供 inferProjectContext 读取。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/projectGuideURL"],
+      "from": "Put public reading choices on a root-relative or HTTP(S) link. Never forward dependencies.",
+      "value": "将公开阅读偏好写入站点根路径链接或 HTTP(S) 链接。依赖信息保留在本地。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-project-context/ProjectContext::property:unresolved"
+      ],
+      "from": "Recognized packages whose private or non-version selectors were omitted.",
+      "value": "已识别的包名。其声明为私有来源或无法作为版本判断，具体内容已省略。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site-dev/serveDev::property:().options.studio"],
+      "from": "Enable the loopback Studio and supply its local maintenance operations.",
+      "value": "在回环地址启用 Studio，并提供本地维护操作。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site/serveDev::property:().options.studio"],
+      "from": "Enable the loopback Studio and supply its local maintenance operations.",
+      "value": "在回环地址启用 Studio，并提供本地维护操作。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-project-guide/ProjectGuideDraft"],
+      "from": "In-memory state for hosts that replace an article when Context changes. Never holds the file.",
+      "value": "供 Context 切换时会替换正文的宿主在内存中保留选择，不保存文件。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-project-guide/ProjectGuidePicker"],
+      "from": "Match a local manifest to a guide. The reader chooses whether to follow the link or apply preferences.",
+      "value": "为本地清单匹配指南。读者可以打开链接或应用阅读偏好。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePicker::property:().props.hosts"
+      ],
+      "from": "Each option explicitly replaces the inferred host. Omitting a choice keeps detection active.",
+      "value": "手动选择后使用指定宿主。没有选择时自动识别。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePicker::property:().props.upgrade"
+      ],
+      "from": "A reader can follow this page to resolve a version conflict.",
+      "value": "读者可打开此页处理版本冲突。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePicker::property:().props.apply"
+      ],
+      "from": "Return an action only for selections the current document supports.",
+      "value": "仅在当前文档支持所选内容时返回可执行的操作。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePickerProps::property:hosts"
+      ],
+      "from": "Each option explicitly replaces the inferred host. Omitting a choice keeps detection active.",
+      "value": "手动选择后使用指定宿主。没有选择时自动识别。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePickerProps::property:upgrade"
+      ],
+      "from": "A reader can follow this page to resolve a version conflict.",
+      "value": "读者可打开此页处理版本冲突。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePickerProps::property:apply"
+      ],
+      "from": "Return an action only for selections the current document supports.",
+      "value": "仅在当前文档支持所选内容时返回可执行的操作。"
     }
   ]
 }

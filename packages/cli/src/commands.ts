@@ -50,13 +50,17 @@ function jsonCommand(name: string, operation: string, action = ""): CommandBindi
 const commandDefinitions: readonly (Command | CommandBinding)[] = [
   bind(
     "connect",
-    "[url] [--from <directory>] [--context <json>] [--guide <slug>]",
+    "[url] [--from <directory>] [--context <json>] [--adapt] [--guide <slug>]",
     "docs.connect",
     (args) => {
       const {
         positional: [url, ...rest],
         input: { context, ...input },
-      } = workflowArgs(args, { from: "from", context: "context", guide: "guide" })
+      } = workflowArgs(
+        args,
+        { from: "from", context: "context", guide: "guide" },
+        { adapt: "adapt" },
+      )
       if (rest.length) throw new Error("Expected at most one guide URL.")
       return {
         input: {

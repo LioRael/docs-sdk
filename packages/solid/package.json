@@ -131,6 +131,11 @@
       "types": "./styles/ask-ai.css.d.ts",
       "default": "./styles/ask-ai.css"
     },
+    "./project-guide": {
+      "types": "./dist/project-guide.d.ts",
+      "browser": "./dist/project-guide.browser.js",
+      "default": "./dist/project-guide.js"
+    },
     "./verified-examples": {
       "types": "./dist/verified-examples.d.ts",
       "browser": "./dist/verified-examples.browser.js",

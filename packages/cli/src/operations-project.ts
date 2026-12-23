@@ -18,7 +18,7 @@ export const projectOperations: readonly HostOperation[] = [
     input: {
       type: "object",
       additionalProperties: false,
-      properties: { from: text, url: text, context, guide: text },
+      properties: { from: text, url: text, context, guide: text, adapt: { type: "boolean" } },
     },
     output: {
       type: "object",
@@ -27,6 +27,35 @@ export const projectOperations: readonly HostOperation[] = [
         context,
         dependencies: context,
         installed: context,
+        unresolved: paths,
+        reading: {
+          type: "object",
+          required: ["context", "status", "checks"],
+          properties: {
+            context,
+            status: { type: "string", enum: ["match", "review", "conflict", "unmatched"] },
+            guide: {
+              type: "object",
+              required: ["id", "href", "title"],
+              properties: { id: text, href: text, title: text, description: text },
+            },
+            checks: {
+              type: "array",
+              items: {
+                type: "object",
+                required: ["package", "source", "required", "status"],
+                properties: {
+                  package: text,
+                  source: text,
+                  required: text,
+                  status: text,
+                  observed: text,
+                },
+              },
+            },
+            command: text,
+          },
+        },
         warnings: paths,
         url: text,
         path: text,

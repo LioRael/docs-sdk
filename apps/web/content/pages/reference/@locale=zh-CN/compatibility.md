@@ -78,3 +78,5 @@ Twoslash 类型在 Site 中使用 `@docs-sdk-dev/solid/twoslash.css`，在 React
 单独渲染 API 请求面板的宿主可以导入 `@docs-sdk-dev/web/api-request.css`，复用布局和交互样式。
 
 渲染 [Segmented Control](/zh-CN/framework/components/disclosure/segmented-control/) 的模块导入 `@docs-sdk-dev/web/segmented-control.css`，获得轨道、指示器和状态样式。
+
+使用[项目指南选择器](/zh-CN/sdk/project-context/#your-releases)时，一并导入 `@docs-sdk-dev/web/project-guide.css`。

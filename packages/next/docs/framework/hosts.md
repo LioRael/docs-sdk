@@ -6,6 +6,12 @@ For existing Astro projects, see [Astro integration](https://docs-sdk.dev/framew
 
 If your Next.js App Router project already exists, [add docs to your existing App Router](https://docs-sdk.dev/framework/hosts/next-existing/) and keep your routes. Use `createDocs` and `publicPublication` from `@docs-sdk-dev/next/server` in a server module that your own route imports.
 
+## Match your project
+
+Choose a local manifest to find a guide and check its requirements. You can also choose the host and package manager by hand. Open the suggested link to use those choices in the guide.
+
+Run `docs connect --adapt` in your app to check host versions and [match a guide to your project](https://docs-sdk.dev/sdk/project-context/).
+
 ## Quick start
 
 [Open the starter guide](https://docs-sdk.dev/framework/hosts/starter/) or use the command for the selected framework below.

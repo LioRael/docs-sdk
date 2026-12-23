@@ -44,7 +44,7 @@ export const guideTopics = {
     title: "Render live examples or customize document UI",
     route: "/framework/hosts/",
     path: [
-      "Choose the installed framework and host before importing a renderer. Treat Next.js App Router server/client boundaries separately from plain React.",
+      "Use docs connect --adapt to check the installed host, router and package versions before importing a renderer. Resolve conflicts before installing.",
       "Use real framework variants for live previews; use a Theme for appearance/layout and an Extension for reusable behavior.",
       "Use document presentation fields for related links, outline placement and page actions; don't fork a theme for one page.",
     ],

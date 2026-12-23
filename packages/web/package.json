@@ -222,6 +222,10 @@
     "./internal/code-lines.css": "./styles/code-lines.css",
     "./internal/api-request.css": "./styles/api-request.css",
     "./api-request.css": "./styles/api-request.css",
+    "./project-guide.css": {
+      "types": "./styles/project-guide.css.d.ts",
+      "default": "./styles/project-guide.css"
+    },
     "./segmented-control.css": {
       "types": "./styles/segmented-control.css.d.ts",
       "default": "./styles/segmented-control.css"
