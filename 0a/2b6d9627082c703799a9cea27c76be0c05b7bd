@@ -1,0 +1,24 @@
+tests/fixtures/clipboard.ts
+  s_056384d32fc3cd::t_f5eb58de68326e 1-5,9-21
+  s_056384d32fc3cd::t_0264e120f39d81 6-8
+tests/adaptive.spec.ts
+  s_056384d32fc3cd::t_c18a38004b38e1 4,42,60
+tests/tutorial.spec.ts
+  s_056384d32fc3cd::t_73df4797bf6216 8,40,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a2b6d9627082c703799a9cea27c76be0c05b7bd",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
