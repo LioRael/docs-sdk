@@ -1,0 +1,24 @@
+tests/studio.spec.ts
+  s_056384d32fc3cd::t_9f447429db68b7 199-235
+  s_056384d32fc3cd::t_c96362796783d0 194-198
+tests/workbench.spec.ts
+  s_056384d32fc3cd::t_64e6a78c47b900 2468,2513,2518
+packages/editor/src/markdown-input.ts
+  s_056384d32fc3cd::t_4553add5144ce7 308-334,403
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "20a63ac892c9812015883a86aa4de7aff847c353",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
