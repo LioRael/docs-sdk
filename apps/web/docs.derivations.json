@@ -1,6 +1,14 @@
 {
   "schemaVersion": 1,
   "acknowledgements": {
+    "document:agent/autopilot@locale=zh-CN": {
+      "document:agent/autopilot@locale=en": {
+        "variant": "document:agent/autopilot@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "6e1d0cffcddd905402d5c384d772009fa5a98883d445ffa1bc5f2df1f2e51def"
+      }
+    },
     "document:agent/documentation@locale=zh-CN": {
       "document:agent/documentation@locale=en": {
         "variant": "document:agent/documentation@locale=en",
@@ -54,7 +62,7 @@
         "variant": "document:agent/validation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "a28f8eab8dde66ccbe89892435f3b17ee3b37608fd09c0b7fdd633b24d050d3a"
+        "revision": "a7540ef50cb26e6716a5f652cb2fa5a8887653ede8573c4a8d5e07031563f524"
       }
     },
     "document:agent/workflows@locale=zh-CN": {
@@ -766,7 +774,7 @@
         "variant": "document:reference/cli@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "1b53fd43c3dceee78db2bff16f15ed2e8af75776ecced65ef84115181c5697fb"
+        "revision": "83ac957283810f6354b3e063d5f263d4732f1363be931a6967421c0406050329"
       }
     },
     "document:reference/compatibility@locale=zh-CN": {
@@ -1199,6 +1207,14 @@
         "domain": "authored",
         "version": 1,
         "revision": "feded30d9671e11b2efeb77d285683bbfc99c0c6a5f8a2fba06100445797703a"
+      }
+    },
+    "document:site/studio@locale=zh-CN": {
+      "document:site/studio@locale=en": {
+        "variant": "document:site/studio@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "96a1da517354edc319fcd4e557a9b2c3e4760d081f2f347a4cbbdfea72f06879"
       }
     },
     "document:site/tokens/reference@locale=zh-CN": {

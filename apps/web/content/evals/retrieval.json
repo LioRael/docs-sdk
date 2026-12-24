@@ -555,6 +555,82 @@
         "section": "section:site/access#body",
         "source": "content/pages/site/access.md"
       }
+    },
+    {
+      "id": "autopilot-revert",
+      "question": "How do I undo an applied Docs Autopilot review?",
+      "expect": {
+        "section": "section:agent/autopilot#body",
+        "source": "content/pages/agent/autopilot.md"
+      }
+    },
+    {
+      "id": "autopilot-inputs-zh",
+      "question": "如何用 Autopilot 对比另一个仓库的代码和已有的 Markdown 文档？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:agent/autopilot#body",
+        "source": "content/pages/agent/@locale=zh-CN/autopilot.md"
+      }
+    },
+    {
+      "id": "studio-edit",
+      "question": "How can I preview page changes in Docs Studio before saving the source?",
+      "expect": {
+        "section": "section:site/studio#body",
+        "source": "content/pages/site/studio.md"
+      }
+    },
+    {
+      "id": "studio-archive-zh",
+      "question": "在 Docs Studio 归档页面后，如何恢复源文件？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/studio#body",
+        "source": "content/pages/site/@locale=zh-CN/studio.md"
+      }
+    },
+    {
+      "id": "adaptive-versions",
+      "question": "How does docs connect --adapt check installed versions and match a guide to my project?",
+      "expect": {
+        "section": "section:sdk/project-context#body",
+        "source": "content/pages/sdk/project-context.md"
+      }
+    },
+    {
+      "id": "adaptive-conflict-zh",
+      "question": "docs connect --adapt 返回 conflict 时，该如何核对项目的依赖版本？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:sdk/project-context#body",
+        "source": "content/pages/sdk/@locale=zh-CN/project-context.md"
+      }
+    },
+    {
+      "id": "tutorial-zip",
+      "question": "Can I download the handbook exercise as a ZIP and verify my draft locally?",
+      "expect": {
+        "section": "section:site/tutorial#body",
+        "source": "content/pages/site/tutorial.mdx"
+      }
+    },
+    {
+      "id": "tutorial-restore-zh",
+      "question": "在浏览器完成站点手册练习后，怎样保存进度并下载项目？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/tutorial#body",
+        "source": "content/pages/site/@locale=zh-CN/tutorial.mdx"
+      }
     }
   ]
 }

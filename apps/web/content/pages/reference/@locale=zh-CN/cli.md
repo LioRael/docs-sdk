@@ -8,17 +8,19 @@ description: "查找已安装的命令，核对操作的 schema，并选择适�
 
 从项目目录执行已安装的 `docs`。脚手架生成的项目脚本会用该项目的依赖运行它。用 `--root <directory>` 可以指向另一个项目。
 
-| 目标                       | 命令                                           |
-| -------------------------- | ---------------------------------------------- |
-| 构建并观察本地文件         | `docs dev`                                     |
-| 编译输入并验证链接         | `docs validate`                                |
-| 检查语义契约               | `docs check`                                   |
-| 发布本地修订版             | `docs build`                                   |
-| 构建并运行 Site SSR 服务器 | 先执行 `docs build --ssr`，再执行 `docs start` |
-| 验证当前修订版             | `docs verify`                                  |
-| 查询已发布内容             | `docs context "your question"`                 |
-| 说明编辑的下游影响         | `docs impact`                                  |
-| 复核迁移候选方案           | `docs migrate fumadocs content/docs --preview` |
+| 目标                                    | 命令                                           |
+| --------------------------------------- | ---------------------------------------------- |
+| 构建并观察本地文件                      | `docs dev`                                     |
+| [在 Studio 中编辑](/zh-CN/site/studio/) | `docs studio`                                  |
+| [复核代码变化](/zh-CN/agent/autopilot/) | `docs autopilot run --since HEAD^`             |
+| 编译输入并验证链接                      | `docs validate`                                |
+| 检查语义契约                            | `docs check`                                   |
+| 发布本地修订版                          | `docs build`                                   |
+| 构建并运行 Site SSR 服务器              | 先执行 `docs build --ssr`，再执行 `docs start` |
+| 验证当前修订版                          | `docs verify`                                  |
+| 查询已发布内容                          | `docs context "your question"`                 |
+| 说明编辑的下游影响                      | `docs impact`                                  |
+| 复核迁移候选方案                        | `docs migrate fumadocs content/docs --preview` |
 
 [查看完整命令目录](/zh-CN/reference/cli/commands/)。目录以已安装 CLI 的注册表为准，包括辅助命令及其参数形式。
 

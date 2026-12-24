@@ -70,6 +70,23 @@ export const guideTopics = {
     ],
     operations: ["contracts.check", "docs.error", "docs.review", "docs.eval"],
   },
+  autopilot: {
+    title: "Review documentation after a code change",
+    route: "/agent/autopilot/",
+    path: [
+      "Inspect docs.autopilot.json and review the enrolled sources. Use docs autopilot history or docs autopilot show <review> for existing reviews.",
+      "Run docs autopilot run --since <git-ref> to save a checked proposal. Only use --agent or --allow-execute with permission for that provider or command.",
+      "Read the diff, evidence and checks. Use docs studio to review visually. Apply only the approved ready review, then build separately. Replan when inputs change.",
+    ],
+    operations: [
+      "autopilot.history",
+      "autopilot.show",
+      "autopilot.init",
+      "autopilot.run",
+      "autopilot.apply",
+      "autopilot.revert",
+    ],
+  },
   delivery: {
     title: "Build, verify or deploy a publication",
     route: "/site/deploy/",

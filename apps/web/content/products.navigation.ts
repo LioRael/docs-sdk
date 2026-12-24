@@ -25,7 +25,12 @@ export default defineNavigation([
         ),
         nav.group(
           { en: "Project essentials", "zh-CN": "项目基础" },
-          pages("get-started/project-structure", "get-started/concepts", "site/development"),
+          pages(
+            "get-started/project-structure",
+            "get-started/concepts",
+            "site/development",
+            "site/studio",
+          ),
         ),
         nav.group({ en: "Agents", "zh-CN": "Agent 指南" }, pages("site/agent-quick-start")),
       ]),
@@ -255,6 +260,7 @@ export default defineNavigation([
             "agent/documentation",
             "agent/workflows",
             "agent/maintenance",
+            "agent/autopilot",
             "agent/validation",
             "agent/executable-guides",
             "agent/insights",
