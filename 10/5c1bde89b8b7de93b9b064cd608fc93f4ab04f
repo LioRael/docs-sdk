@@ -1,0 +1,23 @@
+packages/cli/src/autopilot-format.ts
+  s_056384d32fc3cd::t_948c8d60716751 110
+packages/site/src/dev-inspector.ts
+  s_056384d32fc3cd::t_3eb6ec73def109 435
+tests/autopilot.test.ts
+  s_056384d32fc3cd::t_a786ed40574521 89-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "105c1bde89b8b7de93b9b064cd608fc93f4ab04f",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
