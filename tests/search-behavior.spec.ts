@@ -4,6 +4,9 @@ import solid from "@solidjs/vite-plugin"
 import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises"
 import { resolve } from "node:path"
 
+// These fixtures write index.html after creating Vite. Watching it queues a reload on first connect.
+const fixtureServer = { host: "127.0.0.1", port: 0, watch: null } as const
+
 test("React composes search filters, result actions, errors and history with the shared store", async ({
   page,
 }) => {
@@ -12,7 +15,7 @@ test("React composes search filters, result actions, errors and history with the
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: fixtureServer,
     logLevel: "error",
   })
   try {
@@ -106,7 +109,7 @@ for (const framework of ["Solid", "React"] as const) {
     const server = await createServer({
       root,
       configFile: false,
-      server: { host: "127.0.0.1", port: 0 },
+      server: fixtureServer,
       logLevel: "error",
     })
     try {
@@ -210,7 +213,7 @@ test("Solid connects the same headless search parts to a host backend", async ({
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: fixtureServer,
     logLevel: "error",
   })
   try {
@@ -281,7 +284,7 @@ test("Solid search hydrates its initial query and leaves the backend idle during
     plugins: [solid()],
     logLevel: "error",
     ssr: { noExternal: ["@docs-sdk-dev/solid", "@ui-sdk/solid"] },
-    server: { host: "127.0.0.1", port: 0 },
+    server: fixtureServer,
   })
   try {
     await writeFile(
