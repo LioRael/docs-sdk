@@ -504,6 +504,8 @@
   text-decoration: underline;
   text-underline-offset: 0.25rem;
 }
+/* docs:chrome-controls */
+/* The default shell hides its footer until a desktop or mobile footer is selected. */
 :where(:scope) .site-footer {
   align-items: center;
   justify-content: space-between;
@@ -566,12 +568,6 @@
 :where(:scope) .footer-agent-menu > nav > a {
   padding: 0.375rem 0.5rem;
 }
-:where(:scope) .footer-appearance {
-  flex: none;
-}
-:where(:scope) .footer-appearance [data-slot="toggle"] {
-  inline-size: 32px;
-}
 @media (width < 640px) {
   :where(:scope) .footer-agent-links {
     display: none;
@@ -579,6 +575,14 @@
   :where(:scope) .footer-agent-menu {
     display: block;
   }
+}
+/* docs:end-chrome-controls */
+
+:where(:scope) .footer-appearance {
+  flex: none;
+}
+:where(:scope) .footer-appearance [data-slot="toggle"] {
+  inline-size: 32px;
 }
 :where(:scope) .article-lead {
   margin: 0 0 40px;

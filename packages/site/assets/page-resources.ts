@@ -20,6 +20,8 @@ export function planPageResources(
     presentation?: boolean
     sidebarDisclosure?: boolean
     wideArticleActions?: boolean
+    /** Custom layouts can expose the footer independently of shell settings. */
+    standaloneFooter?: boolean
     chrome?: SiteThemeChrome
   },
 ) {
@@ -58,6 +60,7 @@ export function planPageResources(
   const chrome = options.chrome
   if (chrome?.mobileOutline === "header") features.add("docked-outline")
   if (
+    options.standaloneFooter ||
     options.wideArticleActions ||
     chrome?.regions ||
     chrome?.header === "top" ||

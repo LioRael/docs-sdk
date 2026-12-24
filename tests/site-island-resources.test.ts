@@ -256,6 +256,32 @@ test("ordered stylesheet partitions preserve foreign rules and only select recog
   )
 })
 
+test("the footer menu follows the optional shell in built-in and custom layouts", () => {
+  const plan = (
+    options: Pick<Parameters<typeof planPageResources>[2], "chrome" | "standaloneFooter">,
+  ) =>
+    planPageResources(
+      { sections: [] } as unknown as Document,
+      {
+        featureStyles: { "/chrome.css": "chrome-controls" },
+        styles: ["/chrome.css"],
+      },
+      {
+        customRenderers: false,
+        inlineExamples: false,
+        restricted: false,
+        ...options,
+      },
+    )
+      .styles.filter((style) => !style.deferred)
+      .map((style) => style.href)
+  assert.deepEqual(plan({}), [])
+  assert.deepEqual(plan({ chrome: { footer: "fixed" } }), ["/chrome.css"])
+  assert.deepEqual(plan({ chrome: { mobileFooter: "scroll" } }), ["/chrome.css"])
+  assert.deepEqual(plan({ chrome: { footerAgentResources: "on" } }), ["/chrome.css"])
+  assert.deepEqual(plan({ standaloneFooter: true }), ["/chrome.css"])
+})
+
 test("an explicit separate dimension style defers optional chrome rules", () => {
   const featureStyles = { "/chrome.css": "chrome-controls" } as const
   const assets = { featureStyles, styles: ["/chrome.css"] }

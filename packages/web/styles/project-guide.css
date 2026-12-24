@@ -133,7 +133,30 @@
     color: var(--docs-color-danger);
   }
   summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
     cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::after {
+      content: "";
+      flex: none;
+      margin-inline-start: auto;
+      inline-size: 7px;
+      block-size: 7px;
+      border-inline-end: 1.5px solid;
+      border-block-end: 1.5px solid;
+      rotate: 45deg;
+    }
+    &:dir(rtl)::after {
+      rotate: -45deg;
+    }
+    &:is(details[open] > summary)::after {
+      scale: 1 -1;
+    }
   }
   .project-install {
     background: var(--docs-color-elevated);

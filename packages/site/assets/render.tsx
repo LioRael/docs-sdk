@@ -738,6 +738,7 @@ function defaultHtmlPage(
     repository: islandsSite && !!repository,
     presentation: presentation.items.length > 0,
     sidebarDisclosure,
+    standaloneFooter: uiSdk && (!islands || !!theme.Footer),
     wideArticleActions: hasCompactActions && !hasOutlineRail ? true : undefined,
     chrome: needsRegionStyles ? chrome : { ...chrome, regions: undefined },
     dimensions: !!(
