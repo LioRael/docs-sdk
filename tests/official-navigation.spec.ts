@@ -242,6 +242,18 @@ test("first paint preserves the article layout while controls load", async ({ pa
         ".docs-tabs[data-docs-package-install]:not([data-docs-tab-preview]) [role=tab][aria-selected=true]",
     },
     {
+      width: 390,
+      path: "/zh-CN/framework/hosts/#match-project",
+      anchor: "#compose-a-document",
+      ready: ".docs-project-guide [role=combobox]",
+    },
+    ...[1440, 390].map((width) => ({
+      width,
+      path: width === 390 ? "/zh-CN/site/tutorial/" : "/site/tutorial/",
+      anchor: "#links",
+      ready: ".docs-tutorial .tutorial-document",
+    })),
+    {
       width: 1440,
       path: "/framework/components/disclosure/tabs/?ctx.framework=react",
       anchor: ".bar .search",

@@ -66,6 +66,10 @@
   .project-choices {
     gap: 14px;
   }
+  .project-import > span,
+  .project-choices > div {
+    line-height: 20px;
+  }
   .project-choices > div {
     display: grid;
     min-inline-size: 0;
@@ -150,7 +154,7 @@
     inset: auto;
     opacity: 1;
   }
-  @container (width<450px) {
+  @container (width < 458px) {
     .project-import > span {
       order: 2;
       width: 100%;
