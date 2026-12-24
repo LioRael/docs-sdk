@@ -5,6 +5,7 @@ import { strFromU8, unzipSync } from "fflate"
 import { tutorialGuide, tutorialSolution } from "@docs-sdk-dev/core/tutorial"
 import { siteTutorial } from "../apps/web/content/examples/_shared/tutorial.js"
 import { servePreview } from "../packages/site/src/dev.js"
+import { observeCopy } from "./fixtures/clipboard.js"
 
 let site: Awaited<ReturnType<typeof servePreview>>
 test.beforeAll(async () => {
@@ -35,9 +36,8 @@ const [preview, build, links] = exercise.steps
 
 test("a reader can complete a guide, navigate the preview, repair a link and take the exact draft home", async ({
   page,
-  context,
 }, info) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  const copiedText = await observeCopy(page, site.url)
   const panel = await open(page)
   const editor = panel.getByRole("textbox")
   await expect(editor).toHaveValue(exercise.files[preview!.file]!)
@@ -60,9 +60,7 @@ test("a reader can complete a guide, navigate the preview, repair a link and tak
   await progress(panel, 2)
   await panel.getByRole("radio", { name: "Markdown" }).click()
   await button(panel, "Copy Markdown").click()
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toContain("dist/site")
+  await expect.poll(copiedText).toContain("dist/site")
   await panel.getByRole("radio", { name: "Preview" }).click()
   await button(panel, "Next step →").click()
   await editor.fill(links!.solution)

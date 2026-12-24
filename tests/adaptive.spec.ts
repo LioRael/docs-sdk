@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { resolve } from "node:path"
 import { servePreview } from "../packages/site/src/dev.js"
+import { observeCopy } from "./fixtures/clipboard.js"
 
 let site: Awaited<ReturnType<typeof servePreview>>
 test.beforeAll(async () => {
@@ -35,11 +36,10 @@ const manifest = {
 }
 test("a local manifest selects a guide without sending inputs, and only an explicit click changes the live document", async ({
   page,
-  context,
 }) => {
   const requests: string[] = []
   page.on("request", (request) => requests.push(request.url() + (request.postData() ?? "")))
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  const copiedText = await observeCopy(page, site.url)
   await page.goto(new URL("framework/hosts/#match-project", site.url).href)
   const panel = page.getByRole("region", { name: "Match a project" })
   await expect(panel).toBeVisible()
@@ -57,9 +57,7 @@ test("a local manifest selects a guide without sending inputs, and only an expli
   await panel.getByRole("radio", { name: "bun" }).click()
   await expect(command).toHaveText(/^bun add @docs-sdk-dev\/next@/)
   await panel.getByRole("button", { name: "Copy install command" }).click()
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(await command.innerText())
+  await expect.poll(copiedText).toBe(await command.innerText())
   await expect(page.locator("main")).toContainText("--framework solid")
   await panel.getByRole("button", { name: "Apply to examples" }).click()
   await expect(panel).toContainText("Reading preferences updated.")
