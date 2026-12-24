@@ -1,0 +1,103 @@
+packages/web/styles/tutorial.css
+  s_056384d32fc3cd::t_0281de6e5d832e 1-28,30-47,50-66,68,70-72,76-78,84-117,119-123,126-135,139-142,146-157,160-166,169-186,191,194,213,220-221,226-230,234,237-242,254-255,267-290,311-312,317-318
+  s_056384d32fc3cd::t_81c406b9e80bd4 29,48-49,67,69,73-75,79-83,118,124-125,136-138,143-145,158-159,167-168,187-190,192-193,195-212,214-219,222-225,231-233,235-236,243-253,256-266,291-310,313-316
+apps/web/content/pages/_parts/playground.tsx
+  s_056384d32fc3cd::t_806ca05c7dc00c 1
+packages/core/package.json
+  s_056384d32fc3cd::t_fcab359dee2776 116-119
+apps/web/content/examples/_shared/tutorial.ts
+  s_056384d32fc3cd::t_7a98692015eb27 1-6,23,31,33,56-57,77-78,91-95
+  s_056384d32fc3cd::t_9e37a4a64371f6 7-22,24-30,32,34-35,37-55,58-59,61-76,79-80,82-90
+  s_056384d32fc3cd::t_81c406b9e80bd4 36,60,81
+packages/web/styles/tutorial.css.d.ts
+  s_056384d32fc3cd::t_984de2b97a57df 1
+packages/solid/src/tutorial.tsx
+  s_056384d32fc3cd::t_44b48301d968fa 24-28,30,34-63,65-78,80-85,87-92,95,101,105-107,109,112-113,119-120,124-132,134-136,139-140,143-154,164-168,171,173-182,187-189,204,218,222-224,226-238,240-250,252-254,259,263-268,270-274,278-291,294,296-303,306,308-310,312-329,331-344,347,353-356,359,362-395,399-412
+  s_056384d32fc3cd::t_69861d4e1391f4 1-23,29,31-33,64,79,86,93-94,96-100,102-104,108,110-111,114-118,121-123,133,137-138,141-142,155-162,169-170,172,183-186,190,221,225,239,251,255-258,260-262,269,275-277,292-293,295,304-305,307,311,330,345-346,348-352,357-358,360-361,396-398,413-415
+  s_056384d32fc3cd::t_81c406b9e80bd4 192-203,205-217,219
+  s_056384d32fc3cd::t_4b509bd49cfcd2 163,191,220
+packages/web/package.json
+  s_056384d32fc3cd::t_5193e9bce86c44 143-150
+apps/web/content/examples/tutorial.component.ts
+  s_056384d32fc3cd::t_e01cd6474bb2f4 1-19
+  s_056384d32fc3cd::t_c496aa415be00e 20-23
+tests/fixtures/framework-api.snapshot.json
+  s_056384d32fc3cd::t_36bf0066002b2a 12,34,162,233-234
+apps/web/content/examples/site-manifest.component.ts
+  s_056384d32fc3cd::t_61dbabf7af0ab8 1-6,11-14
+  s_056384d32fc3cd::t_ed3cfc658a51e3 7-10
+.changeset/checked-tutorials.md
+  s_056384d32fc3cd::t_f0aef7839c3113 1-8
+packages/web/src/preview.ts
+  s_056384d32fc3cd::t_919ed7d0cfc1ac 92-93,95-97,101,106-127
+  s_056384d32fc3cd::t_44b48301d968fa 94,98-100,102-105
+package.json
+  s_056384d32fc3cd::t_1d791c51b17c12 63
+apps/web/content/pages/site/@locale=zh-CN/tutorial.mdx
+  s_056384d32fc3cd::t_f43e557d794359 29-30,32,34
+  s_056384d32fc3cd::t_ed3cfc658a51e3 31,33
+  s_056384d32fc3cd::t_eb33621faddea9 1-28,35
+packages/web/src/islands.ts
+  s_056384d32fc3cd::t_db80759ab4e589 65-66
+tests/tutorial.test.ts
+  s_056384d32fc3cd::t_0da4451eb871f9 15-17,111-113,125-132
+  s_056384d32fc3cd::t_ca6478bf83862f 1,3-13,18-22,25-26,41,44,66-68,94-95,103,134,151-152,161,166-168,170-173,187,190-191,194,197,200-202,212,214,220,225,227,230,233
+  s_056384d32fc3cd::t_8e9f7dd6aba759 2,14
+  s_056384d32fc3cd::t_e9b0fc00fced76 23-24,27-40,42-43,45-65,69-93,96-102,104-110,114-124,133,135-150,153-160,162-165,169,174-186,188-189,192-193,195-196,198-199,203-211,213,215-219,221-224,226,228-229,231-232
+apps/web/docs.derivations.json
+  s_056384d32fc3cd::t_ec32904daf747f 1217
+  s_056384d32fc3cd::t_e2eef55713aaea 17,753,1212-1216,1218-1219
+packages/core/src/tutorial.ts
+  s_056384d32fc3cd::t_099a671b917ab1 1-152
+  s_056384d32fc3cd::t_1e8825c3415665 153-207
+apps/web/content/pages/site/tutorial.mdx
+  s_056384d32fc3cd::t_ed3cfc658a51e3 34
+  s_056384d32fc3cd::t_87fe82d30bacae 1-29,36
+  s_056384d32fc3cd::t_2e8b7ae2ab258a 30-33,35
+apps/web/content/examples/framework-api-request.solid.tsx
+  s_056384d32fc3cd::t_ed3cfc658a51e3 29,55
+tests/tutorial.spec.ts
+  s_056384d32fc3cd::t_f78bb599aa0200 1-14,20,22,26-27,35,43-44,48-49,52,57,59,68,71-73,77,79,81,85,87,93-96,109-112,114-115,121-123,126,128-129,132,136,138,145-146,164-165,167,169,174-176,178-181,217-220,224,228
+  s_056384d32fc3cd::t_ed3cfc658a51e3 188,190-195
+  s_056384d32fc3cd::t_50245e62ec6f9d 184,189,196-198,200-205
+  s_056384d32fc3cd::t_988df97f8384fd 182-183,185-187,199
+  s_056384d32fc3cd::t_0da4451eb871f9 15-19,21,23-25,28-34,36-42,45-47,50-51,53-56,58,60-67,69-70,74-76,78,80,82-84,86,88-92,97-108,113,116-120,124-125,127,130-131,133-135,137,139-144,147-163,166,168,170-173,177,206-216,221-223,225-227
+apps/web/content/examples/_components/tutorial.tsx
+  s_056384d32fc3cd::t_b1ffcd95637776 1-25
+apps/web/content/pages/_parts/playground-compiler.ts
+  s_056384d32fc3cd::t_8e59ff91950da3 3,126-130
+apps/web/content/pages/_parts/starter.ts
+  s_056384d32fc3cd::t_ed88c6e6c0090a 1-34
+apps/web/content/pages/agent/@locale=zh-CN/executable-guides.md
+  s_056384d32fc3cd::t_5191dad325c15a 53-92
+apps/web/content/pages/agent/executable-guides.md
+  s_056384d32fc3cd::t_66cfaf8878e65a 54-92
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_056384d32fc3cd::t_0b52394512e270 21592-21694
+apps/web/content/products.navigation.ts
+  s_056384d32fc3cd::t_80f4b9e4c42291 22
+packages/cli/src/project-guide.ts
+  s_056384d32fc3cd::t_70c8644918a323 8-21
+packages/cli/tsdown.config.ts
+  s_056384d32fc3cd::t_265c72ed6941c7 4-5,22-39
+packages/solid/package.json
+  s_056384d32fc3cd::t_5a73f7fa038363 134-138
+packages/web/src/tutorial.ts
+  s_056384d32fc3cd::t_1dcec358d35745 1-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02095b94a63bd6d6cfd0cc3a2cb50235385c127c",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
