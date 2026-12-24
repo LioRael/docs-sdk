@@ -1,0 +1,30 @@
+packages/editor/src/markdown-input.ts
+  s_056384d32fc3cd::t_c06c14b55f0b78 317-319,323,349,432
+  s_056384d32fc3cd::t_5bcb00cdb7b7e5 348,353,355-356,359-362,369-370
+  s_056384d32fc3cd::t_ba901406399abb 288,296-303,316,347,350-352,354,357-358,363-368,378
+tests/workbench.spec.ts
+  s_056384d32fc3cd::t_f7679229496e4c 2247,2260-2261,2268-2270,2282,2390,2422,2438-2440,2442-2445,2620,2623,2678-2679
+  s_056384d32fc3cd::t_2b9e6ac8dc3568 2250,2262-2267,2425,2441
+packages/editor/src/list-input.ts
+  s_056384d32fc3cd::t_c845f7bb7ac65f 61-65
+  s_056384d32fc3cd::t_ba901406399abb 1,36-38,41
+  s_056384d32fc3cd::t_e7b4bd9c9caf02 55-60,66-75
+packages/editor/src/document-surface.ts
+  s_056384d32fc3cd::t_5bcb00cdb7b7e5 17,1593
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2e7d2c18015600eef2a61743aab1522a301849fa",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
