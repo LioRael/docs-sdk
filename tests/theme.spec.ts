@@ -91,7 +91,7 @@ test("the shared Solid dimension control restores its server fallback after disp
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: 0, watch: null },
     logLevel: "error",
   })
   try {
@@ -526,7 +526,7 @@ test("embedded Docs themes scope controls and an island portal to each instance"
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: 0, watch: null },
     logLevel: "error",
   })
   try {
