@@ -45,6 +45,14 @@ Reference tags resolve against the current document's context. Use `Value` for a
 <Include ref="sdk/reader" section="body" />
 ```
 
+A semantic `Include` inherits the current Dimensions. Use `dimensions` to select an edition for one block. On a translated page, you can show the English original while keeping the page’s language, version and framework.
+
+```mdx
+<Include ref="guide/install" section="body" dimensions={{ locale: "en" }} />
+```
+
+The selected document must declare each pinned dimension explicitly. A shared document with no language cannot stand in for the English edition. Nested Includes inherit the selection. Use `with` for document props. A relative `src` points to one exact file and does not accept dimension overrides.
+
 Use `Playground` with a `ref` declared by the example registry. The example's portable projection identifies the example and its instructions when the browser renderer is unavailable. See [example discovery and verification](/sdk/resource-generation/).
 
 ## Native JSON
@@ -90,14 +98,6 @@ Use a scoped builder for [registered content types](/framework/extensions/).
 Group literal blocks with `content.group`. Build text and inline runs with `content.text`, `content.inlineCode`, `content.link` or `content.image`. Use `content.markdown`, `content.paragraph`, `content.heading`, `content.code`, `content.list` and `content.table` for blocks. Their structure is portable, including the language of a code block and the order of table cells.
 
 Use `content.reference` and `content.include` for semantic links and composition. Bind captured values with `content.value`, `content.dynamic`, `content.tabs` and `content.scope`. A restricted block keeps its access condition when wrapped with `content.restrict`. `content.example` projects a registered example into the page. Use `content.extend` to derive reusable builders for [registered types](/sdk/extensions/).
-
-A semantic `Include` normally inherits the current Dimensions. Set `dimensions` to pin individual axes for one inclusion. For example, use this on a translated page to show the English original without changing the page’s language, version, or framework:
-
-```mdx
-<Include ref="guide/install" section="body" dimensions={{ locale: "en" }} />
-```
-
-The selected document must explicitly declare every pinned edition; a shared document with no language does not count as the English original. Nested Includes inherit the selection. The `with` object still passes document props, not Dimensions. A relative `src` points to one exact file and does not accept overrides.
 
 The [Content API declarations](/reference/api/core-content/) list exact types for structured blocks, annotations and custom projectors. JSON represents the same content as objects with a `type` discriminant. Literal block types include `markdown`, `paragraph`, `heading`, `codeBlock`, `list`, `blockquote`, `table` and `media`. Composed blocks add `value`, `include`, `reference`, `custom` and `slot`. Inline types include `text`, `code`, `strong`, `emphasis`, `strikethrough`, `hardBreak`, `link`, `image` and `annotation`.
 

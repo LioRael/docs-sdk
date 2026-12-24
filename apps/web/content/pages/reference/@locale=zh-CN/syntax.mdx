@@ -44,6 +44,14 @@ description: "为页面选择正文、结构化内容或原生组件编写方式
 <Include ref="sdk/reader" section="body" />
 ```
 
+语义 `Include` 默认继承当前页面的维度。用 `dimensions` 为单个块选择版次。例如，在翻译页中嵌入英文原文时，可以保留页面本身的语言、版本和框架。
+
+```mdx
+<Include ref="guide/install" section="body" dimensions={{ locale: "en" }} />
+```
+
+被引用的文档必须显式声明每个指定的维度。未声明语言的共享文档不能充当英文版。嵌套的 `Include` 会继承这次选择。用 `with` 传递文档属性。相对路径 `src` 只指向一个确定的文件，无法覆盖维度。
+
 `Playground` 的 `ref` 应在示例注册表中声明。浏览器渲染器不可用时，示例的可移植投影会标识示例并说明操作方式。见[发现和验证示例](/zh-CN/sdk/resource-generation/)。
 
 ## 原生 JSON [#native-json]
