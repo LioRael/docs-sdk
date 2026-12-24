@@ -1,0 +1,24 @@
+apps/web/docs.derivations.json
+  s_056384d32fc3cd::t_72f2faf7c2d858 801
+  s_056384d32fc3cd::t_73cb9bd15246b1 849
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_056384d32fc3cd::t_96bfca9d3a6407 32
+apps/web/content/pages/reference/diagnostics.md
+  s_056384d32fc3cd::t_9571a591bd913a 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e4a1ae5891b097533ec37eb61a9083a35fefb8f5",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
