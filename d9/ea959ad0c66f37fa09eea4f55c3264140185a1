@@ -1,0 +1,38 @@
+tests/fixtures/site-resource-budgets.json
+  s_056384d32fc3cd::t_9c23346161ffeb 56
+tests/commands.test.ts
+  s_056384d32fc3cd::t_52212b648096ab 224
+apps/playground/content/cli-reference.ts
+  s_056384d32fc3cd::t_a416847deaa98c 276,303
+  s_056384d32fc3cd::t_df59ea6a16c829 70
+apps/web/content/pages/reference/@locale=zh-CN/cli.data.json
+  s_056384d32fc3cd::t_cb988400d24d75 635,650,655-656
+  s_056384d32fc3cd::t_52212b648096ab 630-631,660
+  s_056384d32fc3cd::t_9755643a46a012 640-641,645-646
+packages/cli/src/commands.ts
+  s_056384d32fc3cd::t_52212b648096ab 578,769
+tests/dev.test.ts
+  s_056384d32fc3cd::t_9c2461fb87583e 121-122,128
+packages/cli/src/operations-autopilot.ts
+  s_056384d32fc3cd::t_5327201c68f11d 216
+  s_056384d32fc3cd::t_52212b648096ab 217
+  s_056384d32fc3cd::t_9755643a46a012 129
+  s_056384d32fc3cd::t_1bd8883534e103 164
+  s_056384d32fc3cd::t_cb988400d24d75 105,198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d9ea959ad0c66f37fa09eea4f55c3264140185a1",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
