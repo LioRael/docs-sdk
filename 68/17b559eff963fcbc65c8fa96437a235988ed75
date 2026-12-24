@@ -1,0 +1,23 @@
+apps/web/docs.derivations.json
+  s_056384d32fc3cd::t_253539cac6f085 321
+apps/web/content/pages/framework/components/document/@locale=zh-CN/search.mdx
+  s_056384d32fc3cd::t_0a3aef9a60f966 79-80,84-88
+apps/web/content/pages/framework/components/document/search.mdx
+  s_056384d32fc3cd::t_02cbf39f8639af 80-81,85-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6817b559eff963fcbc65c8fa96437a235988ed75",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
