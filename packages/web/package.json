@@ -217,6 +217,10 @@
       "types": "./dist/context-bridge.d.ts",
       "default": "./dist/context-bridge.js"
     },
+    "./internal/search-input": {
+      "types": "./dist/search-input.d.ts",
+      "default": "./dist/search-input.js"
+    },
     "./search-behavior": {
       "types": "./dist/search-behavior.d.ts",
       "default": "./dist/search-behavior.js"

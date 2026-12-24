@@ -9,6 +9,7 @@ import {
   CommandItem,
   CommandList,
 } from "@ui-sdk/solid/command"
+import { shouldSearch } from "@docs-sdk-dev/web/internal/search-input"
 import {
   groupSectionSearchResults,
   sectionSearchLabel,
@@ -62,7 +63,9 @@ export function SectionSearch(props: SectionSearchProps) {
     get query() {
       return text()
     },
-    onQueryChange: (next) => void query(next),
+    onQueryChange(next, details) {
+      if (shouldSearch(next, details)) void query(next)
+    },
     get children() {
       const input = createComponent(CommandInput, {
         get id() {

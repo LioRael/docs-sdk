@@ -19,6 +19,7 @@ import {
 } from "@ui-sdk/solid/dialog"
 import { createComponent, createContext, merge, omit, useContext } from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
+import { shouldSearch } from "@docs-sdk-dev/web/internal/search-input"
 import type { createSearchBehavior } from "./search-behavior.js"
 export { createRuntimeSearchBehavior, createSearchBehavior } from "./search-behavior.js"
 export { SectionSearch, type SectionSearchProps } from "./search-ui.js"
@@ -65,7 +66,7 @@ function SearchRoot(props: Parameters<typeof Command>[0] & { behavior?: SearchSu
           },
           onQueryChange(text, details) {
             props.onQueryChange?.(text, details)
-            if (!details.canceled) void props.behavior?.query(text)
+            if (shouldSearch(text, details)) void props.behavior?.query(text)
           },
         } satisfies Partial<Parameters<typeof Command>[0]>),
       )
