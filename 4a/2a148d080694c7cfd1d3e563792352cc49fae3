@@ -1,0 +1,21 @@
+tests/navigation-host.spec.ts
+  s_056384d32fc3cd::t_eb429797830be5 16,150
+tests/theme.spec.ts
+  s_056384d32fc3cd::t_eb429797830be5 94,529
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4a2a148d080694c7cfd1d3e563792352cc49fae3",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
