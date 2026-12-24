@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process"
 import { serveSite } from "@docs-sdk-dev/site/server"
 import { build as buildVite } from "vite"
 import { serveDev, servePreview } from "../packages/cli/dist/dev.js"
+import { createProject } from "../packages/create/src/index.ts"
 
 async function startWorkbench(root: string) {
   const info = test.info()
@@ -1490,6 +1491,35 @@ async function writingFixture(
     await server.close()
   }
 }
+
+test("DevTools finishes closing sidebar controls before the Starter changes pages @editor", async ({
+  page,
+  root,
+}) => {
+  await createProject(root)
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  const server = await startWorkbench(root)
+  try {
+    await page.goto(new URL("/guide/introduction/", server.url).href)
+    await page.getByRole("button", { name: "Open Docs DevTools" }).click()
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await edit.click()
+    const sidebar = page.locator('[data-docs-nav="sidebar"]')
+    await expect(sidebar.getByRole("button", { name: "Actions for Introduction" })).toBeAttached()
+    await sidebar.getByRole("link", { name: "Writing pages" }).click()
+    await expect(page.locator("#main h1")).toHaveText("Writing pages")
+    await expect(page.locator(".docs-dev-sidebar-organize-mount")).toHaveCount(0)
+    await expect(page.locator("[data-docs-edit-closing], [data-edit-handoff]")).toHaveCount(0)
+    await expect(page.locator("#main[contenteditable=true]")).toHaveCount(0)
+    await edit.click()
+    await expect(page.locator("#main[contenteditable=true]")).toBeVisible()
+    await expect(sidebar.getByRole("button", { name: "Actions for Writing pages" })).toBeVisible()
+    expect(errors).toEqual([])
+  } finally {
+    await server.close()
+  }
+})
 
 test("the DevTools dock morphs into page editing controls and back", async ({ page, root }) => {
   await writingFixture(page, root, "Start here.", async () => {
@@ -3844,7 +3874,7 @@ test("production Site builds and servers do not include local editing code", asy
         const contents = await readFile(join(output, file), "utf8")
         if (file.endsWith(".html")) expect(contents, file).not.toContain('id="docs-dev-toolbar"')
         expect(contents, file).not.toMatch(
-          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|docs-dev-caret-cue|data-docs-editor-source|docs:before-page-change|docs:before-dev-update-commit|Loading local source|inline-source/,
+          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|docs-dev-caret-cue|data-docs-editor-source|docs:before-page-change|docs:before-page-commit|docs:page-change|docs:before-dev-update-commit|Loading local source|inline-source/,
         )
       }
       const server = ssr

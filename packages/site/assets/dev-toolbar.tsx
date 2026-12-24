@@ -978,14 +978,22 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
   function beforeStudioWrite(event: Event) {
     if (dirty() || busy() || loadingEditor()) event.preventDefault()
   }
-  function followPage() {
-    editorPage++
-    if (!editingPage() && !loadingEditor()) return
-    disposePageEditor?.()
+  function releasePage() {
+    if (studio) editorPage++
+    if (!disposePageEditor) return
+    // A normal DevTools exit may still be crossfading. Finish that handoff
+    // now, while every sidebar portal still belongs to its original host.
+    editHandoff++
+    resetInlineMotion()
+    if (!editingPage()) delete frame.dataset.editHandoff
+    disposePageEditor()
     disposePageEditor = undefined
     setInlineControlsMounted(false)
-    if (!loadingEditor()) void editPage(false)
   }
+  function followPage() {
+    if (editingPage() && !loadingEditor()) void editPage(false)
+  }
+  window.addEventListener("docs:before-page-commit", releasePage)
   if (studio) {
     window.addEventListener("docs:before-layout-write", beforeStudioWrite)
     window.addEventListener("docs:page-change", followPage)
@@ -1010,6 +1018,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
     }),
   )
   onCleanup(() => {
+    window.removeEventListener("docs:before-page-commit", releasePage)
     window.removeEventListener("docs:before-layout-write", beforeStudioWrite)
     window.removeEventListener("docs:page-change", followPage)
     toolbarDisposed = true

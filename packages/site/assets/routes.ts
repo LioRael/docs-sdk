@@ -194,6 +194,9 @@ export function mountRoutes(options: {
       const { next, state } = route
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
+      // Release editor portals only after both draft checks pass. Navigation
+      // reconciliation can otherwise reuse their hosts as ordinary shell nodes.
+      if (editorSource && !refresh) dispatchEvent(new Event("docs:before-page-commit"))
       options.beforeChange(preserve)
       if (mode === "push") history.pushState({ [stateKey]: newEntry() }, "", url.href)
       else if ((refresh || commitChoice) && url.href !== location.href)

@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { execFileSync } from "node:child_process"
 import { serveStudio } from "../packages/cli/dist/studio.js"
+import { createProject as createStarter } from "../packages/create/src/index.ts"
 import { buildClient } from "../packages/site/src/workbench-compile.ts"
 
 const source =
@@ -196,6 +197,44 @@ test("Studio enters the actual DevTools editor, protects a draft, and stays in E
   await page.reload()
   await expect(button(page, "Edit page")).toBeVisible()
   await expect(button(page, "Exit Edit mode")).toHaveCount(0)
+})
+
+test("Studio keeps the Starter sidebar and its edit actions through page and history changes", async ({
+  page,
+  root,
+}) => {
+  await createStarter(root)
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  const server = await serveStudio(root, { port: 0, log() {} })
+  try {
+    await page.goto(new URL("/__docs/studio", server.url).href)
+    const sidebar = page.locator('[data-docs-nav="sidebar"]')
+    const mobile = page.locator('[data-docs-nav="mobile-sidebar"]')
+    const shell = await sidebar.elementHandle()
+    const check = async (title: string) => {
+      await savedPage(page, title)
+      await expect(sidebar.getByRole("button", { name: "Actions for " + title })).toBeAttached()
+      await expect(mobile.locator(".docs-mobile-switchers")).toHaveCount(1)
+      await expect(mobile.locator(".docs-dev-sidebar-organize-mount")).toHaveCount(1)
+      await expect(page.locator(".docs-dev-page-editor")).toHaveCount(1)
+      expect(await shell.evaluate((node) => node.isConnected)).toBe(true)
+      expect(errors).toEqual([])
+    }
+    await check("Introduction")
+    await sidebar.getByRole("link", { name: "Writing pages" }).click()
+    await check("Writing pages")
+    await page.goBack()
+    await check("Introduction")
+    await page.goForward()
+    await check("Writing pages")
+    await button(page, "Exit Edit mode").click()
+    await expect(mobile.locator(".docs-dev-sidebar-organize-mount")).toHaveCount(0)
+    await expect(mobile.locator(".docs-mobile-switchers")).toHaveCount(1)
+    expect(errors).toEqual([])
+  } finally {
+    await server.close()
+  }
 })
 
 test("Studio keeps a converted heading and its neighbors intact through undo, redo and save", async ({
