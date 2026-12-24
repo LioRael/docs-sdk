@@ -67,7 +67,7 @@ const page = defineTemplate<CliData>({
             operation.changes.length
               ? operation.changes.map((state) => `\`${state}\``).join(" and ")
               : "nothing"
-          }, ${operation.idempotent ? "safe" : "not safe"} to repeat. Version ${operation.version}. Reads ${operation.reads?.join(", ") ?? "undeclared"}.${operation.effect === "write" ? " An MCP server offers it only when started with `--advanced --allow read,write`." : ""}`,
+          }, ${operation.idempotent ? "safe" : "not safe"} to repeat. Version ${operation.version}. Reads ${operation.reads?.join(", ") ?? "undeclared"}.${operation.effect === "write" ? " For MCP, use `--advanced --allow read,write`." : ""}`,
           source,
         ),
         derivedFrom: [entity],
@@ -273,8 +273,7 @@ const commandList = defineTemplate<Record<string, never>>({
           `\`docs ${[command.name, command.arguments.replaceAll("|", "\\|")].filter(Boolean).join(" ")}\``
         return markdown(
           [
-            "Every command runs one operation, and `docs op <id> '<input-json>'` runs any of them by ID. Add `--root <dir>` " +
-              "to name the project when the working directory cannot be set.",
+            "Run an operation by ID with `docs op <id> '<input-json>'`. Use `--root <dir>` to select the project directory.",
             "",
             "| Command | Runs |",
             "| --- | --- |",
@@ -301,8 +300,7 @@ export const cliCommands = defineCollection({
     {
       id: "commands",
       title: "Commands",
-      description:
-        "Every docs command, the operation it runs, and the commands that serve operations to agents.",
+      description: "Find a docs command, its operation ID or a local tool.",
       data: {},
     },
   ]),

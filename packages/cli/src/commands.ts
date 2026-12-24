@@ -575,7 +575,7 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
   ),
   bind(
     "autopilot",
-    "run [--since <git-ref>] [--code <directory>...] [--against <dist-dir> --baseline-pin <sha256>] [--insights <file>] [--request <task>] [--agent | --proposal <json>] [--examples] [--allow-execute] [--expected-snapshot <sha256>] [--format markdown]",
+    "run [--since <git-ref>] [--code <directory>...] [--against <dist-dir> --baseline-pin <sha256>] [--insights <file>] [--request <text>] [--agent | --proposal <json>] [--examples] [--allow-execute] [--expected-snapshot <sha256>] [--format markdown]",
     "autopilot.run",
     (args) => {
       const {
@@ -766,7 +766,7 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
   {
     name: "studio",
     arguments: "[--port <port>] [--ssr] [--agent] [--allow-execute]",
-    summary: "Open local authoring, previews and maintenance reviews on the development server.",
+    summary: "Edit pages, preview the site and review changes locally.",
   },
   {
     name: "dev",

@@ -118,14 +118,14 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
 
     // An edited helper of docs.config.ts takes effect without restarting.
     const helper = (await readFile(resolve(root, "content/cli-reference.ts"), "utf8")).replace(
-      "Every command runs one operation",
-      "Each command runs one operation",
+      "Run an operation by ID",
+      "Call an operation by ID",
     )
     next = server.next()
     await writeFile(resolve(root, "content/cli-reference.ts"), helper)
     assert.equal((await next).type, "built")
     await server.settled()
-    assert.match(await (await page("/cli/commands/")).text(), /Each command runs one operation/)
+    assert.match(await (await page("/cli/commands/")).text(), /Call an operation by ID/)
     const outside = resolve(root, "unrelated/note.txt")
     const count = lines.length
     await writeFile(outside, "one")

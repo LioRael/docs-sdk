@@ -102,8 +102,7 @@ export const autopilotOperations: readonly HostOperation[] = [
   defineOperation({
     id: "autopilot.init",
     version: 1,
-    summary:
-      "Create docs.autopilot.json for a Docs SDK or Markdown project without overwriting existing settings.",
+    summary: "Create docs.autopilot.json for Docs SDK or Markdown if missing.",
     effect: "write",
     reads: ["sources"],
     changes: ["sources", "host-state"],
@@ -127,7 +126,7 @@ export const autopilotOperations: readonly HostOperation[] = [
     id: "autopilot.run",
     version: 1,
     summary:
-      "Review documentation and save checked proposals locally. Only agent=true sends selected content to the configured agent. Apply the saved review separately.",
+      "Check docs and save edits for review. Pass --agent to include selected sources in the agent request.",
     effect: "write",
     reads: ["sources", "host-state", "output", "upstream"],
     changes: ["host-state"],
@@ -162,8 +161,7 @@ export const autopilotOperations: readonly HostOperation[] = [
   defineOperation({
     id: "autopilot.history",
     version: 1,
-    summary:
-      "List recent local documentation maintenance runs with their review IDs and application states.",
+    summary: "List local runs with their review IDs and results.",
     effect: "read",
     reads: ["host-state"],
     changes: [],
@@ -197,8 +195,7 @@ export const autopilotOperations: readonly HostOperation[] = [
   defineOperation({
     id: "autopilot.show",
     version: 1,
-    summary:
-      "Open a saved maintenance review, including local file contents, changes, questions and check results.",
+    summary: "Read a saved review with local source text, edits, questions and checks.",
     effect: "read",
     reads: ["host-state"],
     changes: [],
@@ -216,8 +213,8 @@ export const autopilotOperations: readonly HostOperation[] = [
       version: 1,
       summary:
         action === "apply"
-          ? "Apply the exact checked edits of an Autopilot review to unchanged sources. Build separately to publish."
-          : "Restore reviewed source bytes while the applied snapshot is still current.",
+          ? "Apply a verified review to unchanged files. Run docs build to publish."
+          : "Restore source files if the applied snapshot is current.",
       effect: "write",
       reads: ["sources", "host-state", ...(action === "apply" ? ["upstream" as const] : [])],
       changes: ["sources", "host-state"],

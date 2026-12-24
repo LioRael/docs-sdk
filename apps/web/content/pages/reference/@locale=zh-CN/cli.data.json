@@ -627,37 +627,37 @@
     },
     {
       "path": ["summaries", "cli.studio"],
-      "from": "Open local authoring, previews and maintenance reviews on the development server.",
-      "value": "启动本地开发服务器，编辑页面、预览效果并审核文档变更。"
+      "from": "Edit pages, preview the site and review changes locally.",
+      "value": "在本地编辑页面、预览站点并审阅变更。"
     },
     {
       "path": ["summaries", "autopilot.init"],
-      "from": "Create docs.autopilot.json for a Docs SDK or Markdown project without overwriting existing settings.",
+      "from": "Create docs.autopilot.json for Docs SDK or Markdown if missing.",
       "value": "为 Docs SDK 或 Markdown 项目创建 docs.autopilot.json，保留已有设置。"
     },
     {
       "path": ["summaries", "autopilot.run"],
-      "from": "Review documentation and save checked proposals locally. Only agent=true sends selected content to the configured agent. Apply the saved review separately.",
-      "value": "检查文档，将验证过的修改建议保存在本地。仅在 agent=true 时向配置的 Agent 发送所选内容。审核后可单独应用。"
+      "from": "Check docs and save edits for review. Pass --agent to include selected sources in the agent request.",
+      "value": "检查文档，保存修改建议以供审阅。传入 --agent 会在 Agent 请求中附上所选内容。"
     },
     {
       "path": ["summaries", "autopilot.history"],
-      "from": "List recent local documentation maintenance runs with their review IDs and application states.",
-      "value": "列出最近的本地文档维护记录，显示审核 ID 和应用状态。"
+      "from": "List local runs with their review IDs and results.",
+      "value": "列出本地运行记录及其审阅 ID 和结果。"
     },
     {
       "path": ["summaries", "autopilot.show"],
-      "from": "Open a saved maintenance review, including local file contents, changes, questions and check results.",
+      "from": "Read a saved review with local source text, edits, questions and checks.",
       "value": "查看已保存的审核记录，包括本地文件内容、修改、待确认问题和检查结果。"
     },
     {
       "path": ["summaries", "autopilot.apply"],
-      "from": "Apply the exact checked edits of an Autopilot review to unchanged sources. Build separately to publish.",
-      "value": "将审核通过的原样修改应用到未发生变化的源文件。发布时需另行构建。"
+      "from": "Apply a verified review to unchanged files. Run docs build to publish.",
+      "value": "将验证过的修改应用到未发生变化的源文件。运行 docs build 发布。"
     },
     {
       "path": ["summaries", "autopilot.revert"],
-      "from": "Restore reviewed source bytes while the applied snapshot is still current.",
+      "from": "Restore source files if the applied snapshot is current.",
       "value": "如果应用变更后的快照仍然有效，恢复审核前的源文件内容。"
     }
   ]
