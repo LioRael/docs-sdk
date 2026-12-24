@@ -1,0 +1,26 @@
+apps/web/content/pages/reference/@locale=zh-CN/syntax.mdx
+  s_056384d32fc3cd::t_b4a5e866e73ccf 47-54
+apps/web/docs.derivations.json
+  s_056384d32fc3cd::t_a810a71e0d1d3f 505,641,913,1089,1105,1204-1209
+  s_056384d32fc3cd::t_8be0e0987020ee 1210-1211
+apps/web/content/pages/reference/syntax.mdx
+  s_056384d32fc3cd::t_b4a5e866e73ccf 48-55
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_056384d32fc3cd::t_40c870af633f45 21695-21947
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a4e9a494ad54d2df4fa6641bdba06ad5ccc7242",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
