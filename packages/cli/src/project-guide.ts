@@ -5,6 +5,20 @@ declare const __DOCS_REQUIREMENTS__: Record<
   Record<string, string>
 >
 
+declare const __DOCS_STARTER__: {
+  private: true
+  type: "module"
+  engines: { node: string }
+  scripts: Record<"dev" | "build" | "check" | "validate", string>
+  dependencies: Record<string, string>
+  devDependencies: { vite: string }
+}
+
+/** The matching static Site dependencies and commands for a downloadable documentation project. */
+export function docsStarterManifest(name: string) {
+  return { name, ...__DOCS_STARTER__ }
+}
+
 /** Browser-safe reading paths for this CLI release, using peer versions from the host packages. */
 export function docsSdkGuides(locale: "en" | "zh-CN" = "en"): ProjectGuide[] {
   const { releases, solid, react, next, astro } = __DOCS_REQUIREMENTS__

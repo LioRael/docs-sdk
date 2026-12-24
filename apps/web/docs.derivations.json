@@ -14,7 +14,7 @@
         "variant": "document:agent/executable-guides@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "f6e58160aca64939a193c0c9827c3b21dd38238b5a8227369172d90aa9ab8209"
+        "revision": "4919152c7fd8d7882d0b23993367366e5105a3cb72f3eecad640edfee83e4a43"
       }
     },
     "document:agent/insights@locale=zh-CN": {
@@ -750,7 +750,7 @@
         "variant": "document:reference/api/module-index@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "672cb7ce25e85196d87ba1ad5f05b96ceed9875fa1b04445d195b82446171f7a"
+        "revision": "f2b3adae46a717421a6bfcb243443366f378f7c380979da1693450730c949387"
       }
     },
     "document:reference/api@locale=zh-CN": {
@@ -1207,6 +1207,14 @@
         "domain": "authored",
         "version": 1,
         "revision": "f37d7a37aef0d4eb3b74be0fe8806a043d229ed1f2c1c53fd8fffff0793e11f5"
+      }
+    },
+    "document:site/tutorial@locale=zh-CN": {
+      "document:site/tutorial@locale=en": {
+        "variant": "document:site/tutorial@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "51d4689c163b58b5dcca0de7563a72b5c64bc80af7d83ae064b4f07d9085d1c8"
       }
     },
     "document:views/component-catalog@locale=zh-CN": {

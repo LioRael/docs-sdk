@@ -26,7 +26,7 @@ const text = {
   emptyBody: "A body is required.",
 }
 
-export default function ApiRequestExample() {
+export default function ApiRequestExample(props: { locale?: string } = {}) {
   const request = createApiRequestBehavior(
     {
       method: "GET",
@@ -52,7 +52,7 @@ export default function ApiRequestExample() {
         }}
       >
         <Button type="submit" disabled={request.pending()}>
-          Read manifest
+          {props.locale === "zh-CN" ? "读取清单" : "Read manifest"}
         </Button>
       </ApiReference.Request>
       <ApiReference.Response aria-live="polite">

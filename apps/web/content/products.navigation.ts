@@ -19,6 +19,7 @@ export default defineNavigation([
             "get-started/installation",
             "get-started/choosing-an-approach",
             "site/playground",
+            "site/tutorial",
             "project/showcases",
           ),
         ),

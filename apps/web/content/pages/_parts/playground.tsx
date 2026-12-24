@@ -1,3 +1,4 @@
+import { inertPreview } from "@docs-sdk-dev/web/internal/preview"
 import { createEffect, createMemo, createSignal, For, Loading, Show } from "solid-js"
 import { dynamic } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
@@ -176,31 +177,6 @@ function Counter(props: { framework: Framework }) {
       <Show when={failed() && props.framework === "react"}>React unavailable</Show>
     </div>
   )
-}
-
-// A shared draft must not make requests, activate custom elements or target the surrounding page.
-function inertPreview(html: string, install: string) {
-  const fragment = document.createElement("template")
-  fragment.innerHTML = html
-  for (const element of fragment.content.querySelectorAll("*")) {
-    if (
-      !/^(H[1-6]|P|STRONG|EM|DEL|PRE|CODE|UL|OL|LI|HR|BR|BLOCKQUOTE|TABLE|THEAD|TBODY|TD|TH|TR)$/.test(
-        element.tagName,
-      ) ||
-      element.namespaceURI !== "http://www.w3.org/1999/xhtml"
-    ) {
-      element.replaceWith(element.textContent ?? "")
-    } else {
-      for (const name of element.getAttributeNames()) element.removeAttribute(name)
-    }
-  }
-  for (const paragraph of fragment.content.querySelectorAll("p")) {
-    if (paragraph.textContent !== install) continue
-    const block = document.createElement("pre")
-    block.textContent = install
-    paragraph.replaceWith(block)
-  }
-  return fragment.innerHTML
 }
 
 export function Playground(props: { language: Language }) {

@@ -50,7 +50,46 @@ CLI 会在 `.docs-sdk/` 中创建临时项目，运行结束后清理。验证�
 
 失败时，命令返回非零退出码。按报告中的源文件行号找到第一个失败的步骤。后续步骤会标为跳过。报告还包含教程摘要、Node 和 CLI 版本以及构建修订号。要确认下次使用相同教程，把文件的 SHA-256 传给 `--expected-digest`。项目代码和依赖需要单独审查。
 
-## 跨框架验证同一组交互 [#interactions]
+## 在浏览器中提供练习 [#browser]
+
+先试试[三页手册练习](/zh-CN/site/tutorial/)。要制作类似的练习，只需定义一份起始文件、操作说明和检查项。发布前先验证参考答案。
+
+```ts
+import {
+  checkTutorial,
+  defineTutorial,
+  tutorialGuide,
+  tutorialSolution,
+} from "@docs-sdk-dev/core/tutorial"
+
+const file = "content/pages/index.md"
+export const exercise = defineTutorial({
+  id: "backup",
+  revision: "1",
+  title: "Write a recovery guide",
+  files: { [file]: "# Restore a backup\n" },
+  steps: [
+    {
+      id: "checksum",
+      title: "Check the archive",
+      instruction: "Ask the reader to verify the checksum before restoring.",
+      file,
+      solution: "# Restore a backup\n\nVerify the checksum before restoring.\n",
+      checks: [{ contains: "Verify the checksum" }],
+    },
+  ],
+})
+
+const report = await checkTutorial(exercise, tutorialSolution(exercise))
+if (!report.passed) throw new Error("Check the reference solution")
+export const markdown = tutorialGuide(exercise)
+```
+
+使用 `content/pages/index.md` 或其同级子目录中的页面。用一级标题开头，省略 frontmatter。每项检查默认匹配发布后 Markdown 中的原文。设置 `output: "html"` 可以检查正文中的锚点或链接。本地链接目标缺失或标题 ID 重复时，对应页面的检查会失败。将导出的 Markdown 交给 `docs verify-guide`，验证完整的 Site 构建。
+
+在 Solid 岛屿中从 `@docs-sdk-dev/solid/tutorial` 导入 `TutorialWorkspace`，引入 `@docs-sdk-dev/web/tutorial.css` 并传入 `tutorial={exercise}`。使用项目独有的 `storageKey` 让读者选择是否保存进度，更换练习时更新 `revision`。默认下载当前指南。要提供 ZIP，请传入返回 Blob 的 `archive(files, guide)`。自定义宿主可调用 `@docs-sdk-dev/web/tutorial` 的 `createTutorialSession`，卸载时调用 `dispose()`。在 [Markdown 投影](/zh-CN/site/content-components/)中也保留各步说明。
+
+## 跨框架重放同一场景 [#interactions]
 
 [可执行教程示例](https://github.com/LioRael/docs-sdk/tree/main/examples/executable-guides)提供了 Solid 和 React 两版标签页。在工作区安装 Playwright 和 Chromium，在示例目录中构建当前站点并运行交互验证。
 

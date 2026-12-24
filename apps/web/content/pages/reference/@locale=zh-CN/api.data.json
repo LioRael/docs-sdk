@@ -21589,6 +21589,109 @@
       ],
       "from": "Return an action only for selections the current document supports.",
       "value": "仅在当前文档支持所选内容时返回可执行的操作。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/cli-project-guide/docsStarterManifest"],
+      "from": "The matching static Site dependencies and commands for a downloadable documentation project.",
+      "value": "返回与当前版本匹配的静态 Site 依赖和命令，供下载的文档项目使用。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/Tutorial"],
+      "from": "An ordered Markdown exercise. Change revision when replacing the exercise or starter files.",
+      "value": "按步骤组织的 Markdown 练习。替换练习或起始文件时，请更新 revision。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/TutorialCheck"],
+      "from": "A literal check against a published Markdown page or its HTML article.",
+      "value": "在发布的 Markdown 页面或 HTML 正文中查找指定原文。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/TutorialStep"],
+      "from": "Each step edits one file. Later steps may revisit a page and must preserve earlier checks.",
+      "value": "每一步编辑一个文件。后续步骤可以再次编辑同一页面，修改后仍需通过之前的检查。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/checkTutorial"],
+      "from": "Compile a closed set of Markdown pages in memory. No host files, plugins, scripts or requests.",
+      "value": "在内存中编译指定的 Markdown 页面，不读取宿主文件、不加载插件、不运行脚本，也不发出请求。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/defineTutorial"],
+      "from": "Validate the file set and routes before opening an editor or creating an archive.",
+      "value": "打开编辑器或创建压缩包前，验证文件集合和路由。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/isTutorialDraft"],
+      "from": "Reject extra, missing or non-text files, including paths from untrusted saved progress.",
+      "value": "拒绝多余、缺失或非文本文件。恢复进度时也会检查保存的路径。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/tutorialGuide"],
+      "from": "Export a reviewed draft as a Markdown tutorial accepted by docs verify-guide.",
+      "value": "把已审阅的草稿导出成可用 docs verify-guide 验证的 Markdown 教程。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/tutorialSolution"],
+      "from": "Return the final authored solution without changing a reader's draft.",
+      "value": "返回作者提供的最终答案，保留读者的草稿。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-tutorial/TutorialWorkspace"],
+      "from": "Edit several pages, inspect local output and check a tutorial before taking it into a project.",
+      "value": "编辑多个页面，在本地预览和检查教程，再将它用于项目。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspace::property:().props.storageKey"
+      ],
+      "from": "Offer local saving under this project key. No writes until the reader opts in.",
+      "value": "用项目专属的键保存到本地。仅在读者启用后写入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspace::property:().props.archive"
+      ],
+      "from": "An optional host packager. The default download is a Markdown file for docs verify-guide.",
+      "value": "宿主可选的打包函数。默认下载可用 docs verify-guide 检查的 Markdown 文件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspace::property:().props.onCheck"
+      ],
+      "from": "Only explicit checks report a step. This callback never receives draft content.",
+      "value": "仅在读者主动检查时报告步骤结果。此回调不会收到草稿内容。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspaceProps::property:storageKey"
+      ],
+      "from": "Offer local saving under this project key. No writes until the reader opts in.",
+      "value": "用项目专属的键保存到本地。仅在读者启用后写入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspaceProps::property:archive"
+      ],
+      "from": "An optional host packager. The default download is a Markdown file for docs verify-guide.",
+      "value": "宿主可选的打包函数。默认下载可用 docs verify-guide 检查的 Markdown 文件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspaceProps::property:onCheck"
+      ],
+      "from": "Only explicit checks report a step. This callback never receives draft content.",
+      "value": "仅在读者主动检查时报告步骤结果。此回调不会收到草稿内容。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-tutorial/createTutorialSession"],
+      "from": "Keep a closed Markdown workspace. Recompute every check from the current drafts, including after restore.",
+      "value": "管理独立的 Markdown 工作区。从当前草稿重新计算所有检查结果，恢复进度后也会重新检查。"
     }
   ]
 }

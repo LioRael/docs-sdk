@@ -62,6 +62,8 @@ export type IslandTrigger = (
 function portableAnchorIds(wrapper: HTMLElement) {
   const ids = new Set<string>()
   for (const element of wrapper.querySelectorAll("[id]")) {
+    // Copy controls can mount before an island. Their SVG paint resources are not document fragments.
+    if (element.closest("svg defs")) continue
     const slot = element.closest("[data-docs-children]")
     if (element.id && (!slot || !wrapper.contains(slot))) ids.add(element.id)
   }

@@ -1,6 +1,8 @@
 import { defineConfig } from "tsdown"
 import astro from "../astro/package.json" with { type: "json" }
 import cli from "./package.json" with { type: "json" }
+import site from "../site/package.json" with { type: "json" }
+import starter from "../create/template/package.json" with { type: "json" }
 import next from "../next/package.json" with { type: "json" }
 import react from "../react/package.json" with { type: "json" }
 import solid from "../solid/package.json" with { type: "json" }
@@ -17,6 +19,24 @@ const releases = Object.fromEntries(
 )
 export default defineConfig({
   define: {
+    __DOCS_STARTER__: JSON.stringify({
+      private: true,
+      type: starter.type,
+      engines: cli.engines,
+      scripts: {
+        dev: starter.scripts.dev,
+        build: starter.scripts.build,
+        check: starter.scripts.check,
+        validate: starter.scripts.validate,
+      },
+      dependencies: Object.fromEntries(
+        Object.entries(starter.dependencies).map(([name, version]) => [
+          name,
+          version === "{{version}}" ? cli.version : version,
+        ]),
+      ),
+      devDependencies: { vite: site.dependencies.vite },
+    }),
     __DOCS_REQUIREMENTS__: JSON.stringify({
       releases,
       react: react.peerDependencies,
