@@ -68,7 +68,18 @@ export function RunDialog(props: {
     })
   }
   return (
-    <Dialog open={open()} onOpenChange={setOpen}>
+    <Dialog
+      open={open()}
+      onOpenChange={(next) => {
+        // A prior run (including a cancelled one) grants no permissions to the next.
+        if (next) {
+          useAgent(false)
+          enableChecks(false)
+          verifyExamples(false)
+        }
+        setOpen(next)
+      }}
+    >
       <DialogTrigger data-variant="solid" disabled={props.busy}>
         <Icon name="play" />
         New run

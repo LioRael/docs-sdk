@@ -174,7 +174,11 @@ export function workbenchHandler(
         )
         return
       }
-      if (studio && request.method === "GET" && url.pathname === path + "/studio.js") {
+      if (request.method === "GET" && url.pathname === path + "/studio.js") {
+        if (!studio) {
+          send(404, "text/plain", "Start docs studio to use this operation.")
+          return
+        }
         const entry = fileURLToPath(new URL("../assets/studio.tsx", import.meta.url))
         studioBundle ??= buildClient(entry, root, { editor }).catch((error) => {
           studioBundle = undefined

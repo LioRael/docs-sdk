@@ -8,7 +8,7 @@ import { buildClient } from "../packages/site/src/workbench-compile.ts"
 const source =
   "# Start\n\nInstall the SDK.\n\n```sh\nnpm install orchard@1.0.0\n```\n\nUse `Query.from` to choose a collection.\n"
 const config = 'export default {site:{title:"Orchard"}}\n'
-async function fixture(page: Page) {
+async function fixture(page: Page, permissions = false) {
   test.setTimeout(120_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/studio-"))
@@ -38,7 +38,25 @@ async function fixture(page: Page) {
   await writeFile(join(root, "package.json"), '{"name":"orchard","version":"1.1.0"}')
   await writeFile(join(root, "api.ts"), "export interface Query { collection:string }")
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await serveStudio(root, { port: 0, log() {} })
+  if (permissions) {
+    const command = [process.execPath, "-e", "process.exit(17)"]
+    await writeFile(
+      join(root, "docs.autopilot.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        mode: "sdk",
+        include: ["content"],
+        agent: { command },
+        checks: [command],
+      }),
+    )
+  }
+  const server = await serveStudio(root, {
+    port: 0,
+    agent: permissions,
+    allowExecute: permissions,
+    log() {},
+  })
   const errors: string[] = []
   page.on("pageerror", (error) => errors.push(error.message))
   return {
@@ -54,6 +72,42 @@ async function fixture(page: Page) {
     },
   }
 }
+
+test("Studio asks for agent and command permissions again after dismissing a review", async ({
+  page,
+}) => {
+  const { url, close } = await fixture(page, true)
+  try {
+    await page.goto(url)
+    const open = page.getByRole("button", { name: "New run" })
+    await open.click()
+    const dialog = page.getByRole("dialog")
+    const boxes = dialog.getByRole("checkbox")
+    await expect(boxes).toHaveCount(3)
+    for (const box of await boxes.all()) {
+      await expect(box).not.toBeChecked()
+      await box.click()
+      await expect(box).toBeChecked()
+    }
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
+    await open.click()
+    await expect(boxes).toHaveCount(3)
+    for (const box of await boxes.all()) await expect(box).not.toBeChecked()
+    const request = page.waitForRequest(
+      (req) =>
+        req.url().endsWith("/__docs/workbench/studio") && req.postDataJSON().action === "run",
+    )
+    await dialog.getByRole("button", { name: "Start review" }).click()
+    expect((await request).postDataJSON()).toEqual({ action: "run", params: {} })
+    await expect(page.getByRole("alert")).toContainText("A check failed")
+    await page.getByRole("button", { name: "Overview", exact: true }).click()
+    await expect(page.getByText("Project checks", { exact: true })).toBeVisible()
+    await expect(page.getByText("skipped", { exact: true })).toBeVisible()
+  } finally {
+    await close()
+  }
+})
 
 test("Studio reviews tracked code, applies and undoes a checked draft, and keeps local capabilities behind the host", async ({
   page,

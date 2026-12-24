@@ -163,10 +163,13 @@ try {
       }
       if (pkg.name === "@docs-sdk-dev/site") {
         // The local server compiles each entry on demand from the installed Site.
-        for (const entry of ["workbench", "dev-toolbar"])
+        for (const entry of ["workbench", "dev-toolbar", "studio"])
           assert.ok(paths.includes(`assets/${entry}.tsx`))
         assert.ok(paths.includes("assets/dev-toolbar.css"))
-        assert.ok(!paths.some((path) => /dist\/(?:workbench|dev-toolbar)-client\./.test(path)))
+        assert.ok(paths.includes("assets/studio.css"))
+        assert.ok(
+          !paths.some((path) => /dist\/(?:workbench|dev-toolbar|studio)-client\./.test(path)),
+        )
       }
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
@@ -822,6 +825,20 @@ try {
     import { createCompiler, createManifest } from "@docs-sdk-dev/core"
     import { createDocs } from "@docs-sdk-dev/web/application"
     import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+    import { defineTutorial, tutorialGuide } from "@docs-sdk-dev/core/tutorial"
+    import { createTutorialSession } from "@docs-sdk-dev/web/tutorial"
+    const file = "content/pages/index.md"
+    const exercise = defineTutorial({
+      id: "first", revision: "1", title: "First page", files: { [file]: "# Start" },
+      steps: [{ id: "intro", title: "Intro", file, instruction: "Write an intro.",
+        solution: "# Start\\n\\nWelcome.", checks: [{ contains: "Welcome." }] }],
+    })
+    const tutorial = createTutorialSession(exercise)
+    assert.equal((await tutorial.start()).passed, false)
+    tutorial.useSolution()
+    assert.equal((await tutorial.run()).passed, true)
+    assert.match(tutorialGuide(exercise), /docs-expect/)
+    tutorial.dispose()
     const identity = { scope: "help", id: "installation" }
     const compiler = createCompiler(async () => ({
       text: "## Check the version\\n\\nRun the version command first.",
@@ -1392,33 +1409,44 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
   run("npm", ["install", "--no-audit", "--no-fund"], created)
   const installedMs = Math.round(performance.now() - started)
-  const dev = spawn(
-    join(created, "node_modules/.bin/docs"),
-    ["dev", "--workbench", "--port", "0"],
-    {
+  async function serveScaffold(args: string[], check: (origin: URL) => Promise<void>) {
+    const dev = spawn(join(created, "node_modules/.bin/docs"), [...args, "--port", "0"], {
       cwd: created,
       stdio: ["ignore", "ignore", "pipe"],
-    },
-  )
-  const closed = once(dev, "close")
-  const timer = setTimeout(() => dev.kill(), 90_000)
-  try {
-    let served = false
-    for await (const line of createInterface({ input: dev.stderr })) {
-      const url = /Serving .* at (http:\/\/[^ ]+)\. Watching/.exec(line)?.[1]
-      if (!url) continue
-      const page = await fetch(new URL("guide/writing/", url))
-      assert.equal(page.status, 200)
-      const html = await page.text()
-      assert.match(html, /<h1>Writing pages<\/h1>/)
-      assert.match(html, /data-page-inspection/)
-      assert.doesNotMatch(html, /data-page-editing|data-docs-editor-/)
-      assert.equal((await fetch(new URL("/__docs/workbench/editor.css", url))).status, 404)
-      assert.equal((await fetch(new URL("/__docs/workbench/editor.js", url))).status, 404)
-      served = true
-      break
+    })
+    const closed = once(dev, "close")
+    const timer = setTimeout(() => dev.kill(), 90_000)
+    const log: string[] = []
+    try {
+      for await (const line of createInterface({ input: dev.stderr })) {
+        log.push(line)
+        const url =
+          args[0] === "studio"
+            ? /^Docs Studio at (http:\/\/[^ ]+\/)__docs\/studio$/.exec(line)?.[1]
+            : /Serving .* at (http:\/\/[^ ]+)\. Watching/.exec(line)?.[1]
+        if (url) return await check(new URL(url))
+      }
+      assert.fail("Installed docs " + args.join(" ") + " did not start.\n" + log.join("\n"))
+    } finally {
+      clearTimeout(timer)
+      dev.kill()
+      await closed
     }
-    assert.ok(served, "installed docs dev serves the scaffold")
+  }
+  await serveScaffold(["dev", "--workbench"], async (url) => {
+    const page = await fetch(new URL("guide/writing/", url))
+    assert.equal(page.status, 200)
+    const html = await page.text()
+    assert.match(html, /<h1>Writing pages<\/h1>/)
+    assert.match(html, /data-page-inspection/)
+    assert.doesNotMatch(html, /data-page-editing|data-docs-editor-/)
+    for (const path of [
+      "workbench/editor.css",
+      "workbench/editor.js",
+      "workbench/studio.js",
+      "studio",
+    ])
+      assert.equal((await fetch(new URL("/__docs/" + path, url))).status, 404)
     console.log(
       JSON.stringify({
         recipe: "scaffold-to-first-page",
@@ -1426,11 +1454,38 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
         firstPageMs: Math.round(performance.now() - started),
       }),
     )
-  } finally {
-    clearTimeout(timer)
-    dev.kill()
-    await closed
-  }
+  })
+  const connected = docs<{
+    reading: { status: string; guide: { id: string } }
+    installed: Record<string, string>
+  }>(created, "connect", "--adapt", "--json")
+  assert.equal(connected.reading.guide.id, "solid")
+  assert.equal(connected.reading.status, "match")
+  assert.equal(connected.installed["@docs-sdk-dev/site"], siteRelease.version)
+  const review = docs<{ review: string; documents: number }>(created, "autopilot", "run", "--json")
+  assert.ok(review.documents > 0)
+  await serveScaffold(["studio"], async (url) => {
+    const shell = await fetch(new URL("/__docs/studio", url))
+    assert.equal(shell.status, 200)
+    assert.match(await shell.text(), /<title>Docs Studio<\/title>/)
+    const script = await fetch(new URL("/__docs/workbench/studio.js", url))
+    assert.equal(script.status, 200, script.ok ? undefined : await script.text())
+    assert.match(script.headers.get("content-type") ?? "", /javascript/)
+    const request = (action: string, params = {}, origin = url.origin) =>
+      fetch(new URL("/__docs/workbench/studio", url), {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ action, params }),
+      })
+    assert.equal((await request("history", {}, "https://example.org")).status, 403)
+    const settings: unknown = await (await request("settings")).json()
+    assert.partialDeepStrictEqual(settings, {
+      editor: false,
+      permissions: { agent: false, checks: false },
+    })
+    const stored: unknown = await (await request("show", { review: review.review })).json()
+    assert.partialDeepStrictEqual(stored, { review: review.review, documents: review.documents })
+  })
   run(
     process.execPath,
     [
