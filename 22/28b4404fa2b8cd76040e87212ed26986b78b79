@@ -1,0 +1,44 @@
+apps/web/docs.derivations.json
+  s_056384d32fc3cd::t_3ca8bdbabbb402 1225
+packages/site/assets/workbench-editor.tsx
+  s_056384d32fc3cd::t_e048eca9cd109e 286-289
+  s_056384d32fc3cd::t_ba2639b5c4e2d4 22-23,266-276,298-299,302,310,357-358,360-365,514-516,580
+  s_056384d32fc3cd::t_17343440350c99 277-285,290-297
+tests/studio.spec.ts
+  s_056384d32fc3cd::t_e048eca9cd109e 11,31,194-220
+  s_056384d32fc3cd::t_0688b930522584 150-166
+  s_056384d32fc3cd::t_6cd1bbf813110d 221-225
+apps/web/content/pages/site/studio.md
+  s_056384d32fc3cd::t_64e850d77771da 36-37
+packages/site/assets/studio-pages.tsx
+  s_056384d32fc3cd::t_e048eca9cd109e 190
+tests/progressive-authoring.test.ts
+  s_056384d32fc3cd::t_cfc594b7daa11c 391,399-401,412,415-417
+packages/node/src/workbench.ts
+  s_056384d32fc3cd::t_e4da7cdfd350ba 47-48,82-83
+  s_056384d32fc3cd::t_92c1585482de8d 43-46,61-62,84
+apps/web/content/pages/site/@locale=zh-CN/studio.md
+  s_056384d32fc3cd::t_8530df184081e8 35-36
+packages/site/assets/studio.tsx
+  s_056384d32fc3cd::t_40e6d5be76fb58 58,60,183-184,214,586-593
+packages/site/assets/studio-review.tsx
+  s_056384d32fc3cd::t_92c21c0f9ea1cd 284,289,305-312,405-408,441-443
+packages/site/src/workbench-http.ts
+  s_056384d32fc3cd::t_9ca7f588bbc0b5 53-71,444,449-457,573-576
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2228b4404fa2b8cd76040e87212ed26986b78b79",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
