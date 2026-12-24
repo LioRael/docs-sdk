@@ -1,0 +1,23 @@
+packages/node/src/workbench.ts
+  s_056384d32fc3cd::t_507c7103a03f2a 21,33-34,37-40,51,54,209-210,222,225,234,237,253,318,320
+  s_056384d32fc3cd::t_7367927b134514 6-11,35-36,211-216,223,235-236,308-317,370,402
+  s_056384d32fc3cd::t_2b62477c1f5dd8 5
+tests/workflow-dx.test.ts
+  s_056384d32fc3cd::t_5b969ba93b704b 47,51-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc6aabbf9b6eb4cb3c491974110b4cdd26d13e1f",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
