@@ -10,6 +10,7 @@ import { parseCommand } from "@docs-sdk-dev/cli"
 import { execute } from "../packages/cli/src/operations.ts"
 import { runAutopilot } from "../packages/cli/src/autopilot.ts"
 import { applyRun, runHistory, showRun } from "../packages/cli/src/autopilot-store.ts"
+import { formatRun } from "../packages/cli/src/autopilot-format.ts"
 import { initializeAutopilot } from "../packages/cli/src/autopilot-config.ts"
 
 async function fixture(t: TestContext) {
@@ -77,6 +78,22 @@ test("Autopilot compares tracked declarations and endpoints, verifies multi-page
   assert.ok(run.changes.some((c) => c.name === "ButtonProps.variant" && !c.after))
   assert.ok(run.findings.some((f) => f.target === "POST /events"))
   assert.ok(run.findings.some((f) => f.target === "ButtonProps.appearance"))
+  const saved = JSON.stringify(run.findings)
+  for (const markdown of [false, true]) {
+    const summary = formatRun(run, markdown)
+    assert.match(summary, /0 errors, [1-9]\d* warnings?, [1-9]\d* notes?/)
+    assert.match(
+      summary,
+      /- warning · .*ButtonProps\.variant[\s\S]*- info · .*ButtonProps\.appearance/,
+    )
+    assert.equal(summary.includes("<details><summary>"), markdown)
+    assert.ok(
+      summary.endsWith(
+        (markdown ? "`" : "") + "docs autopilot apply " + run.review + (markdown ? "`" : "") + "\n",
+      ),
+    )
+  }
+  assert.equal(JSON.stringify(run.findings), saved)
   assert.equal(await read("docs/start.md"), before)
   assert.equal((await runHistory(root)).runs[0]?.review, run.review)
   const apply = () => applyRun(root, run.review)

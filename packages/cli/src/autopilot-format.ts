@@ -1,3 +1,4 @@
+import type { AutopilotFinding } from "@docs-sdk-dev/node/internal/authoring"
 import type { showRun } from "./autopilot-store.js"
 
 export function formatRun(run: Awaited<ReturnType<typeof showRun>>, markdown: boolean) {
@@ -8,6 +9,13 @@ export function formatRun(run: Awaited<ReturnType<typeof showRun>>, markdown: bo
     return markdown ? "`" + line.replaceAll("`", "ˋ") + "`" : line
   }
   const count = (amount: number, noun: string) => amount + " " + noun + (amount === 1 ? "" : "s")
+  const groups: Record<AutopilotFinding["severity"], AutopilotFinding[]> = {
+    error: [],
+    warning: [],
+    info: [],
+  }
+  for (const item of run.findings) groups[item.severity].push(item)
+  const { error: errors, warning: warnings, info: notes } = groups
   const lines = [
     (markdown ? "## " : "") + "Docs Autopilot · " + run.status + " · " + run.state,
     "",
@@ -15,7 +23,9 @@ export function formatRun(run: Awaited<ReturnType<typeof showRun>>, markdown: bo
       count(run.documents, "document"),
       count(run.pages, "editable page"),
       count(run.changes.length, "code change"),
-      count(run.findings.length, "finding"),
+      count(errors.length, "error"),
+      count(warnings.length, "warning"),
+      count(notes.length, "note"),
       count(run.files.length, "proposed file"),
     ].join(", ") + ".",
     "",
@@ -54,7 +64,7 @@ export function formatRun(run: Awaited<ReturnType<typeof showRun>>, markdown: bo
       "- " + check.status + " · " + check.name + (check.detail ? " · " + quote(check.detail) : ""),
     )
   lines.push("")
-  for (const item of run.findings) {
+  function finding(item: AutopilotFinding) {
     const change = item.change === undefined ? undefined : run.changes[item.change]
     const parts = [
       item.file && item.file + (item.line ? ":" + item.line : ""),
@@ -72,6 +82,8 @@ export function formatRun(run: Awaited<ReturnType<typeof showRun>>, markdown: bo
           .join(" · "),
     )
   }
+  for (const item of errors) finding(item)
+  for (const item of warnings) finding(item)
   for (const { file, before, after, reasons } of run.files) {
     lines.push("", (markdown ? "### " : "") + quote(file), "", ...reasons.map(quote))
     // A draft pull request already shows the complete source diff.
@@ -92,6 +104,12 @@ export function formatRun(run: Awaited<ReturnType<typeof showRun>>, markdown: bo
       ...old.slice(start, old.length - tail).map((line) => "- " + line),
       ...next.slice(start, next.length - tail).map((line) => "+ " + line),
     )
+  }
+  if (notes.length) {
+    const heading = count(notes.length, "informational note")
+    lines.push("", markdown ? "<details><summary>" + heading + "</summary>" : heading, "")
+    for (const item of notes) finding(item)
+    if (markdown) lines.push("", "</details>")
   }
   lines.push("", "Review " + quote(run.review))
   if (run.status === "ready")
