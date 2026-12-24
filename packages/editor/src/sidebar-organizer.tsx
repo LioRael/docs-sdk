@@ -96,8 +96,10 @@ export function SidebarOrganizer(props: {
   async function load() {
     let supported = false
     try {
-      const result = await props.request<Sidebar>("sidebar-organize", {})
-      if (!live) return
+      const result = await props.request<Sidebar | { unavailable: string }>("sidebar-organize", {
+        probe: true,
+      })
+      if (!live || "unavailable" in result) return
       supported = true
       setOriginal(result)
       setRows(result.rows)

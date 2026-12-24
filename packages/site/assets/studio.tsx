@@ -1,87 +1,164 @@
-import { createMemo, createSignal, For, onCleanup, Show, untrack } from "solid-js"
-import { render } from "@solidjs/web"
+import { createMemo, createSignal, onCleanup, Show, untrack } from "solid-js"
 import { Button } from "@ui-sdk/solid/button"
-import { Input } from "@ui-sdk/solid/input"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 import type { AutopilotReview, AutopilotSummary } from "@docs-sdk-dev/node/internal/authoring"
-import { request, type Page } from "./workbench-editor.tsx"
+import { mountDevToolbar, type StudioPanel } from "./dev-toolbar.tsx"
+import { request, Workbench, type Page } from "./workbench-editor.tsx"
 import {
   call,
   Choice,
   Confirm,
-  Icon,
+  download,
   titles,
   type Settings,
   type View,
 } from "./studio-controls.tsx"
 import { Changes, Checks, Findings, RunDialog, Runs, time } from "./studio-review.tsx"
 import { Pages } from "./studio-pages.tsx"
-import { Preview } from "./studio-preview.tsx"
 
-const sections: { label: string; views: View[] }[] = [
-  { label: "Workspace", views: ["overview", "pages", "preview"] },
-  { label: "Autopilot", views: ["inbox", "changes", "runs"] },
-  { label: "Quality", views: ["coverage", "examples", "translations", "insights"] },
-  { label: "Project", views: ["knowledge", "settings"] },
-]
-const views = sections.flatMap((section) => section.views)
-const fromHash = () => views.find((id) => id === location.hash.slice(1)) ?? "overview"
 type History = { runs: AutopilotSummary[]; total: number }
+type Tab = "page" | "review" | "history" | "project"
+const reportViews: View[] = ["inbox", "changes", "coverage", "examples", "translations", "insights"]
 
-function Studio() {
-  const [view, setView] = createSignal<View>(fromHash())
+// Keep the user's place while the panel is closed without taking over page URLs or anchors.
+let lastTab: Tab = "page"
+let lastView: View = "inbox"
+let lastReview: string | undefined
+
+function reveal(line?: number) {
+  if (!line || !Number.isSafeInteger(line) || line < 1) return
+  requestAnimationFrame(() => {
+    const targets = document.querySelectorAll<HTMLElement>(
+      `#main [data-docs-editor-source$=":${line}"]`,
+    )
+    const target = targets.length === 1 ? targets[0] : undefined
+    if (!target) return
+    target.scrollIntoView({ block: "center", behavior: "instant" })
+    if (!target.isContentEditable) return
+    target.closest<HTMLElement>('[contenteditable="true"]')?.focus({ preventScroll: true })
+    const range = document.createRange()
+    range.selectNodeContents(target)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+  })
+}
+
+const Studio: StudioPanel = (props) => {
+  const [tab, setTab] = createSignal<Tab>(lastTab)
+  const [view, setView] = createSignal<View>(lastView)
   const [settings, setSettings] = createSignal<Settings>()
   const [pages, setPages] = createSignal<Page[]>([])
-  const [selected, select] = createSignal<Page>()
+  const current = createMemo(() => pages().find((page) => page.route === location.pathname))
+  const [source, setSource] = createSignal<Page>()
   const [history, setHistory] = createSignal<History>({ runs: [], total: 0 })
   const [run, setRun] = createSignal<AutopilotReview>()
   const [progress, setProgress] = createSignal("")
   const [notice, setNotice] = createSignal("")
   const [error, setError] = createSignal("")
-  const [query, setQuery] = createSignal("")
-  const [filter, setFilter] = createSignal("all")
-  const [limit, setLimit] = createSignal(50)
   const busy = () => !!progress()
-  const languages = createMemo(
-    () => new Set(pages().flatMap((item) => item.identity.dimensions.locale ?? [])),
-  )
-  const filtered = createMemo(() =>
-    pages().filter((page) => {
-      const category = page.file ? "local" : "generated"
-      const term = query().toLowerCase().trim()
-      return (
-        (filter() === "all" || filter() === category) &&
-        (!term ||
-          [page.title, page.file, page.route, page.key].join(" ").toLowerCase().includes(term))
-      )
-    }),
-  )
   const issues = createMemo(() => run()?.findings.filter((item) => item.severity !== "info").length)
-  const badge = (id: View) =>
-    id === "inbox" ? issues() : id === "changes" ? run()?.files.length : undefined
-  const draft = { guard: undefined as (() => boolean) | undefined }
-  function guard(check?: () => boolean) {
-    draft.guard = check
+  let checkDraft: (() => boolean) | undefined
+  let reserved = false
+  let stale = false
+  let navigating = false
+  const guard = (check: () => boolean) => {
+    checkDraft = check
+    return () => {
+      if (checkDraft === check) checkDraft = undefined
+    }
   }
   function canLeave() {
-    if (!draft.guard || draft.guard()) return true
-    setError("Save or discard your open edits before leaving this view.")
+    if (busy()) return false
+    if (!checkDraft || checkDraft()) return true
+    setError("Save or discard your changes before leaving this view.")
     return false
   }
-  function navigate(next: View, page?: Page) {
-    if (untrack(view) !== next && !canLeave()) return
-    if (page) select(page)
-    setView(next)
+  function protect(event: Event) {
+    if (navigating) return
+    if (canLeave()) {
+      if (event.type === "docs:before-page-change") {
+        navigating = true
+        props.close()
+      }
+      return
+    }
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  // The native editor keeps its revision pinned until it closes. Never let a second
+  // writer replace an open draft. Reload once when the reviewed edits are finished.
+  function writable() {
+    if (reserved) return true
+    if (!window.dispatchEvent(new Event("docs:before-layout-write", { cancelable: true }))) {
+      setError("Save or discard your changes on the page first.")
+      return false
+    }
+    return true
+  }
+  function reserve() {
+    if (!writable()) return false
+    if (!reserved) {
+      reserved = true
+      window.dispatchEvent(new CustomEvent("docs:layout-writing", { detail: true }))
+    }
+    return true
+  }
+  function release() {
+    if (!reserved || (stale && !navigating)) return
+    reserved = false
+    window.dispatchEvent(new CustomEvent("docs:layout-writing", { detail: false }))
+  }
+  untrack(() => props.guard(canLeave))
+  window.addEventListener("beforeunload", protect)
+  window.addEventListener("docs:before-page-change", protect, true)
+  onCleanup(() => {
+    props.guard()
+    lastTab = tab()
+    lastView = view()
+    lastReview = run()?.review
+    window.removeEventListener("beforeunload", protect)
+    window.removeEventListener("docs:before-page-change", protect, true)
+    controller?.abort()
+    if (stale && !navigating) props.refresh()
+    else release()
+  })
+  function navigate(next: Tab) {
+    setSource(undefined)
+    release()
+    setTab(next)
     setError("")
     setNotice("")
-    window.history.replaceState(null, "", "#" + next)
-    document.querySelector("main")?.scrollTo(0, 0)
-    document.title = titles[next] + " · Docs Studio"
   }
-  function protect(event: BeforeUnloadEvent) {
-    if (draft.guard && !draft.guard()) event.preventDefault()
+  function report(next: View) {
+    setView(next)
+    navigate("review")
   }
-  window.addEventListener("beforeunload", protect)
-  onCleanup(() => window.removeEventListener("beforeunload", protect))
+  function openSource(page: Page, line?: number) {
+    if (!canLeave() || !reserve()) return
+    setTab("page")
+    setNotice("")
+    setError("")
+    setSource({ ...page, line })
+  }
+  function go(page: Page, line?: number) {
+    const target = new URL(page.route, location.href)
+    if (target.origin !== location.origin) throw new Error("Choose a local page.")
+    if (settings()?.editor && (props.editing || page.file?.match(/\.mdx?$/))) {
+      target.searchParams.set("__docs_edit", "1")
+      if (line) target.searchParams.set("__docs_line", String(line))
+    }
+    navigating = true
+    location.assign(target.href)
+  }
+  function edit(page: Page, line?: number) {
+    if (!canLeave() || !writable()) return
+    if (page.route !== location.pathname || stale) return go(page, line)
+    props.close()
+    if (settings()?.editor && page.file?.match(/\.mdx?$/) && !props.editing)
+      void props.edit().then(() => reveal(line))
+    else reveal(line)
+  }
 
   let controller: AbortController | undefined
   const [cancellable, setCancellable] = createSignal(false)
@@ -99,30 +176,32 @@ function Studio() {
     }
   }
 
-  async function refresh(file?: string) {
-    try {
-      const [project, items] = await Promise.all([
-        call<Settings>("settings"),
-        request<Page[]>("pages", {}),
-      ])
-      setSettings(project)
-      setPages(items)
-      const current = untrack(selected)
-      const next = items.find((item) => (file ? item.file === file : item.key === current?.key))
-      if (next || current || file) select(next ?? items[0])
-    } catch (error) {
-      setError(error instanceof Error ? error.message : String(error))
+  async function refresh() {
+    const [project, items] = await Promise.all([
+      call<Settings>("settings"),
+      request<Page[]>("pages", {}),
+    ])
+    setSettings(project)
+    setPages(items)
+    return items
+  }
+  async function changed(file?: string) {
+    const items = await refresh()
+    const next = (file ? items.find((page) => page.file === file) : undefined) ?? items[0]
+    if (next) go(next)
+    else {
+      navigating = true
+      location.assign("/__docs/studio")
     }
   }
   async function recent() {
     const result = await call<History>("history", { limit: 100 })
     setHistory(result)
-    return result.runs[0]
+    return result.runs.find((row) => row.review === lastReview) ?? result.runs[0]
   }
   function load() {
     void perform("Opening the project…", async () => {
-      await refresh()
-      const row = await recent()
+      const [, row] = await Promise.all([refresh(), recent()])
       if (row) setRun(await call<AutopilotReview>("show", { review: row.review }))
     })
   }
@@ -136,7 +215,7 @@ function Studio() {
         const review = await call<AutopilotReview>("run", params, controller.signal)
         setRun(review)
         await recent()
-        navigate(review.files.length ? "changes" : "inbox")
+        report(review.files.length ? "changes" : "inbox")
         if (review.status === "fail")
           setError("A check failed. Review the findings before making another proposal.")
       } catch (error) {
@@ -152,13 +231,19 @@ function Studio() {
     void perform("Loading the review…", async () => {
       const item = await call<AutopilotReview>("show", { review })
       setRun(item)
-      navigate(item.files.length ? "changes" : "inbox")
+      report(item.files.length ? "changes" : "inbox")
     })
   }
   function write(action: "apply" | "revert") {
+    if (busy() || !reserve()) return
     const review = run()?.review
     void perform(action === "apply" ? "Saving files…" : "Restoring files…", async () => {
-      await call(action, { review })
+      try {
+        await call(action, { review })
+        stale = true
+      } finally {
+        release()
+      }
       setRun(await call<AutopilotReview>("show", { review }))
       await Promise.all([recent(), refresh()])
       setNotice(action === "apply" ? "Saved reviewed files." : "Restored original files.")
@@ -180,437 +265,266 @@ function Studio() {
       )
     })
   }
-  function edit(page: Page, line?: number) {
-    navigate("pages", { ...page, line })
-  }
-  const NavItem = (props: { id: View }) => (
-    <Button
-      class="nav-item"
-      aria-current={props.id === view() ? "page" : undefined}
-      disabled={busy()}
-      onClick={() => navigate(props.id)}
-    >
-      <Icon name={props.id} />
-      {titles[props.id]}
-      <Show when={!!badge(props.id)}>
-        <span>{badge(props.id)}</span>
-      </Show>
-    </Button>
-  )
-  const Overview = () => (
-    <>
-      <div class="row">
-        <h1>Overview</h1>
-        <Button disabled={busy()} onClick={() => start({})}>
-          <Icon name="check" />
-          Check now
-        </Button>
-      </div>
-      <div class="metrics">
-        <For
-          each={[
-            { label: "Pages", amount: pages().length, id: "pages" as const },
-            { label: "Languages", amount: languages().size || "—", id: "translations" as const },
-            { label: "Errors and warnings", amount: issues() ?? "—", id: "inbox" as const },
-            { label: "Changed files", amount: run()?.files.length ?? "—", id: "changes" as const },
-          ]}
-        >
-          {(item) => (
-            <Button
-              class="metric"
-              aria-label={"Browse " + item.label.toLowerCase() + " · " + item.amount}
-              disabled={busy()}
-              onClick={() => navigate(item.id)}
-            >
-              <span>
-                {item.label}
-                <Icon name="arrow" />
-              </span>
-              <strong>{item.amount}</strong>
-            </Button>
-          )}
-        </For>
-      </div>
-      <Show
-        when={run()}
-        fallback={
-          <div class="welcome">
-            <Icon name="check" />
-            <div>
-              <h2>Run your first review</h2>
-              <p>
-                Check links, content contracts and translations across this project. You can inspect
-                every proposed edit before saving it.
-              </p>
-            </div>
-          </div>
-        }
-      >
-        {(current) => (
-          <section class="stack">
-            <div class="row">
-              <h2>Selected review</h2>
-              <small>
-                {time(current().at)} · {current().review.slice(0, 10)}
-              </small>
-            </div>
-            <Checks run={current()} />
-          </section>
-        )}
-      </Show>
-      <section class="stack">
-        <div class="row">
-          <h2>Recent runs</h2>
-          <Button disabled={busy()} onClick={() => navigate("runs")}>
-            View runs <Icon name="arrow" />
-          </Button>
-        </div>
-        <Runs items={history().runs.slice(0, 4)} busy={busy()} open={open} />
-      </section>
-      <section class="stack">
-        <h2>Workspace</h2>
-        <div class="item-list">
-          <For each={pages().slice(0, 4)}>
-            {(page) => (
-              <div class="item">
-                <div>
-                  <strong>{page.title}</strong>
-                  <small>{page.file ?? page.origin?.source ?? page.key}</small>
-                </div>
-                <Button onClick={() => edit(page)}>Open page</Button>
-              </div>
-            )}
-          </For>
-        </div>
-      </section>
-    </>
-  )
 
   return (
-    <div class="shell">
-      <aside>
-        <div class="brand">
-          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-            <rect width="28" height="28" rx="7" fill="currentColor" />
-            <path d="M6 6h9l6 6v10H6z" fill="var(--paper)" />
-            <path d="M15 6v7h6" stroke="currentColor" stroke-width="2" />
-            <path d="M9 16h9M9 19h6" stroke="currentColor" stroke-width="1.5" />
-          </svg>
-          Docs Studio
-        </div>
-        <nav aria-label="Studio">
-          <For each={sections}>
-            {(group) => (
-              <div>
-                <div class="group-label">{group.label}</div>
-                <For each={group.views}>{(id) => <NavItem id={id} />}</For>
-              </div>
-            )}
-          </For>
-        </nav>
-        <small class="local">
-          <span />
-          Local workspace
-        </small>
-      </aside>
-      <main>
-        <header>
-          <div class="project">
-            <Icon name="knowledge" />
-            <strong>{settings()?.project ?? "Project"}</strong>
-            <span>/</span>
-            {titles[view()]}
-          </div>
-          <div class="mobile">
-            <Choice
-              label="Studio view"
-              hiddenLabel
-              value={view()}
-              items={views.map((value) => ({ value, label: titles[value] }))}
-              change={(value) => {
-                const next = views.find((view) => view === value)
-                if (next) navigate(next)
-              }}
-            />
-          </div>
-          <Show when={settings()}>
-            {(project) => (
-              <div class="actions">
-                <a
-                  class="text-link site-link"
-                  href={project().basePath + "/"}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open site
-                  <Icon name="launch" />
-                </a>
-                <Confirm
-                  busy={busy()}
-                  trigger="Build site"
-                  confirm="Build locally"
-                  title="Build the local site?"
-                  description="Compile the saved files and replace the local publication in dist/site. No deployment will run."
-                  action={build}
-                />
-                <Show when={view() !== "preview" && view() !== "pages"}>
-                  <RunDialog settings={project()} start={start} busy={busy()} />
-                </Show>
-              </div>
-            )}
-          </Show>
-        </header>
-        <div class="content" data-view={view()}>
-          <div role="status" aria-live="polite">
-            <Show when={progress() || notice()}>
-              <div class="notice">
-                <span>{progress() || notice()}</span>
-                <Show when={cancellable()}>
-                  <Button onClick={() => controller?.abort()}>Stop review</Button>
-                </Show>
-              </div>
+    <Tabs
+      class="docs-dev-config-tabs docs-studio"
+      value={tab()}
+      activation="manual"
+      onValueChange={(next, details) => {
+        if (
+          !canLeave() ||
+          (next !== "page" && next !== "review" && next !== "history" && next !== "project")
+        )
+          details.cancel()
+        else navigate(next)
+      }}
+    >
+      <TabsList class="docs-dev-tabs" aria-label="Studio tools">
+        <TabsTab value="page">Page</TabsTab>
+        <TabsTab value="review">Review{issues() ? " · " + issues() : ""}</TabsTab>
+        <TabsTab value="history">History</TabsTab>
+        <TabsTab value="project">Project</TabsTab>
+      </TabsList>
+      <div role="status" aria-live="polite">
+        <Show when={progress() || notice()}>
+          <div class="docs-studio-notice">
+            <span>{progress() || notice()}</span>
+            <Show when={cancellable()}>
+              <Button onClick={() => controller?.abort()}>Stop review</Button>
             </Show>
           </div>
-          <Show when={error()}>
-            <div role="alert" class="notice">
-              <span>{error()}</span>
-              <Button onClick={() => setError("")}>Dismiss</Button>
-            </div>
+        </Show>
+      </div>
+      <Show when={error()}>
+        <div role="alert" class="docs-studio-notice">
+          <span>{error()}</span>
+          <Button onClick={() => setError("")}>Dismiss</Button>
+        </div>
+      </Show>
+      <Show
+        when={settings()}
+        fallback={
+          <Show when={!busy()}>
+            <Button onClick={load}>Retry</Button>
           </Show>
-          <Show
-            when={settings()}
-            fallback={
-              <Show when={!busy()}>
-                <Button onClick={load}>Retry</Button>
-              </Show>
-            }
-          >
-            {(project) => (
-              <div class="stack">
-                <Show when={view() === "overview"}>
-                  <Overview />
+        }
+      >
+        {(project) => (
+          <>
+            <TabsPanel value="page" class="docs-dev-editor">
+              <div class="docs-studio-stack">
+                <Show
+                  when={source()}
+                  fallback={
+                    <Pages
+                      pages={pages()}
+                      page={current()}
+                      settings={project()}
+                      editing={props.editing}
+                      source={openSource}
+                      edit={edit}
+                      guard={guard}
+                      reserve={reserve}
+                      release={release}
+                      refresh={changed}
+                    />
+                  }
+                >
+                  {(selected) => (
+                    <>
+                      <div class="docs-studio-row">
+                        <Button
+                          onClick={() => {
+                            if (canLeave()) navigate("page")
+                          }}
+                        >
+                          Back to page
+                        </Button>
+                        <strong>{selected().title}</strong>
+                      </div>
+                      <Workbench
+                        studio={{
+                          initial: selected(),
+                          guard,
+                          download,
+                          saved: () => {
+                            stale = true
+                          },
+                        }}
+                      />
+                    </>
+                  )}
                 </Show>
-                <Show when={view() === "pages"}>
-                  <Pages
-                    pages={pages()}
-                    page={selected()}
-                    settings={project()}
-                    select={select}
-                    refresh={refresh}
-                    guard={guard}
-                    preview={() => navigate("preview")}
+              </div>
+            </TabsPanel>
+            <TabsPanel value="review" class="docs-dev-editor">
+              <div class="docs-studio-stack">
+                <div class="docs-studio-row">
+                  <Choice
+                    label="Review section"
+                    hiddenLabel
+                    value={view()}
+                    items={reportViews.map((value) => ({ value, label: titles[value] }))}
+                    change={(value) => {
+                      const next = reportViews.find((id) => id === value)
+                      if (next) setView(next)
+                    }}
                   />
-                </Show>
-                <Show when={view() === "preview"}>
-                  <Preview
-                    pages={pages()}
-                    selected={selected()}
-                    settings={project()}
-                    select={select}
-                    guard={guard}
-                  />
-                </Show>
-                <Show when={view() === "runs"}>
-                  <div class="row">
-                    <h1>Runs</h1>
-                    <Button
-                      disabled={busy()}
-                      onClick={() =>
-                        void perform("Refreshing runs…", async () => {
-                          await recent()
-                        })
-                      }
-                    >
-                      Refresh runs
+                  <div class="docs-studio-actions">
+                    <Button disabled={busy()} onClick={() => start({})}>
+                      Check now
                     </Button>
+                    <RunDialog settings={project()} start={start} busy={busy()} />
                   </div>
+                </div>
+                <Show
+                  when={run()}
+                  fallback={<p>Run a check to see findings and proposed edits.</p>}
+                >
+                  {(current) => (
+                    <>
+                      <div class="docs-studio-row">
+                        <div>
+                          <strong>{current().request || "Documentation review"}</strong>
+                          <small>
+                            {time(current().at)} · {current().review.slice(0, 10)}
+                          </small>
+                        </div>
+                        <Show when={view() === "changes" || current().files.length > 0}>
+                          <Button
+                            onClick={() => setView(view() === "changes" ? "inbox" : "changes")}
+                          >
+                            {view() === "changes" ? "View findings" : "Review changes"}
+                          </Button>
+                        </Show>
+                      </div>
+                      <Show
+                        when={view() === "changes"}
+                        fallback={
+                          <>
+                            <details>
+                              <summary>Checks · {current().status}</summary>
+                              <Checks run={current()} />
+                            </details>
+                            <Findings
+                              view={view()}
+                              run={current()}
+                              pages={pages()}
+                              edit={edit}
+                              source={openSource}
+                            />
+                          </>
+                        }
+                      >
+                        <Changes run={current()} busy={busy()} act={write} />
+                      </Show>
+                    </>
+                  )}
+                </Show>
+              </div>
+            </TabsPanel>
+            <TabsPanel value="history" class="docs-dev-editor">
+              <div class="docs-studio-stack">
+                <div class="docs-studio-row">
                   <small>
                     Showing {history().runs.length} of {history().total} local reviews
                   </small>
-                  <Runs items={history().runs} active={run()?.review} busy={busy()} open={open} />
-                </Show>
-                <Show when={view() === "settings"}>
-                  <h1>Settings</h1>
-                  <section class="panel stack">
-                    <div class="row">
-                      <h2>Autopilot</h2>
-                      <Show
-                        when={!project().configured}
-                        fallback={<code>docs.autopilot.json</code>}
+                  <Button
+                    disabled={busy()}
+                    onClick={() =>
+                      void perform("Refreshing runs…", async () => {
+                        await recent()
+                      })
+                    }
+                  >
+                    Refresh runs
+                  </Button>
+                </div>
+                <Runs items={history().runs} active={run()?.review} busy={busy()} open={open} />
+              </div>
+            </TabsPanel>
+            <TabsPanel value="project" class="docs-dev-editor">
+              <div class="docs-studio-stack">
+                <div class="docs-studio-row">
+                  <strong>{project().project}</strong>
+                  <Confirm
+                    busy={busy()}
+                    trigger="Build site"
+                    confirm="Build locally"
+                    title="Build the local site?"
+                    description="Compile the saved files and replace the local publication in dist/site. No deployment will run."
+                    action={build}
+                  />
+                </div>
+                <section class="docs-studio-panel docs-studio-stack">
+                  <div class="docs-studio-row">
+                    <h2>Autopilot</h2>
+                    <Show when={!project().configured} fallback={<code>docs.autopilot.json</code>}>
+                      <Button
+                        disabled={busy()}
+                        data-agent-confirm="Creates docs.autopilot.json"
+                        onClick={() =>
+                          void perform("Saving defaults…", async () => {
+                            await call("init")
+                            await refresh()
+                          })
+                        }
                       >
-                        <Button
-                          disabled={busy()}
-                          data-agent-confirm="Creates docs.autopilot.json"
-                          onClick={() =>
-                            void perform("Saving defaults…", async () => {
-                              await call("init")
-                              await refresh()
-                            })
-                          }
-                        >
-                          Save default settings
-                        </Button>
-                      </Show>
-                    </div>
-                    <dl>
-                      <dt>Mode</dt>
-                      <dd>{project().mode}</dd>
-                      <dt>Include</dt>
-                      <dd>{project().include.join(", ")}</dd>
-                      <dt>Ignore</dt>
-                      <dd>{project().ignore.join(", ") || "No additional exclusions"}</dd>
-                      <dt>External code</dt>
-                      <dd>{project().repositories.join(", ") || "None"}</dd>
-                      <dt>Agent</dt>
-                      <dd>
-                        {project().provider ?? "Unconfigured"} ·{" "}
-                        {project().permissions.agent ? "Available" : "Off"}
-                      </dd>
-                      <dt>Project checks</dt>
-                      <dd>
-                        {project().checks} configured ·{" "}
-                        {project().permissions.checks ? "Available" : "Off"}
-                      </dd>
-                      <dt>Inline editor</dt>
-                      <dd>{project().editor ? "Installed" : "Not installed"}</dd>
-                      <dt>Preview build</dt>
-                      <dd>
-                        <code>{project().buildRevision}</code>
-                      </dd>
-                    </dl>
-                    <p>
-                      Review the configuration file before enabling an agent or project commands.
-                      Restart with <code>docs studio --agent</code> or{" "}
-                      <code>docs studio --allow-execute</code> to make those options available for a
-                      run.
-                    </p>
-                  </section>
-                </Show>
-                <Show when={view() === "knowledge"}>
-                  <div class="row">
-                    <h1>Knowledge</h1>
-                    <small>{filtered().length} pages</small>
-                  </div>
-                  <div class="row">
-                    <Input
-                      type="search"
-                      aria-label="Find sources"
-                      placeholder="Search titles, routes or sources"
-                      value={query()}
-                      onValueChange={setQuery}
-                    />
-                    <Choice
-                      hiddenLabel
-                      label="Source type"
-                      value={filter()}
-                      change={setFilter}
-                      items={[
-                        { value: "all", label: "All pages" },
-                        { value: "local", label: "Authored" },
-                        { value: "generated", label: "Generated" },
-                      ]}
-                    />
-                  </div>
-                  <div class="item-list">
-                    <For
-                      each={filtered().slice(0, limit())}
-                      fallback={<p class="empty">No matching pages.</p>}
-                    >
-                      {(page) => (
-                        <div class="item">
-                          <div>
-                            <strong>{page.title}</strong>
-                            <small>
-                              {page.file ?? page.origin?.source ?? page.template?.id ?? "Generated"}{" "}
-                              · {page.route}
-                            </small>
-                          </div>
-                          <div class="actions">
-                            <a
-                              class="text-link"
-                              href={"/__docs/inspect?route=" + encodeURIComponent(page.route)}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              Evidence
-                              <Icon name="launch" />
-                            </a>
-                            <Button onClick={() => edit(page)}>Open page</Button>
-                          </div>
-                        </div>
-                      )}
-                    </For>
-                  </div>
-                  <Show when={filtered().length > limit()}>
-                    <Button onClick={() => setLimit((n) => n + 50)}>More pages</Button>
-                  </Show>
-                </Show>
-                <Show
-                  when={[
-                    "inbox",
-                    "changes",
-                    "examples",
-                    "insights",
-                    "coverage",
-                    "translations",
-                  ].includes(view())}
-                >
-                  <div class="row">
-                    <h1>{titles[view()]}</h1>
-                    <Show when={run()}>
-                      {(current) => (
-                        <small>
-                          {time(current().at)} · {current().review.slice(0, 10)}
-                        </small>
-                      )}
+                        Save default settings
+                      </Button>
                     </Show>
                   </div>
-                  <Show
-                    when={run()}
-                    fallback={<p class="empty">Start a new run to review this project.</p>}
-                  >
-                    {(current) => (
-                      <>
-                        <div class="row">
-                          <div class="inline">
-                            <span
-                              class="status"
-                              data-status={
-                                current().state === "planned" ? current().status : current().state
-                              }
-                            >
-                              {current().state === "planned" ? current().status : current().state}
-                            </span>
-                            <strong>{current().request || "Documentation review"}</strong>
-                          </div>
-                          <Show when={view() === "changes" || current().files.length > 0}>
-                            <Button
-                              onClick={() => navigate(view() === "changes" ? "inbox" : "changes")}
-                            >
-                              {view() === "changes" ? "View findings" : "Review changes"}
-                              <Icon name="arrow" />
-                            </Button>
-                          </Show>
-                        </div>
-                        <Show
-                          when={view() === "changes"}
-                          fallback={
-                            <Findings view={view()} run={current()} pages={pages()} edit={edit} />
-                          }
-                        >
-                          <Changes run={current()} busy={busy()} act={write} />
-                        </Show>
-                      </>
-                    )}
-                  </Show>
-                </Show>
+                  <dl>
+                    <dt>Mode</dt>
+                    <dd>{project().mode}</dd>
+                    <dt>Include</dt>
+                    <dd>{project().include.join(", ")}</dd>
+                    <dt>Ignore</dt>
+                    <dd>{project().ignore.join(", ") || "No additional exclusions"}</dd>
+                    <dt>External code</dt>
+                    <dd>{project().repositories.join(", ") || "None"}</dd>
+                    <dt>Agent</dt>
+                    <dd>
+                      {project().provider ?? "Unconfigured"} ·{" "}
+                      {project().permissions.agent ? "Available" : "Off"}
+                    </dd>
+                    <dt>Project checks</dt>
+                    <dd>
+                      {project().checks} configured ·{" "}
+                      {project().permissions.checks ? "Available" : "Off"}
+                    </dd>
+                    <dt>Inline editor</dt>
+                    <dd>{project().editor ? "Installed" : "Not installed"}</dd>
+                    <dt>Preview build</dt>
+                    <dd>
+                      <code>{project().buildRevision}</code>
+                    </dd>
+                  </dl>
+                  <p>
+                    Review the configuration file before enabling an agent or project commands.
+                    Restart with <code>docs studio --agent</code> or{" "}
+                    <code>docs studio --allow-execute</code> to make those options available for a
+                    run.
+                  </p>
+                </section>
               </div>
-            )}
-          </Show>
-        </div>
-      </main>
-    </div>
+            </TabsPanel>
+          </>
+        )}
+      </Show>
+    </Tabs>
   )
 }
 
-render(() => <Studio />, document.getElementById("studio")!)
+if (window === window.top) {
+  const location = new URL(window.location.href)
+  const enterEditMode = location.searchParams.get("__docs_edit") === "1"
+  const line = Number(location.searchParams.get("__docs_line"))
+  if (enterEditMode) {
+    location.searchParams.delete("__docs_edit")
+    location.searchParams.delete("__docs_line")
+    window.history.replaceState(window.history.state, "", location.href)
+  }
+  mountDevToolbar({ panel: Studio, enterEditMode, ready: () => reveal(line) })
+}

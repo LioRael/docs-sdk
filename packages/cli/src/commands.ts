@@ -766,7 +766,7 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
   {
     name: "studio",
     arguments: "[--port <port>] [--ssr] [--agent] [--allow-execute]",
-    summary: "Edit pages, preview the site and review changes locally.",
+    summary: "Edit in DevTools and review Autopilot changes on your local site.",
   },
   {
     name: "dev",
@@ -821,7 +821,7 @@ const everyday: readonly [string, string][] = [
     "dev [--port <port>]",
     "Build, serve on http://localhost:4173, rebuild on every save and update open pages.",
   ],
-  ["studio [--port <port>]", "Edit pages, preview the Site and review Autopilot runs locally."],
+  ["studio [--port <port>]", "Edit pages and review Autopilot runs in local DevTools."],
   ["autopilot init | run | history", "Check docs and review proposed edits before applying them."],
   ["preview [--port <port>]", "Serve the existing static publication."],
   ["build", "Publish the site to dist/site."],

@@ -19,7 +19,7 @@ import { Select } from "./control-select.ts"
 import { LayoutEditor } from "./layout-editor.tsx"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 import { createSignal, For, onCleanup, Show, untrack } from "solid-js"
-import { render } from "@solidjs/web"
+import { render, type JSX } from "@solidjs/web"
 import { bindDrag, dragThreshold } from "@ui-sdk/core"
 import { Button } from "@ui-sdk/solid/button"
 import {
@@ -52,7 +52,21 @@ type Fields = { values: Record<string, string>; editable: string[]; theme: Theme
 type Source = Fields & { file: string; source: string; revision: string; preview?: string }
 type PreviewResult = Fields
 type EditorView = "theme" | "configuration" | "source"
-type View = EditorView | "inspection"
+type View = EditorView | "inspection" | "studio"
+
+export type StudioPanel = (props: {
+  editing: boolean
+  guard(check?: () => boolean): void
+  edit(): Promise<void>
+  close(): void
+  refresh(): void
+}) => JSX.Element
+
+type StudioTools = {
+  panel: StudioPanel
+  enterEditMode: boolean
+  ready?(): void
+}
 type Inspection = { html: string } | { error: string }
 type Point = { x: number; y: number }
 
@@ -412,6 +426,7 @@ const iconPaths = {
   theme:
     "M12 3a9 9 0 1 0 0 18h1.5a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3c0-5-4-9.2-9-9.2ZM7.5 12h.01M10 7h.01M15 7.5h.01",
   settings: "M4 7h16M4 17h16m-11-13v6m6 4v6",
+  studio: "M3 12 6 5h12l3 7v7H3zM3 12h5l2 3h4l2-3h5",
   inspect:
     "M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3m-4-11a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
   minus: "M5 12h14",
@@ -426,10 +441,11 @@ const iconPaths = {
   close: "m6 6 12 12M18 6 6 18",
 }
 
-function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
+function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?: StudioTools }) {
+  const studio = untrack(() => props.studio)
   const initial = readPreferences()
   const [dock, setDock] = createSignal(initial.dock)
-  const [expanded, setExpanded] = createSignal(initial.expanded || initial.pinned)
+  const [expanded, setExpanded] = createSignal(!!studio || initial.expanded || initial.pinned)
   const [pinned, setPinned] = createSignal(initial.pinned)
   const [previewEffect, setPreviewEffect] = createSignal<PreviewEffect>(
     initial.previewEffect as PreviewEffect,
@@ -450,11 +466,13 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   const [loadingEditor, setLoadingEditor] = createSignal(false)
   const [editorError, setEditorError] = createSignal("")
   let disposePageEditor: (() => void) | undefined
+  let editorPage = 0
   let toolbarDisposed = false
   let inlineMotion: Animation[] = []
   let inertInlineControls: HTMLElement[] = []
   let editHandoff = 0
   let editorHost!: HTMLDivElement
+  let editorMount!: HTMLDivElement
   let editButton: HTMLButtonElement | undefined
   const dockOpen = () => expanded() || editingPage()
 
@@ -522,7 +540,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     }
   }
 
-  function showEditor() {
+  function showEditor(focus: boolean) {
     editHandoff++
     if (untrack(inlineControlsMounted)) animateInlineControls(true)
     setInlineControlsMounted(true)
@@ -531,7 +549,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     measureEditor()
     setEditingPage(true)
     queueMicrotask(() => {
-      if (!untrack(editingPage) || toolbarDisposed) return
+      if (!focus || !untrack(editingPage) || toolbarDisposed) return
       editorHost
         .querySelector<HTMLElement>("[data-docs-finish-edit]")
         ?.focus({ preventScroll: true })
@@ -570,15 +588,16 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       void Promise.allSettled(motion.map(({ finished }) => finished)).then(finish)
     })
   }
-  async function editPage() {
-    if (editingPage() || loadingEditor()) return
+  async function editPage(focus = true) {
+    if ((editingPage() && disposePageEditor) || loadingEditor() || !canLeaveStudio()) return
     if (disposePageEditor) {
-      showEditor()
+      showEditor(focus)
       return
     }
     setEditorError("")
     setLoadingEditor(true)
     const locationAtLaunch = location.href
+    const initialPage = editorPage
     let style = document.querySelector<HTMLLinkElement>("link[data-docs-dev-editor]")
     try {
       const url = "/__docs/workbench/editor.js"
@@ -601,38 +620,50 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
             host: HTMLElement,
             refreshSidebar: (route: string) => void,
             ready: () => void,
+            followPage: boolean,
           ): (() => void) | undefined
         }>,
         stylesheet,
       ])
-      if (toolbarDisposed || !editorHost || location.href !== locationAtLaunch) return
-      let ready!: () => void
-      const settled = new Promise<void>((resolve) => {
-        ready = resolve
-      })
-      disposePageEditor = editor.openPageEditor(
-        request,
-        leaveEditMode,
-        editorHost,
-        refreshEditedRoute,
-        ready,
-      )
-      if (!disposePageEditor) return
-      await settled
-      if (toolbarDisposed || !disposePageEditor) return
-      if (location.href !== locationAtLaunch) {
-        disposePageEditor()
-        disposePageEditor = undefined
+      if (!editorHost || (!studio && location.href !== locationAtLaunch)) return
+      // Keep a single loader across rapid page changes. Disposing a pending
+      // editor settles its ready promise, even if its source is still in flight.
+      while (!toolbarDisposed) {
+        const page = editorPage
+        let ready!: () => void
+        const settled = new Promise<void>((resolve) => {
+          ready = resolve
+        })
+        disposePageEditor = editor.openPageEditor(
+          request,
+          leaveEditMode,
+          editorMount,
+          refreshEditedRoute,
+          ready,
+          !!studio,
+        )
+        if (!disposePageEditor) return
+        await settled
+        if (editorPage !== page) continue
+        if (toolbarDisposed || !disposePageEditor) return
+        if (!studio && location.href !== locationAtLaunch) {
+          disposePageEditor()
+          disposePageEditor = undefined
+          return
+        }
+        showEditor(focus && page === initialPage)
         return
       }
-      showEditor()
     } catch (cause) {
       style?.remove()
       if (!toolbarDisposed) {
         setEditorError(cause instanceof Error ? cause.message : "Could not load the editor.")
       }
     } finally {
-      if (!toolbarDisposed) setLoadingEditor(false)
+      if (!toolbarDisposed) {
+        setLoadingEditor(false)
+        if (!disposePageEditor) setEditingPage(false)
+      }
     }
   }
   const [view, setView] = createSignal<View>()
@@ -670,7 +701,10 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     const gap = 10
     const inset = 14
     const settings = activeView === "configuration" || activeView === "source"
-    const width = Math.min(settings ? 640 : 442, layout.width - 2 * inset)
+    const width = Math.min(
+      settings ? 640 : activeView === "studio" ? 480 : 442,
+      layout.width - 2 * inset,
+    )
     const top = index < 3 ? anchor.y + layout.h + gap : anchor.y - gap
     const available =
       index < 3 ? layout.top + layout.height - inset - top : top - layout.top - inset
@@ -687,7 +721,14 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       width,
       height: Math.max(
         0,
-        Math.min(available, settings ? Math.min(510, layout.height * 0.73) : available),
+        Math.min(
+          available,
+          settings
+            ? Math.min(510, layout.height * 0.73)
+            : activeView === "studio"
+              ? 560
+              : available,
+        ),
       ),
     })
   }
@@ -857,6 +898,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     snap(next)
   }
   function toggle() {
+    if (!canLeaveStudio()) return
     const next = pinned() || !expanded()
     resizeDock()
     setExpanded(next)
@@ -883,7 +925,17 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       frame.style.setProperty("--dev-expanded-width", `${width}px`)
       frame.style.setProperty("--dev-expanded-height", `${height}px`)
     }
-    const measure = new ResizeObserver(measureExpanded)
+    // Both measured children set the size of the observed dock. A synchronous
+    // parent resize in a child notification can leave the dock undelivered.
+    let measureFrame = 0
+    const measure = new ResizeObserver(() => {
+      if (measureFrame) return
+      measureFrame = requestAnimationFrame(() => {
+        measureFrame = 0
+        measureExpanded()
+        measureEditor()
+      })
+    })
     window.addEventListener("resize", place)
     window.addEventListener("scroll", onScroll, { passive: true })
     window.addEventListener("docs:preview-settled", place)
@@ -892,13 +944,12 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     window.addEventListener("docs:dev-build", buildStatus)
     measureExpanded()
     measure.observe(expandedPanel)
-    const measureEditing = new ResizeObserver(measureEditor)
-    measureEditing.observe(editorHost)
+    measure.observe(editorHost)
     untrack(place)
     return () => {
       resize.disconnect()
       measure.disconnect()
-      measureEditing.disconnect()
+      cancelAnimationFrame(measureFrame)
       window.removeEventListener("resize", place)
       window.removeEventListener("scroll", onScroll)
       cancelAnimationFrame(scrollFrame)
@@ -908,24 +959,36 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       window.removeEventListener("docs:dev-build", buildStatus)
     }
   }
-  function studioTool(event: Event) {
-    if (editingPage() || loadingEditor() || busy()) {
-      event.preventDefault()
+  let studioGuard: (() => boolean) | undefined
+  function canLeaveStudio() {
+    return view() !== "studio" || !studioGuard || studioGuard()
+  }
+  function closeStudio() {
+    if (view() === "studio") setView(undefined)
+  }
+  function openStudio(trigger: HTMLElement) {
+    if (view() === "studio") {
+      if (canLeaveStudio()) closeStudio()
       return
     }
-    const tool: unknown = (event as CustomEvent<unknown>).detail
-    if (tool === "edit" && props.canEditPage && !dirty()) void editPage()
-    else if (tool === "theme" || tool === "configuration" || tool === "source") {
-      setExpanded(true)
-      open(tool, themeButton ?? launcher ?? frame)
-    } else event.preventDefault()
+    returnFocus = trigger
+    setView("studio")
+    placeFor("studio")
   }
-  function beforeStudioLeave(event: Event) {
-    if (dirty() || busy()) event.preventDefault()
+  function beforeStudioWrite(event: Event) {
+    if (dirty() || busy() || loadingEditor()) event.preventDefault()
   }
-  if (window.parent !== window) {
-    window.addEventListener("docs:studio-tool", studioTool)
-    window.addEventListener("docs:before-layout-write", beforeStudioLeave)
+  function followPage() {
+    editorPage++
+    if (!editingPage() && !loadingEditor()) return
+    disposePageEditor?.()
+    disposePageEditor = undefined
+    setInlineControlsMounted(false)
+    if (!loadingEditor()) void editPage(false)
+  }
+  if (studio) {
+    window.addEventListener("docs:before-layout-write", beforeStudioWrite)
+    window.addEventListener("docs:page-change", followPage)
   }
   let disposed = false
   queueMicrotask(() =>
@@ -938,12 +1001,17 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
         route = sessionStorage.getItem(resumeEditorKey)
         sessionStorage.removeItem(resumeEditorKey)
       } catch {}
-      if (route === location.pathname) void editPage()
+      if (route === location.pathname || studio?.enterEditMode) {
+        const page = editorPage
+        void editPage(!studio).then(() => {
+          if (!toolbarDisposed && page === editorPage) studio?.ready?.()
+        })
+      }
     }),
   )
   onCleanup(() => {
-    window.removeEventListener("docs:studio-tool", studioTool)
-    window.removeEventListener("docs:before-layout-write", beforeStudioLeave)
+    window.removeEventListener("docs:before-layout-write", beforeStudioWrite)
+    window.removeEventListener("docs:page-change", followPage)
     toolbarDisposed = true
     resetInlineMotion()
     disposePageEditor?.()
@@ -994,6 +1062,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       setInputDefaults(themeInputDefaults(current.theme))
   }
   async function openInspection(trigger: HTMLElement) {
+    if (!canLeaveStudio()) return
     returnFocus = trigger
     setView("inspection")
     placeFor("inspection")
@@ -1021,6 +1090,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     }
   }
   function open(next: EditorView, trigger: HTMLElement) {
+    if (!canLeaveStudio()) return
     returnFocus = trigger
     if (dirty() || source()?.preview !== undefined || previewRequest) switchView(next)
     else {
@@ -1302,6 +1372,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       configuration: "Config",
       source: "Config",
       inspection: "Inspect this page",
+      studio: "Studio",
     })[view() ?? "theme"]
   const layoutDefault = (field: string) => {
     const islands = (siteEdits().preset ?? fields()?.values.preset ?? activeTheme()) === "default"
@@ -1417,6 +1488,23 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     </Field>
   )
 
+  const StudioTrigger = () => (
+    <Tooltip type="description" closeDelay={120}>
+      <Button
+        render={(trigger) => <TooltipTrigger {...trigger} />}
+        class="docs-dev-studio-trigger"
+        aria-label="Studio"
+        aria-haspopup="dialog"
+        aria-expanded={view() === "studio" ? "true" : "false"}
+        disabled={loadingEditor() || busy()}
+        data-current={view() === "studio" || undefined}
+        onClick={(event) => openStudio(event.currentTarget)}
+      >
+        <Icon name="studio" />
+      </Button>
+      <TooltipContent sideOffset={8}>Studio · Pages and reviews</TooltipContent>
+    </Tooltip>
+  )
   return (
     <div class="docs-dev-tools">
       <div
@@ -1514,6 +1602,9 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
               </Button>
               <TooltipContent sideOffset={8}>{editorError() || "Edit page"}</TooltipContent>
             </Tooltip>
+          </Show>
+          <Show when={studio}>
+            <StudioTrigger />
           </Show>
           <Toolbar aria-label="Docs DevTools" class="docs-dev-actions">
             <Tooltip type="description" closeDelay={120}>
@@ -1669,7 +1760,16 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
           class="docs-dev-editor-host"
           aria-hidden={!editingPage() ? "true" : undefined}
           inert={!editingPage()}
-        />
+        >
+          <div
+            ref={(node) => {
+              editorMount = node
+            }}
+          />
+          <Show when={studio}>
+            <StudioTrigger />
+          </Show>
+        </div>
       </div>
       <Show
         when={
@@ -1685,7 +1785,15 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
         closeOnOutsidePress
         onOpenChange={(open, detail) => {
           if (open) return
-          if (busy()) detail.cancel()
+          // The dock button handles its own toggle on click, after outside-press.
+          if (
+            view() === "studio" &&
+            detail.reason === "outside-press" &&
+            returnFocus &&
+            detail.event?.composedPath().includes(returnFocus)
+          )
+            return detail.cancel()
+          if (busy() || !canLeaveStudio()) detail.cancel()
           else {
             if (view() === "inspection") inspectionRequest?.abort()
             setView(undefined)
@@ -1701,23 +1809,29 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
             "--inspector-width": `${panelPosition().width}px`,
             "--inspector-height": `${panelPosition().height}px`,
           }}
-          initialFocus={view() === "inspection" ? "content" : undefined}
+          initialFocus={view() === "inspection" || view() === "studio" ? "content" : undefined}
           finalFocus={() => returnFocus ?? null}
         >
           <div class="docs-dev-heading">
             <div>
               <DialogTitle>{heading()}</DialogTitle>
               <DialogDescription class="docs-dev-description">
-                {view() === "inspection"
-                  ? "Published metadata, sources, evidence, and diagnostics for the current page."
-                  : view() === "theme"
-                    ? "Preview colors, typography, layout and motion."
-                    : "Edit navigation and site settings."}
+                {view() === "studio"
+                  ? "Page tools and local Autopilot reviews."
+                  : view() === "inspection"
+                    ? "Published metadata, sources, evidence, and diagnostics for the current page."
+                    : view() === "theme"
+                      ? "Preview colors, typography, layout and motion."
+                      : "Edit navigation and site settings."}
               </DialogDescription>
             </div>
             <DialogClose
               aria-label={
-                view() === "inspection" ? "Close page inspector" : "Close DevTools settings"
+                view() === "studio"
+                  ? "Close Studio"
+                  : view() === "inspection"
+                    ? "Close page inspector"
+                    : "Close DevTools settings"
               }
             >
               <Icon name="close" />
@@ -1739,7 +1853,25 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
               </Show>
             </div>
           </Show>
-          <Show when={view() !== "inspection"}>
+          <Show when={view() === "studio" && studio}>
+            {(tools) => {
+              const Panel = tools().panel
+              return (
+                <Panel
+                  editing={editingPage()}
+                  guard={(check) => {
+                    studioGuard = check
+                  }}
+                  edit={editPage}
+                  close={closeStudio}
+                  refresh={() =>
+                    editingPage() ? refreshEditedRoute(location.pathname) : location.reload()
+                  }
+                />
+              )
+            }}
+          </Show>
+          <Show when={view() !== "inspection" && view() !== "studio"}>
             <Show when={source()}>
               <Show
                 when={view() !== "theme"}
@@ -1807,14 +1939,17 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   )
 }
 
-const root = document.getElementById("docs-dev-toolbar")
-if (root)
-  render(
-    () => (
-      <DevToolbar
-        canInspect={root.hasAttribute("data-page-inspection")}
-        canEditPage={root.hasAttribute("data-page-editing")}
-      />
-    ),
-    root,
-  )
+export function mountDevToolbar(studio?: StudioTools) {
+  const root = document.getElementById("docs-dev-toolbar")
+  if (root)
+    render(
+      () => (
+        <DevToolbar
+          studio={studio}
+          canInspect={root.hasAttribute("data-page-inspection")}
+          canEditPage={root.hasAttribute("data-page-editing")}
+        />
+      ),
+      root,
+    )
+}

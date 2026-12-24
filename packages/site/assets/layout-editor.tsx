@@ -487,9 +487,11 @@ export function LayoutEditor(props: {
   document.addEventListener("contextmenu", openItemMenu, { signal })
   document.addEventListener("keydown", openItemMenu, { signal })
 
-  void untrack(() => props.request<Layout>("chrome-layout", {})).then(
+  void untrack(() =>
+    props.request<Layout | { unavailable: string }>("chrome-layout", { probe: true }),
+  ).then(
     (data) => {
-      if (!live) return
+      if (!live || "unavailable" in data) return
       setLayout(data)
       bindRegions(data.regions)
     },

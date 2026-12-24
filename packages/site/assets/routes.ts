@@ -204,6 +204,8 @@ export function mountRoutes(options: {
       const searchChanged = preferenceChanged || refresh || searchAttributesChanged
       main.tabIndex = -1
       commitChoice?.()
+      // Rebind an active editor only after a successful page replacement.
+      if (editorSource && !refresh) dispatchEvent(new Event("docs:page-change"))
       if (state) {
         const { revision, restore: restoreReading } = route.preserveReading()
         await options.afterChange(searchChanged || contextChange, refresh)

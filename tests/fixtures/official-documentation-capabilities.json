@@ -24,8 +24,8 @@
         "tests/studio.test.ts"
       ],
       "review": {
-        "environment": "Local Site with the Studio bridge",
-        "example": "Review source edits, restore a removed page, check phone and desktop layouts and build a public site.",
+        "environment": "DevTools on a local Site, with and without the optional inline editor",
+        "example": "Edit a paragraph on the page, review a source change, restore an archived page and preview the saved layout.",
         "exports": []
       }
     },

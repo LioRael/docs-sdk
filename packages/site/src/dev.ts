@@ -372,6 +372,7 @@ export async function serveDev(
   let styleWatcher: ReturnType<typeof watchInputs> | undefined
   let last: DevMessage | undefined
   let ogCache: DevOgCache | undefined
+  let sourceRevisions: Record<string, string> | undefined
   let proxy:
     | {
         routes: readonly string[]
@@ -467,6 +468,7 @@ export async function serveDev(
       if ("refreshCommonJs" in reply) return reportFailure(reply.event)
       lazy = false
       ogCache = reply.ogCache
+      sourceRevisions = reply.sourceRevisions
       await setProxy(reply.proxy)
       if (reply.event.webCacheReason) log(reply.event.webCacheReason)
       const ms = Math.round(performance.now() - start)
@@ -649,7 +651,13 @@ export async function serveDev(
         url.pathname.startsWith("/__docs/workbench/") ||
         (options.studio && url.pathname === "/__docs/studio"))
     )
-      return workbench(request, response, url, base)
+      return workbench(
+        request,
+        response,
+        url,
+        base,
+        ogCache?.revision === basename(base) ? sourceRevisions : undefined,
+      )
     if (url.pathname === "/__docs/inspect") {
       const { inspectPage } = await import("./dev-inspector.js")
       const page = await inspectPage(
@@ -670,6 +678,7 @@ export async function serveDev(
           "No published document for this route.",
       )
     }
+    if (options.studio) response.setHeader("content-security-policy", "frame-ancestors 'self'")
     if (handler) return handler(request, response)
     return servePublishedFile(request, response, url, base, basePath, withDevTools(basename(base)))
   }
@@ -700,7 +709,7 @@ export async function serveDev(
         )
       }
       const toolbar = workbench
-        ? `<link rel="stylesheet" data-docs-dev-runtime href="/__docs/workbench/toolbar.css"><div id="docs-dev-toolbar" style="display:contents"${status === 200 ? " data-page-inspection" + (canEditPage ? " data-page-editing" : "") : ""}></div><script type="module" data-docs-dev-runtime src="/__docs/workbench/toolbar.js"></script>`
+        ? `<link rel="stylesheet" data-docs-dev-runtime href="/__docs/workbench/toolbar.css"><div id="docs-dev-toolbar" style="display:contents"${status === 200 ? " data-page-inspection" + (canEditPage ? " data-page-editing" : "") : ""}></div><script type="module" data-docs-dev-runtime src="/__docs/workbench/${options.studio ? "studio" : "toolbar"}.js"></script>`
         : ""
       return html.replace("</body>", toolbar + client(revision) + "</body>")
     }

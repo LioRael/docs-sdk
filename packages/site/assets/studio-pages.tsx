@@ -1,17 +1,19 @@
-import { createSignal, For, Show, onCleanup, untrack } from "solid-js"
+import { createMemo, createSignal, For, Show, onCleanup, untrack } from "solid-js"
+import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu"
+import { Input } from "@ui-sdk/solid/input"
+import { Preview as DevicePreview } from "./studio-preview.tsx"
 import { Button } from "@ui-sdk/solid/button"
 import {
   call,
   Check,
   Choice,
   Confirm,
-  download,
   FileDiff,
   Icon,
   TextField,
   type Settings,
 } from "./studio-controls.tsx"
-import { request, Workbench, type Page } from "./workbench-editor.tsx"
+import { request, type Page } from "./workbench-editor.tsx"
 
 type FileChange = { file: string; before: string | null; after: string | null }
 type Preview = {
@@ -25,10 +27,13 @@ export function Pages(props: {
   pages: Page[]
   page?: Page
   settings: Settings
-  select(page: Page): void
-  guard(check?: () => boolean): void
+  edit(page: Page): void
+  source(page: Page): void
+  reserve(): boolean
+  release(): void
+  guard(check: () => boolean): () => void
   refresh(file?: string): Promise<void>
-  preview(): void
+  editing: boolean
 }) {
   type Action = "new" | "move" | "archive" | "archives"
   type Archived = { file: string; review: string }
@@ -42,18 +47,25 @@ export function Pages(props: {
   const [review, setReview] = createSignal<Preview>()
   const [error, setError] = createSignal("")
   const [busy, setBusy] = createSignal(false)
-  let clean: (() => boolean) | undefined
+  const [query, setQuery] = createSignal("")
+  const [filter, setFilter] = createSignal("all")
+  const [limit, setLimit] = createSignal(30)
+  const filtered = createMemo(() => {
+    const term = query().toLowerCase().trim()
+    return props.pages.filter(
+      (page) =>
+        (filter() === "all" || filter() === (page.file ? "local" : "generated")) &&
+        (!term ||
+          [page.title, page.file, page.route, page.key].join(" ").toLowerCase().includes(term)),
+    )
+  })
   function canLeave() {
-    return !busy() && !(action() && (path() || title())) && (clean?.() ?? true)
+    return !busy() && !(action() && (path() || title()))
   }
-  untrack(() => props.guard(canLeave))
-  onCleanup(() => props.guard())
+  const unregister = untrack(() => props.guard(canLeave))
+  if (unregister) onCleanup(unregister)
 
   function change(next?: Action) {
-    if (clean && !clean()) {
-      setError("Save or discard the current page draft first.")
-      return
-    }
     setTitle("")
     setPath("")
     setError("")
@@ -62,10 +74,7 @@ export function Pages(props: {
   }
   async function manageArchive(item?: Archived, restore = false) {
     if (busy()) return
-    if (clean && !clean()) {
-      setError("Save or discard the current draft first.")
-      return
-    }
+    if (item && !props.reserve()) return
     setError("")
     setBusy(true)
     try {
@@ -90,6 +99,7 @@ export function Pages(props: {
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
     } finally {
+      if (item) props.release()
       setBusy(false)
     }
   }
@@ -116,7 +126,7 @@ export function Pages(props: {
   }
 
   async function submit(apply: boolean) {
-    if (busy()) return
+    if (busy() || (apply && !props.reserve())) return
     setBusy(true)
     setError("")
     try {
@@ -141,41 +151,56 @@ export function Pages(props: {
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
     } finally {
+      if (apply) props.release()
       setBusy(false)
     }
   }
   return (
     <>
-      <div class="row">
-        <h1>
-          {action()
-            ? {
-                new: "New page",
-                move: "Move page",
-                archive: "Archive page",
-                archives: "Archived pages",
-              }[action()!]
-            : "Pages"}
-        </h1>
-        <Show when={!action()}>
-          <div class="actions">
-            <Button disabled={busy()} onClick={() => void manageArchive(undefined, true)}>
-              Archived pages
-            </Button>
-            <Button disabled={busy() || !props.page?.file} onClick={() => void manageArchive()}>
-              Archive page
-            </Button>
-            <Button disabled={!props.page} onClick={props.preview}>
-              Visual editor
-            </Button>
-            <Button disabled={!props.page?.file} onClick={() => change("move")}>
-              Move page
-            </Button>
-            <Button data-variant="solid" onClick={() => change("new")}>
-              <Icon name="add" />
-              New page
-            </Button>
-          </div>
+      <div class="docs-studio-row">
+        <Show
+          when={action()}
+          fallback={
+            <>
+              <div>
+                <strong>{props.page?.title ?? "This page"}</strong>
+                <small>{props.page?.file ?? props.page?.origin?.source ?? location.pathname}</small>
+              </div>
+              <Menu
+                onAction={(value) => {
+                  if (value === "move") change("move")
+                  if (value === "archive") void manageArchive()
+                  if (value === "archives") void manageArchive(undefined, true)
+                }}
+              >
+                <MenuTrigger aria-label="Page actions">
+                  <Icon name="more" />
+                </MenuTrigger>
+                <MenuContent class="docs-control-menu" align="end" sideOffset={4}>
+                  <MenuItem value="move" disabled={!props.page?.file}>
+                    Move page
+                  </MenuItem>
+                  <MenuItem value="archive" disabled={!props.page?.file}>
+                    Archive page
+                  </MenuItem>
+                  <MenuItem value="archives">Archived pages</MenuItem>
+                </MenuContent>
+              </Menu>
+            </>
+          }
+        >
+          {(name) => (
+            <strong>
+              {
+                {
+                  new: "New page",
+                  move: "Move page",
+                  archive: "Archive page",
+                  archives: "Archived pages",
+                }[name()]
+              }
+            </strong>
+          )}
         </Show>
       </div>
       <Show when={error()}>
@@ -184,22 +209,88 @@ export function Pages(props: {
       <Show
         when={action()}
         fallback={
-          <Workbench
-            studio={{
-              pages: props.pages,
-              initial: props.page,
-              selected: props.select,
-              download,
-              guard: (check) => {
-                clean = check
-              },
-              saved: () => void props.refresh(),
-            }}
-          />
+          <>
+            <div class="docs-studio-actions">
+              <Button disabled={busy()} onClick={() => change("new")}>
+                <Icon name="add" /> New page
+              </Button>
+              <Show when={props.page}>
+                {(page) => (
+                  <>
+                    <Show
+                      when={
+                        props.settings.editor && !props.editing && page().file?.match(/\.mdx?$/)
+                      }
+                    >
+                      <Button onClick={() => props.edit(page())}>Edit page</Button>
+                    </Show>
+                    <Button onClick={() => props.source(page())}>
+                      {page().file ? "View source" : "Create source"}
+                    </Button>
+                  </>
+                )}
+              </Show>
+              <DevicePreview route={location.pathname + location.search} />
+            </div>
+            <div class="docs-studio-row">
+              <Input
+                type="search"
+                aria-label="Find a page"
+                placeholder="Find a page or source"
+                value={query()}
+                onValueChange={setQuery}
+              />
+              <Choice
+                hiddenLabel
+                label="Source type"
+                value={filter()}
+                change={setFilter}
+                items={[
+                  { value: "all", label: "All pages" },
+                  { value: "local", label: "Authored" },
+                  { value: "generated", label: "Generated" },
+                ]}
+              />
+            </div>
+            <Show when={query().trim() || filter() !== "all"}>
+              <div class="docs-studio-item-list">
+                <For
+                  each={filtered().slice(0, limit())}
+                  fallback={<p class="docs-studio-empty">No matching pages.</p>}
+                >
+                  {(page) => (
+                    <div class="docs-studio-item">
+                      <Button
+                        class="docs-studio-page-row"
+                        aria-current={props.page?.key === page.key ? "page" : undefined}
+                        onClick={() => props.edit(page)}
+                      >
+                        <span>
+                          {page.title}
+                          <small>{page.route}</small>
+                        </span>
+                      </Button>
+                      <a
+                        href={"/__docs/inspect?route=" + encodeURIComponent(page.route)}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={"Evidence for " + page.title}
+                      >
+                        Evidence <Icon name="launch" />
+                      </a>
+                    </div>
+                  )}
+                </For>
+                <Show when={filtered().length > limit()}>
+                  <Button onClick={() => setLimit((n) => n + 30)}>More pages</Button>
+                </Show>
+              </div>
+            </Show>
+          </>
         }
       >
         <Show when={action() === "archive" || action() === "archives"}>
-          <div class="actions">
+          <div class="docs-studio-actions">
             <Button disabled={busy()} onClick={() => change()}>
               Back to pages
             </Button>
@@ -213,7 +304,7 @@ export function Pages(props: {
                 </p>
                 <For each={item().removed}>{(route) => <code>{route}</code>}</For>
                 <FileDiff file={item().file} before={item().source} after={null} />
-                <div class="actions">
+                <div class="docs-studio-actions">
                   <Confirm
                     title="Remove this page from the project?"
                     trigger="Archive reviewed page"
@@ -227,10 +318,10 @@ export function Pages(props: {
             )}
           </Show>
           <Show when={action() === "archives"}>
-            <div class="item-list">
-              <For each={archives()} fallback={<p class="empty">No local archives.</p>}>
+            <div class="docs-studio-item-list">
+              <For each={archives()} fallback={<p class="docs-studio-empty">No local archives.</p>}>
                 {(item) => (
-                  <div class="item">
+                  <div class="docs-studio-item">
                     <div>
                       <strong>{item.file}</strong>
                       <small>{item.review.slice(0, 12)}</small>
@@ -252,7 +343,7 @@ export function Pages(props: {
           </Show>
         </Show>
         <Show when={action() === "new" || action() === "move"}>
-          <fieldset class="panel stack" disabled={busy()}>
+          <fieldset class="docs-studio-panel docs-studio-stack" disabled={busy()}>
             <Show
               when={action() === "new"}
               fallback={
@@ -287,7 +378,7 @@ export function Pages(props: {
             <Show when={action() === "move"}>
               <Check label="Redirect the old URL" checked={redirect()} change={set(setRedirect)} />
             </Show>
-            <div class="actions">
+            <div class="docs-studio-actions">
               <Button disabled={busy()} onClick={() => change()}>
                 Cancel
               </Button>
@@ -298,7 +389,7 @@ export function Pages(props: {
           </fieldset>
           <Show when={review()}>
             {(plan) => (
-              <div class="stack">
+              <div class="docs-studio-stack">
                 <For each={plan().routes}>
                   {(route) => (
                     <p>
@@ -315,7 +406,7 @@ export function Pages(props: {
                   )}
                 </For>
                 <For each={plan().files}>{(file) => <FileDiff {...file} />}</For>
-                <div class="actions">
+                <div class="docs-studio-actions">
                   <Button
                     data-agent-confirm="Writes reviewed page files"
                     data-variant="solid"

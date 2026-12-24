@@ -627,8 +627,8 @@
     },
     {
       "path": ["summaries", "cli.studio"],
-      "from": "Edit pages, preview the site and review changes locally.",
-      "value": "在本地编辑页面、预览站点并审阅变更。"
+      "from": "Edit in DevTools and review Autopilot changes on your local site.",
+      "value": "在本地站点使用 DevTools 编辑页面，审阅 Autopilot 建议的修改。"
     },
     {
       "path": ["summaries", "autopilot.init"],

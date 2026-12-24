@@ -4,7 +4,8 @@ import { join, posix } from "node:path"
 import { fileURLToPath } from "node:url"
 import { newDocument } from "@docs-sdk-dev/node/internal/authoring"
 import type { IncomingMessage, ServerResponse } from "node:http"
-import type { Manifest } from "@docs-sdk-dev/reader"
+import { documentEntityId, variantId, type Manifest } from "@docs-sdk-dev/reader"
+import { contextParameter } from "@docs-sdk-dev/web/context-url"
 import { previewScaffold } from "@docs-sdk-dev/node/internal/registry"
 import {
   applyArchive,
@@ -50,11 +51,46 @@ const fileError = () =>
     "Choose a locally owned Markdown, MDX or native JSON page.",
   )
 
+// Impact reports identify semantic variants. A single authored page can have
+// several of them at one site route, with reading choices carried in the URL.
+function reviewLinks(manifest: Manifest) {
+  const hidden = new Set(
+    (manifest.dimensionDeclarations ?? []).flatMap(({ definitions }) =>
+      Object.entries(definitions).flatMap(([name, axis]) => (axis.url === false ? [name] : [])),
+    ),
+  )
+  return (doc: Manifest["documents"][number]) => {
+    const id = documentEntityId(doc.identity)
+    const edition = doc.identity.dimensions
+    const links: Record<string, string> = { [variantId(id, edition)]: "" }
+    const selectors = [
+      doc.contextDefaults ?? doc.availability,
+      ...(doc.contextVariants ?? []).map((variant) => variant.context),
+    ]
+    for (const selector of selectors) {
+      if (!selector) continue
+      const context = { ...doc.availability, ...selector }
+      const params = new URLSearchParams()
+      for (const [name, value] of Object.entries(context)) {
+        if (!Object.hasOwn(edition, name) && !hidden.has(name))
+          params.set(contextParameter(name), value)
+      }
+      links[variantId(id, { ...edition, ...context })] = params.size ? "?" + params : ""
+    }
+    return links
+  }
+}
+
 // Trust only revisions from the active publication. Inline
 // edits also require an unambiguous mapping from rendered sections to the file.
-function publishedMarkdown(document: Manifest["documents"][number] | undefined, file: string) {
+function publishedMarkdown(
+  document: Manifest["documents"][number] | undefined,
+  file: string,
+  revisions?: Readonly<Record<string, string>>,
+) {
   const sections =
     document?.mode === "markdown" &&
+    !document.contextVariants?.length &&
     !document.template &&
     document.origin?.kind !== "generated" &&
     document.origin?.kind !== "overlay"
@@ -63,8 +99,11 @@ function publishedMarkdown(document: Manifest["documents"][number] | undefined, 
         )
       : []
   const revision =
-    !document?.origin && !document?.provenance.some((item) => item.git)
-      ? sections.flatMap(({ provenance }) => provenance).find((item) => item.revision)?.revision
+    document &&
+    !document.origin &&
+    !document.provenance.some((item) => item.git) &&
+    document.provenance.some((item) => item.layer === "entry" && item.source === file)
+      ? revisions?.[file]
       : undefined
   return { sections, revision }
 }
@@ -136,6 +175,7 @@ export function workbenchHandler(
     response: ServerResponse,
     url: URL,
     directory: string,
+    revisions?: Readonly<Record<string, string>>,
   ) => {
     const host = request.headers.host ?? ""
     const peer = request.socket.remoteAddress
@@ -152,10 +192,7 @@ export function workbenchHandler(
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
         "content-security-policy":
-          "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'" +
-          (studio && url.pathname === "/__docs/studio"
-            ? "; frame-src 'self'; img-src data: 'self'"
-            : ""),
+          "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
       })
       response.end(body)
     }
@@ -179,18 +216,31 @@ export function workbenchHandler(
         return
       }
       if (studio && request.method === "GET" && url.pathname === "/__docs/studio") {
-        const sheets = await Promise.all([
-          readFile(new URL(import.meta.resolve("@ui-sdk/core/layer.css")), "utf8"),
-          readFile(new URL(import.meta.resolve("@ui-sdk/core/web.css")), "utf8"),
-          readFile(new URL("../assets/studio.css", import.meta.url), "utf8"),
-        ])
-        send(
-          200,
-          "text/html; charset=utf-8",
-          '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Docs Studio</title><link rel="icon" href="data:,"><style>' +
-            sheets.join("\n") +
-            '</style><div id="studio"></div><script type="module" src="/__docs/workbench/studio.js"></script></html>',
+        // Enter DevTools on a real document, including projects mounted under a base path.
+        const manifest = JSON.parse(
+          await readFile(join(directory, "manifest.json"), "utf8"),
+        ) as Manifest
+        const authored = manifest.documents.find(
+          (doc) =>
+            doc.mode === "markdown" &&
+            !doc.template &&
+            !doc.contextVariants?.length &&
+            doc.provenance.some(
+              ({ source, layer, git }) =>
+                layer === "entry" && !git && /^content\/.+\.mdx?$/.test(source),
+            ),
         )
+        const page = authored ?? manifest.documents[0]
+        const target = new URL("http://" + host)
+        target.pathname = (manifest.basePath ?? "") + (page?.route ?? "/")
+        if (editor && authored) target.searchParams.set("__docs_edit", "1")
+        response
+          .writeHead(302, {
+            location: target.href,
+            "cache-control": "no-store",
+            "content-security-policy": "frame-ancestors 'none'",
+          })
+          .end()
         return
       }
       if (request.method === "GET" && url.pathname === path + "/studio.js") {
@@ -281,10 +331,16 @@ export function workbenchHandler(
         return
       }
       if (request.method === "GET" && url.pathname === path + "/toolbar.css") {
+        const styles = [new URL("../assets/dev-toolbar.css", import.meta.url)]
+        if (studio)
+          styles.push(
+            new URL(import.meta.resolve("@docs-sdk-dev/web/segmented-control.css")),
+            new URL("../assets/studio.css", import.meta.url),
+          )
         send(
           200,
           "text/css",
-          await readFile(new URL("../assets/dev-toolbar.css", import.meta.url), "utf8"),
+          (await Promise.all(styles.map((file) => readFile(file, "utf8")))).join("\n"),
         )
         return
       }
@@ -411,7 +467,19 @@ export function workbenchHandler(
             result = await saveDevLayout(root, body.revision, body.changes)
             await publishSourceEdit()
           } else {
-            const layout = await readDevLayout(root)
+            const layout = await readDevLayout(root).catch((error: unknown) => {
+              if (
+                fieldsOf(input).probe === true &&
+                isDocsError(error) &&
+                error.code === "DOCS_DEV_CONFIG"
+              )
+                return { unavailable: error.message }
+              throw error
+            })
+            if ("unavailable" in layout) {
+              result = layout
+              break
+            }
             const manifest = JSON.parse(
               await readFile(join(directory, "manifest.json"), "utf8"),
             ) as Manifest
@@ -433,7 +501,18 @@ export function workbenchHandler(
             await readFile(join(directory, "manifest.json"), "utf8"),
           ) as Manifest
           const body: unknown = input
-          result = await organizeSidebar(root, manifest, body)
+          // Capability probes can legitimately find custom navigation. Actual edits still fail.
+          result = await organizeSidebar(root, manifest, body).catch((error: unknown) => {
+            const input = fieldsOf(body)
+            if (
+              input.probe === true &&
+              !("revision" in input || "rows" in input) &&
+              isDocsError(error) &&
+              error.code === "DOCS_SIDEBAR_AUTHORED"
+            )
+              return { unavailable: error.message }
+            throw error
+          })
           if (body && typeof body === "object" && "revision" in body) await publishSourceEdit()
           break
         }
@@ -452,11 +531,18 @@ export function workbenchHandler(
             const document = manifest.documents.find((doc) =>
               doc.provenance.some((item) => item.layer === "entry" && item.source === file),
             )
-            result = await workbenchSource(root, file, publishedMarkdown(document, file).revision)
+            result = await workbenchSource(
+              root,
+              file,
+              publishedMarkdown(document, file, revisions).revision,
+            )
             break
           }
+          const links =
+            studio && url.pathname === path + "/pages" ? reviewLinks(manifest) : undefined
           const pages = manifest.documents.map((doc) => ({
             key: doc.key,
+            ...(links && { reviewQueries: links(doc) }),
             title: doc.title,
             route: (manifest.basePath ?? "") + doc.route,
             identity: doc.identity,
@@ -568,12 +654,15 @@ export function workbenchHandler(
             const requestedRoute = fieldsOf(input).route
             const matches = pages.filter(({ route }) => route === requestedRoute)
             const page = matches.length === 1 && matches[0]
+            if (studio && page && fieldsOf(input).probe === true && !page.file?.match(/\.mdx?$/)) {
+              result = {
+                unavailable: "This page is read-only here. Open Studio for source options.",
+              }
+              break
+            }
             if (!page || !page.file) throw new Error("This route has no unambiguous local source.")
             const document = manifest.documents.find(({ key }) => key === page.key)
-            const { sections, revision } = publishedMarkdown(
-              document?.contextVariants?.length ? undefined : document,
-              page.file,
-            )
+            const { sections, revision } = publishedMarkdown(document, page.file, revisions)
             const source = await inlineWorkbenchSource(root, page.file, page.title, revision)
             const bodySections = sections
               .filter(({ provenance }) =>

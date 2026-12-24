@@ -76,7 +76,7 @@ export const guideTopics = {
     path: [
       "Inspect docs.autopilot.json and review the enrolled sources. Use docs autopilot history or docs autopilot show <review> for existing reviews.",
       "Run docs autopilot run --since <git-ref> to save a checked proposal. Only use --agent or --allow-execute with permission for that provider or command.",
-      "Read the diff, evidence and checks. Use docs studio to review visually. Apply only the approved ready review, then build separately. Replan when inputs change.",
+      "Read the diff, evidence and checks. Use docs studio to review in the DevTools panel on your site. Apply only the approved ready review, then build separately. Replan when inputs change.",
     ],
     operations: [
       "autopilot.history",

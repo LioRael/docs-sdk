@@ -85,8 +85,8 @@ export function RunDialog(props: {
         New run
       </DialogTrigger>
       <DialogBackdrop />
-      <DialogContent class="run-dialog">
-        <div class="stack">
+      <DialogContent class="docs-studio docs-studio-run">
+        <div class="docs-studio-stack">
           <DialogTitle>Run Autopilot</DialogTitle>
           <DialogDescription>
             Check current files and save a review locally. Applying the changes is a separate step.
@@ -151,7 +151,7 @@ export function RunDialog(props: {
               change={useAgent}
             />
           </Show>
-          <div class="actions">
+          <div class="docs-studio-actions">
             <DialogClose>Cancel</DialogClose>
             <Button
               data-variant="solid"
@@ -179,16 +179,18 @@ export function Runs(props: {
   open(id: string): void
 }) {
   return (
-    <div class="item-list">
+    <div class="docs-studio-item-list">
       <For
         each={props.items}
-        fallback={<p class="empty">Start a run to see its checks and proposed changes here.</p>}
+        fallback={
+          <p class="docs-studio-empty">Start a run to see its checks and proposed changes here.</p>
+        }
       >
         {(run) => (
-          <div class="item">
+          <div class="docs-studio-item">
             <div>
-              <div class="inline">
-                <span class="status" data-status={state(run)}>
+              <div class="docs-studio-inline">
+                <span class="docs-studio-status" data-status={state(run)}>
                   {state(run)}
                 </span>
                 <strong>{run.request || "Documentation review"}</strong>
@@ -199,7 +201,7 @@ export function Runs(props: {
               </small>
             </div>
             <Button
-              class="open-review"
+              class="docs-studio-open-review"
               disabled={props.busy}
               onClick={() => props.open(run.review)}
               aria-label={"Open review " + run.review.slice(0, 10)}
@@ -216,15 +218,15 @@ export function Runs(props: {
 
 export function Checks(props: { run: AutopilotReview }) {
   return (
-    <div class="item-list">
+    <div class="docs-studio-item-list">
       <For each={props.run.checks}>
         {(check) => (
-          <div class="item">
+          <div class="docs-studio-item">
             <div>
               <strong>{check.name}</strong>
               <small>{check.detail}</small>
             </div>
-            <span class="status" data-status={check.status}>
+            <span class="docs-studio-status" data-status={check.status}>
               {check.status}
             </span>
           </div>
@@ -232,7 +234,7 @@ export function Checks(props: { run: AutopilotReview }) {
       </For>
       <Show when={props.run.agent}>
         {(agent) => (
-          <div class="item">
+          <div class="docs-studio-item">
             <div>
               <strong>
                 {agent().provider} · {agent().attempts} attempts
@@ -257,7 +259,7 @@ export function Checks(props: { run: AutopilotReview }) {
 
 function Evidence(props: { change: AutopilotCodeChange }) {
   return (
-    <details class="evidence">
+    <details class="docs-studio-evidence">
       <summary>
         {props.change.name} · {props.change.repository}/{props.change.file}:{props.change.line}
       </summary>
@@ -282,10 +284,26 @@ export function Findings(props: {
   run: AutopilotReview
   pages: Page[]
   edit(page: Page, line?: number): void
+  source(page: Page, line?: number): void
 }) {
   const [term, setTerm] = createSignal("")
   const [severity, setSeverity] = createSignal("all")
   const [limit, setLimit] = createSignal(50)
+  const destinations = createMemo(() => {
+    const targets = new Map<string, Page>()
+    const files = new Map<string, Page | undefined>()
+    for (const page of props.pages) {
+      targets.set(page.key, page)
+      for (const [id, query] of Object.entries(page.reviewQueries ?? {})) {
+        targets.set(id, query ? { ...page, route: page.route + query } : page)
+      }
+      // Generated pages and coverage gaps can both lack a source. Only
+      // fall back to a file when it identifies one page unambiguously.
+      if (page.file) files.set(page.file, files.has(page.file) ? undefined : page)
+    }
+    return (item: AutopilotFinding) =>
+      (item.target && targets.get(item.target)) || (item.file ? files.get(item.file) : undefined)
+  })
   const matches = createMemo(() => {
     const query = term().trim().toLowerCase()
     const kinds = filteredKinds[props.view]
@@ -315,7 +333,7 @@ export function Findings(props: {
   return (
     <>
       <Show when={props.view === "examples"}>
-        <div class="panel">
+        <div class="docs-studio-panel">
           <Show
             when={verified()}
             fallback={
@@ -326,9 +344,9 @@ export function Findings(props: {
             }
           >
             {(check) => (
-              <div class="row">
+              <div class="docs-studio-row">
                 <strong>{check().detail}</strong>
-                <span class="status" data-status={check().status}>
+                <span class="docs-studio-status" data-status={check().status}>
                   {check().status}
                 </span>
               </div>
@@ -337,7 +355,7 @@ export function Findings(props: {
         </div>
       </Show>
       <Show when={props.view === "insights"}>
-        <div class="panel">
+        <div class="docs-studio-panel">
           <Show
             when={questions()}
             fallback={
@@ -349,7 +367,7 @@ export function Findings(props: {
           >
             {(list) => (
               <>
-                <div class="row">
+                <div class="docs-studio-row">
                   <h2>Regression questions ({list().length})</h2>
                   <Button
                     onClick={() =>
@@ -369,7 +387,7 @@ export function Findings(props: {
         </div>
       </Show>
       <Show when={props.view === "coverage"}>
-        <div class="panel">
+        <div class="docs-studio-panel">
           <h2>Evidence from code</h2>
           <p>
             {props.run.changes.length} changed or inventoried declarations, versions and endpoints.
@@ -388,7 +406,7 @@ export function Findings(props: {
           </details>
         </div>
       </Show>
-      <div class="row">
+      <div class="docs-studio-row">
         <Input
           type="search"
           aria-label={"Search " + titles[props.view]}
@@ -409,21 +427,22 @@ export function Findings(props: {
           ]}
         />
       </div>
-      <div class="item-list">
+      <div class="docs-studio-item-list">
         <For
           each={items().slice(0, limit())}
-          fallback={<p class="empty">No matching findings in this review.</p>}
+          fallback={<p class="docs-studio-empty">No matching findings in this review.</p>}
         >
           {(item) => {
-            const page = () =>
-              props.pages.find((page) => page.file === item.file || page.key === item.target)
+            const page = () => destinations()(item)
+            const line = (target: Page) =>
+              item.file && item.file === target.file ? item.line : undefined
             const change = () =>
               item.change !== undefined ? props.run.changes[item.change] : undefined
             return (
-              <div class="item finding">
+              <div class="docs-studio-item docs-studio-finding">
                 <div>
-                  <div class="inline">
-                    <span class="status" data-status={item.severity}>
+                  <div class="docs-studio-inline">
+                    <span class="docs-studio-status" data-status={item.severity}>
                       {item.severity}
                     </span>
                     <strong>{item.kind}</strong>
@@ -439,7 +458,16 @@ export function Findings(props: {
                 </div>
                 <Show when={page()}>
                   {(target) => (
-                    <Button onClick={() => props.edit(target(), item.line)}>Open page</Button>
+                    <div class="docs-studio-actions">
+                      <Button onClick={() => props.edit(target(), line(target()))}>
+                        Open page
+                      </Button>
+                      <Show when={target().file}>
+                        <Button onClick={() => props.source(target(), line(target()))}>
+                          View source
+                        </Button>
+                      </Show>
+                    </div>
                   )}
                 </Show>
               </div>
@@ -464,19 +492,19 @@ export function Changes(props: {
   return (
     <>
       <Checks run={props.run} />
-      <div class="stack">
+      <div class="docs-studio-stack">
         <For
           each={props.run.files}
-          fallback={<p class="empty">No edits were proposed in this run.</p>}
+          fallback={<p class="docs-studio-empty">No edits were proposed in this run.</p>}
         >
           {(file) => <FileDiff {...file} />}
         </For>
         <Show when={props.run.status === "ready"}>
-          <div class="row">
-            <span class="status" data-status={state(props.run)}>
+          <div class="docs-studio-row">
+            <span class="docs-studio-status" data-status={state(props.run)}>
               {state(props.run)}
             </span>
-            <div class="actions">
+            <div class="docs-studio-actions">
               <Show when={props.run.state !== "planned" && props.run.state !== "reverted"}>
                 <Confirm
                   busy={props.busy}
@@ -491,7 +519,7 @@ export function Changes(props: {
                 <Confirm
                   busy={props.busy}
                   title="Write these changes?"
-                  description="Save the reviewed files in this project. The local publication stays unchanged until the next build."
+                  description="Save the reviewed files and rebuild the local preview. This does not deploy the site."
                   trigger="Apply changes"
                   confirm="Write files"
                   action={() => props.act("apply")}

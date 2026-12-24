@@ -5,7 +5,7 @@ Edit a local Markdown or MDX page directly in a Docs Site. The editor uses the a
 ## Edit a page
 
 1. Use a checkout with the Editor and Site from the same revision. To try the Editor in a separate local project using that Site build, run `npm pack ./packages/editor` from the checkout and install the resulting tarball there with `npm install --save-dev /path/to/editor.tgz`. The Editor is currently a private workspace package.
-2. Start the site with `docs dev --workbench` in a trusted workspace. Open **Docs DevTools** and choose **Edit page**.
+2. Start the site with `docs dev --workbench` in a trusted workspace. Open **Docs DevTools** and choose **Edit page**. To enter Edit mode directly and keep editing after you save or follow a page link, run `docs studio` and open the URL printed in the terminal.
 3. Click the text to edit it. Drag across adjacent paragraphs or headings to replace a passage. Select plain paragraph text to open the formatting toolbar for bold, italic and strikethrough. Press Alt+F10 to focus the tools. Escape hides them and returns to the selection.
 4. Choose **Save page** or press ⌘S on macOS or Ctrl+S on Windows and Linux. The local server checks the draft against the current source and rebuilds the page and outline.
 

@@ -1,7 +1,7 @@
 import { resolveWorkbenchEditor } from "./workbench-compile.js"
 import { stat } from "node:fs/promises"
 import { join } from "node:path"
-import { siteAccessFile } from "@docs-sdk-dev/node/internal/site-build"
+import { siteWeb } from "./web.js"
 import {
   createSemanticIndexBuilder,
   createManifestBuilder,
@@ -10,7 +10,6 @@ import {
   createProjectionCache,
   DocsError,
 } from "@docs-sdk-dev/core"
-import { buildProjectSnapshot } from "./build.js"
 import {
   capture,
   digest,
@@ -19,7 +18,9 @@ import {
 } from "@docs-sdk-dev/node/internal/project"
 import type { DevEvent, DevMessage } from "./dev.js"
 import {
+  buildSnapshot,
   openCompilationStores,
+  siteAccessFile,
   type OgCacheObservation,
 } from "@docs-sdk-dev/node/internal/site-build"
 
@@ -29,7 +30,12 @@ export interface DevOgCache {
 }
 
 export type DevBuildReply =
-  | { event: Omit<DevEvent, "ms">; ogCache: DevOgCache; proxy?: Readonly<Record<string, string>> }
+  | {
+      event: Omit<DevEvent, "ms">
+      ogCache: DevOgCache
+      sourceRevisions?: Record<string, string>
+      proxy?: Readonly<Record<string, string>>
+    }
   | { event: Extract<DevMessage, { type: "failed" }>; refreshCommonJs: boolean }
 
 async function openDevCaches(root: string) {
@@ -72,23 +78,20 @@ export function createDevBuilder(root: string, ssr = false, workbench = false) {
       const previousCollections = assemblies.collectionStats()
       const { hits, misses } = projections.stats()
       const ogCache = Object.create(null) as DevOgCache["documents"]
-      const result = await buildProjectSnapshot(
-        root,
-        snapshot,
-        {
-          includeDrafts: true,
-          editorSource: editor,
-          accessSsr: true,
-          ...(ssr && { ssr, requestOnly: true, stateRoot }),
-          projections,
-          assemblies,
-          builders,
-          onOgCache(document, observation) {
-            ogCache[document] = observation
-          },
+      const result = await buildSnapshot(root, snapshot, {
+        // The source panel guards drafts even without the optional inline editor.
+        withWeb: siteWeb(ssr || workbench, workbench),
+        includeDrafts: true,
+        editorSource: editor,
+        accessSsr: true,
+        ...(ssr && { ssr, requestOnly: true, stateRoot }),
+        projections,
+        assemblies,
+        builders,
+        onOgCache(document, observation) {
+          ogCache[document] = observation
         },
-        ssr || workbench,
-      )
+      })
       const accessAware =
         result.serverDirectory &&
         (await stat(join(stateRoot, result.serverDirectory, siteAccessFile)).then(
@@ -100,6 +103,15 @@ export function createDevBuilder(root: string, ssr = false, workbench = false) {
         sourceAfter = assemblies.sources!.stats()
       return {
         ogCache: { revision: result.buildRevision, documents: ogCache },
+        // Keep local input digests with the dev build, including template pages
+        // whose published sections do not carry the authored Markdown revision.
+        sourceRevisions: workbench
+          ? Object.fromEntries(
+              [...snapshot.files]
+                .filter(([name, input]) => /^content\/.+\.mdx?$/.test(name) && !input.git)
+                .map(([name, input]) => [name, input.revision]),
+            )
+          : undefined,
         proxy: result.devProxy,
         event: {
           type: "built",

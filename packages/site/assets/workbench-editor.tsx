@@ -16,6 +16,7 @@ import { Textarea } from "@ui-sdk/solid/textarea"
 
 export type Page = {
   key: string
+  reviewQueries?: Record<string, string>
   title: string
   route: string
   file?: string
@@ -200,7 +201,6 @@ function groupDocuments(pages: Page[]) {
 function DocumentList(props: {
   folder: Folder
   selected?: Page
-  expand?: boolean
   busy: boolean
   choose(page: Page): void
 }) {
@@ -211,17 +211,15 @@ function DocumentList(props: {
           <li>
             <details
               open={
-                props.expand ||
-                (!!props.selected &&
-                  (props.selected.identity.scope + "/" + props.selected.identity.id).startsWith(
-                    folder.path,
-                  ))
+                !!props.selected &&
+                (props.selected.identity.scope + "/" + props.selected.identity.id).startsWith(
+                  folder.path,
+                )
               }
             >
               <summary>{name}</summary>
               <DocumentList
                 folder={folder}
-                expand={props.expand}
                 selected={props.selected}
                 busy={props.busy}
                 choose={props.choose}
@@ -299,12 +297,10 @@ function revealLine(input: HTMLTextAreaElement, line: number) {
 
 export function Workbench(props: {
   studio?: {
-    initial?: Page
-    pages: Page[]
-    selected(page: Page): void
+    initial: Page
     saved(): void
     download(file: string, source: string): void
-    guard(check?: () => boolean): void
+    guard(check: () => boolean): () => void
   }
 }) {
   let editor: HTMLTextAreaElement | undefined
@@ -317,16 +313,7 @@ export function Workbench(props: {
   const [format, setFormat] = createSignal("overlay")
   const [status, setStatus] = createSignal("")
   const [busy, setBusy] = createSignal(true)
-  const [query, setQuery] = createSignal("")
-  const filtered = createMemo(() => {
-    const term = query().trim().toLowerCase()
-    return term
-      ? pages().filter((page) =>
-          [page.title, page.file, page.route, page.key].join(" ").toLowerCase().includes(term),
-        )
-      : pages()
-  })
-  const tree = createMemo(() => groupDocuments(filtered()))
+  const tree = createMemo(() => groupDocuments(pages()))
   const dirty = () => source() && source()!.source !== draft()
   async function run(operation: () => Promise<void>) {
     setBusy(true)
@@ -344,7 +331,6 @@ export function Workbench(props: {
       ? await request<Source>("source", { file: selected.file })
       : undefined
     setPage(selected)
-    untrack(() => props.studio?.selected(selected))
     setSource(loaded)
     setDraft(loaded?.source ?? "")
     setReview(undefined)
@@ -352,13 +338,12 @@ export function Workbench(props: {
   }
   async function loadPages() {
     try {
-      const list = props.studio?.pages ?? (await request<Page[]>("pages", {}))
-      setPages(list)
       const initial = props.studio?.initial
-      const first = list.find((page) => page.key === initial?.key) ?? list[0]
-      if (first) await open(first)
+      const list = initial ? [initial] : await request<Page[]>("pages", {})
+      setPages(list)
+      if (list[0]) await open(list[0])
       const line = initial?.line
-      if (line && initial.key === first?.key && initial.file) {
+      if (line && initial.file) {
         requestAnimationFrame(() => {
           if (editor?.isConnected && page()?.key === initial.key) revealLine(editor, line)
         })
@@ -372,8 +357,8 @@ export function Workbench(props: {
   function canLeave() {
     return !dirty() && !busy()
   }
-  untrack(() => props.studio?.guard(canLeave))
-  onCleanup(() => props.studio?.guard())
+  const unregister = untrack(() => props.studio?.guard(canLeave))
+  if (unregister) onCleanup(unregister)
   void untrack(loadPages)
   const input = () =>
     source()
@@ -425,50 +410,41 @@ export function Workbench(props: {
           <span>Local development</span>
         </header>
       </Show>
-      <div class="workspace">
-        <nav class="documents" aria-label="Documents">
-          <Show when={props.studio}>
-            <Input
-              type="search"
-              aria-label="Find a page"
-              placeholder="Find a page"
-              value={query()}
-              onValueChange={setQuery}
+      <div class={props.studio ? undefined : "workspace"}>
+        <Show when={!props.studio}>
+          <nav class="documents" aria-label="Documents">
+            <DocumentList
+              folder={tree()}
+              selected={page()}
+              busy={busy()}
+              choose={(next) => {
+                if (
+                  next.key !== page()?.key &&
+                  (!dirty() || window.confirm("Discard unsaved changes?"))
+                )
+                  void run(() => open(next))
+              }}
             />
-            <Show when={!filtered().length}>
-              <p>No matching pages.</p>
-            </Show>
-          </Show>
-          <DocumentList
-            expand={!!query().trim()}
-            folder={tree()}
-            selected={page()}
-            busy={busy()}
-            choose={(next) => {
-              if (
-                next.key !== page()?.key &&
-                (!dirty() || window.confirm("Discard unsaved changes?"))
-              )
-                void run(() => open(next))
-            }}
-          />
-        </nav>
-        <div class="editor">
+          </nav>
+        </Show>
+        <div class={props.studio ? "docs-studio-source" : "editor"}>
           <Show when={page()}>
             {(selected) => (
               <section>
-                <nav>
-                  <a href={selected().route} target="_blank" rel="noreferrer">
-                    Open published page
-                  </a>
-                  <a
-                    href={"/__docs/inspect?route=" + encodeURIComponent(selected().route)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Inspect sources and evidence
-                  </a>
-                </nav>
+                <Show when={!props.studio}>
+                  <nav>
+                    <a href={selected().route} target="_blank" rel="noreferrer">
+                      Open published page
+                    </a>
+                    <a
+                      href={"/__docs/inspect?route=" + encodeURIComponent(selected().route)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Inspect sources and evidence
+                    </a>
+                  </nav>
+                </Show>
                 <Show
                   when={source()}
                   fallback={
@@ -524,7 +500,7 @@ export function Workbench(props: {
                     </>
                   )}
                 </Show>
-                <div class="actions">
+                <div class={props.studio ? "docs-studio-actions" : "actions"}>
                   <Show when={props.studio && source()}>
                     {(loaded) => (
                       <Button

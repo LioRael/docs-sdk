@@ -165,6 +165,7 @@ try {
         // The local server compiles each entry on demand from the installed Site.
         for (const entry of ["workbench", "dev-toolbar", "studio"])
           assert.ok(paths.includes(`assets/${entry}.tsx`))
+        assert.ok(paths.includes("assets/toolbar.ts"))
         assert.ok(paths.includes("assets/dev-toolbar.css"))
         assert.ok(paths.includes("assets/studio.css"))
         assert.ok(
@@ -1467,7 +1468,13 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   await serveScaffold(["studio"], async (url) => {
     const shell = await fetch(new URL("/__docs/studio", url))
     assert.equal(shell.status, 200)
-    assert.match(await shell.text(), /<title>Docs Studio<\/title>/)
+    assert.equal(shell.redirected, true)
+    assert.equal(new URL(shell.url).origin, url.origin)
+    const html = await shell.text()
+    assert.match(html, /id="docs-dev-toolbar"/)
+    assert.match(html, /src="\/__docs\/workbench\/studio.js"/)
+    assert.doesNotMatch(html, /id="studio"|data-page-editing|data-docs-editor-/)
+    assert.equal((await fetch(new URL("/__docs/workbench/editor.js", url))).status, 404)
     const script = await fetch(new URL("/__docs/workbench/studio.js", url))
     assert.equal(script.status, 200, script.ok ? undefined : await script.text())
     assert.match(script.headers.get("content-type") ?? "", /javascript/)
@@ -1485,6 +1492,44 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     })
     const stored: unknown = await (await request("show", { review: review.review })).json()
     assert.partialDeepStrictEqual(stored, { review: review.review, documents: review.documents })
+    if (process.env.DOCS_FRAMEWORK_BROWSER === "1") {
+      // The installed Starter does not have the private editor. Source edits are an
+      // explicit DevTools action on the page, with the same review step.
+      const { chromium } = await import("@playwright/test")
+      const browser = await chromium.launch()
+      try {
+        const page = await browser.newPage()
+        const errors: string[] = []
+        page.on("pageerror", (error) => errors.push(error.message))
+        await page.goto(new URL("/guide/writing/", url).href)
+        const file = join(created, "content/guide/writing.md")
+        const original = await readFile(file, "utf8")
+        const draft = original + "\nThis is a local test edit.\n"
+        const button = (name: string) => page.getByRole("button", { name, exact: true })
+        const editor = page.getByRole("textbox", { name: "Page source" })
+        await button("Studio").waitFor()
+        assert.equal(await editor.count(), 0)
+        assert.equal(await page.locator("iframe, #studio, [data-docs-editor-surface]").count(), 0)
+        await button("Studio").click()
+        await button("View source").click()
+        assert.equal(await editor.inputValue(), original)
+        await editor.fill(draft)
+        await page.keyboard.press("Escape")
+        assert.equal(await editor.inputValue(), draft)
+        await button("Dismiss").click()
+        await button("Preview changes").click()
+        await page.getByText("Preview ready.").waitFor()
+        assert.equal(await readFile(file, "utf8"), original)
+        await button("Save reviewed changes").click()
+        await page.getByText("Saved content/guide/writing.md").waitFor()
+        assert.equal(await readFile(file, "utf8"), draft)
+        await button("Close Studio").click()
+        await page.locator("#main").getByText("This is a local test edit.").waitFor()
+        assert.deepEqual(errors, [])
+      } finally {
+        await browser.close()
+      }
+    }
   })
   run(
     process.execPath,

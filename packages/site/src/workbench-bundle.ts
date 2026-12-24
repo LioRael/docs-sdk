@@ -9,7 +9,7 @@ export function buildWorkbench(root = process.cwd()): Promise<string> {
 }
 
 export function buildDevToolbar(root = process.cwd()): Promise<string> {
-  return buildClient(fileURLToPath(new URL("../assets/dev-toolbar.tsx", import.meta.url)), root, {
+  return buildClient(fileURLToPath(new URL("../assets/toolbar.ts", import.meta.url)), root, {
     editor: resolveWorkbenchEditor(root),
   })
 }

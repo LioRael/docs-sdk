@@ -21,6 +21,7 @@ export function openPageEditor(
   host: HTMLElement,
   refreshSidebar = (route: string) => location.assign(route),
   ready?: () => void,
+  followPage = false,
 ) {
   const main = document.querySelector<HTMLElement>("#main")
   if (!main) return
@@ -81,13 +82,15 @@ export function openPageEditor(
         dirty={dirty}
         refreshSidebar={refreshSidebar}
         ready={notifyReady}
+        followPage={followPage}
         close={close}
-        finish={(reload) => {
-          if (reload || deferred) {
+        finish={(outcome) => {
+          if (outcome !== "exit" || deferred) {
             // Keep one surface until the refreshed document commits. Do not
             // expose Edit page against the previous article mid-navigation.
             dirty.current = () => false
-            location.reload()
+            if (followPage && outcome === "saved") refreshSidebar(route)
+            else location.reload()
           } else close()
         }}
       />
@@ -107,10 +110,11 @@ function PageEditor(props: {
   request: Request
   route: string
   dirty: { current: () => boolean }
+  followPage: boolean
   close(): void
   refreshSidebar(route: string): void
   ready?(): void
-  finish(reload?: boolean): void
+  finish(outcome: "saved" | "exit" | "discard"): void
 }) {
   const [source, setSource] = createSignal<EditSource>()
   const [isDirty, setDirty] = createSignal(false)
@@ -148,11 +152,18 @@ function PageEditor(props: {
   }
 
   const loadSource = untrack(() =>
-    props.request<EditSource>("inline-source", { route: props.route }),
+    props.request<EditSource | { unavailable: string }>("inline-source", {
+      route: props.route,
+      ...(props.followPage && { probe: true }),
+    }),
   )
   void loadSource
     .then((current) => {
       if (closed) return
+      if ("unavailable" in current) {
+        setStatus(current.unavailable)
+        return
+      }
       media = mountMediaFields(props.article, current, busy)
       surface = mountDocumentSurface(props.article, current, {
         mediaChanges: media?.changes,
@@ -220,7 +231,7 @@ function PageEditor(props: {
       const { review } = await props.request<{ review: string }>("preview", edit)
       setStatus("Saving and updating the page…")
       await props.request("apply", { ...edit, review })
-      props.finish(true)
+      props.finish("saved")
     } catch (error) {
       failure(error)
       setBusy(false)
@@ -245,7 +256,10 @@ function PageEditor(props: {
   window.addEventListener(
     "docs:before-page-change",
     (event) => {
-      if (!isDirty() && !busy() && !surface?.composing) return props.close()
+      if (!isDirty() && !busy() && !surface?.composing) {
+        if (!props.followPage) props.close()
+        return
+      }
       event.preventDefault()
       setStatus("Save or discard your changes before leaving this page.")
     },
@@ -283,7 +297,10 @@ function PageEditor(props: {
       </Show>
       <Show when={source() && !editable()}>
         <p class="docs-dev-page-edit-notice">
-          This page has no editable text. <a href="/__docs/workbench">Open Workbench</a>
+          This page has no editable text.{" "}
+          <Show when={!props.followPage} fallback="Open Studio for source options.">
+            <a href="/__docs/workbench">Open Workbench</a>
+          </Show>
         </p>
       </Show>
       <Show when={editable() && source()?.emptyBody && !isDirty() && !status()}>
@@ -298,7 +315,7 @@ function PageEditor(props: {
             data-docs-finish-edit=""
             aria-label={isDirty() ? "Discard" : "Exit Edit mode"}
             disabled={busy()}
-            onClick={() => props.finish(isDirty())}
+            onClick={() => props.finish(isDirty() ? "discard" : "exit")}
           >
             <span class="docs-dev-mode-indicator" aria-hidden="true" />
             {isDirty() ? "Discard" : "Edit"}
