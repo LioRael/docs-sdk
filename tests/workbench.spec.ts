@@ -2465,11 +2465,7 @@ test("DevTools indents and toggles tasks across native undo and a reload", async
   })
 })
 
-test("DevTools animates paragraph and heading conversions @editor", async ({
-  page,
-  browserName,
-}, info) => {
-  test.skip(browserName === "firefox", "Firefox inserts an extra paragraph during conversion.")
+test("DevTools animates paragraph and heading conversions @editor", async ({ page }, info) => {
   await writingFixture(
     page,
     info,
@@ -2514,10 +2510,12 @@ test("DevTools animates paragraph and heading conversions @editor", async ({
       })
       await page.keyboard.type("# ")
       await expect(prose).toHaveAttribute("data-test-animated", "h2")
+      await expect(prose.locator(":scope > p")).toHaveText(["Keep this."])
       await expect(draftLinks).toHaveText(["First section", "First section"])
       await expect(page.locator("[data-docs-toc] a").first()).toHaveText("First section")
       await page.keyboard.press("Backspace")
       await expect(prose).toHaveAttribute("data-test-animated", "p")
+      await expect(prose.locator(":scope > p")).toHaveText(["First section", "Keep this."])
       await expect(draftLinks).toHaveCount(0)
       await page.keyboard.type("# ")
       expect(await save()).toContain("## First section")

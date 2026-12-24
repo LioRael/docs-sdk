@@ -196,6 +196,48 @@ test("Studio enters the actual DevTools editor, protects a draft, and stays in E
   }
 })
 
+test("Studio keeps a converted heading and its neighbors intact through undo, redo and save", async ({
+  page,
+}) => {
+  const { url, file, close } = await fixture(page)
+  try {
+    await page.goto(url)
+    await savedPage(page, "Start")
+    const prose = page.locator("#main .prose").first()
+    const paragraph = prose.locator(":scope > p").first()
+    const heading = prose.locator(":scope > h2")
+    const blocks = prose.locator(":scope > *")
+    const count = await blocks.count()
+    await paragraph.click()
+    await paragraph.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
+    await page.keyboard.type("# ")
+    await expect(heading).toHaveText("Install the SDK.")
+    await expect(blocks).toHaveCount(count)
+    await page.keyboard.press("ControlOrMeta+z")
+    // WebKit includes the typed prefix in the same native undo step.
+    await expect(paragraph).toHaveText(/^#?Install the SDK\.$/)
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect(heading).toHaveText("Install the SDK.")
+    await expect(blocks).toHaveCount(count)
+    // Redo must return the caret to the beginning, where Backspace removes the heading.
+    await page.keyboard.press("Backspace")
+    await expect(paragraph).toHaveText("Install the SDK.")
+    await page.keyboard.type("# ")
+    await expect(heading).toHaveText("Install the SDK.")
+    await expect(blocks).toHaveCount(count)
+    await Promise.all([
+      page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() }),
+      page.keyboard.press("ControlOrMeta+s"),
+    ])
+    await savedPage(page, "Start")
+    expect(await readFile(file, "utf8")).toBe(
+      source.replace("Install the SDK.", "## Install the SDK."),
+    )
+  } finally {
+    await close()
+  }
+})
+
 test("Studio closes on its trigger and returns typing to the paragraph on an outside press", async ({
   page,
 }) => {

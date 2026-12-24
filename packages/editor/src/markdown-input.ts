@@ -305,6 +305,33 @@ export function blockHistory(selection: Selection | null) {
   }
 }
 
+function insertBlock(block: HTMLElement, selection: Selection, html: string) {
+  const doc = block.ownerDocument
+  selection.selectAllChildren(block)
+  if (!CSS.supports("-moz-appearance", "none")) return doc.execCommand("insertHTML", false, html)
+
+  // Gecko leaves an empty copy of the block after insertHTML unless the
+  // selection starts before its wrapper. That wider range can swallow the
+  // adjacent source bookmarks. Keep a zero-width guard there for the command
+  // and leave its empty text node in place for native undo and redo.
+  const guards: Text[] = []
+  for (const side of ["before", "after"] as const) {
+    const edge = side === "before" ? block.previousSibling : block.nextSibling
+    if (edge instanceof Comment) {
+      const guard = doc.createTextNode("")
+      block[side](guard)
+      guards.push(guard)
+    } else if (edge instanceof Text && !edge.data) guards.push(edge)
+  }
+  try {
+    for (const guard of guards) guard.data = "\u2060"
+    selection.getRangeAt(0).setStartBefore(block)
+    return doc.execCommand("insertHTML", false, html)
+  } finally {
+    for (const guard of guards) guard.data = ""
+  }
+}
+
 /** Use one native undo transaction, keeping the region bookmarks outside the replaced block. */
 export function replaceBlock(
   change: NonNullable<ReturnType<typeof blockInput>>,
@@ -373,10 +400,7 @@ export function replaceBlock(
   if (text) line.textContent = text
   else line.append(doc.createElement("br"))
   const saved = selection.getRangeAt(0).cloneRange()
-  selection.selectAllChildren(block)
-  if (
-    !doc.execCommand("insertHTML", false, next.outerHTML + (tag === "hr" ? line.outerHTML : ""))
-  ) {
+  if (!insertBlock(block, selection, next.outerHTML + (tag === "hr" ? line.outerHTML : ""))) {
     selection.removeAllRanges()
     selection.addRange(saved)
     return false
