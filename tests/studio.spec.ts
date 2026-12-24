@@ -19,6 +19,7 @@ type ProjectOptions = {
   ssr?: boolean
   custom?: boolean
   mixedBaseline?: boolean
+  prepare?(root: string): Promise<void>
 }
 
 async function createProject(root: string, options: ProjectOptions) {
@@ -59,6 +60,7 @@ export default { collections: [{ id: "auto",
   )
   await writeFile(join(root, "package.json"), '{"name":"orchard","version":"1.0.0"}')
   await writeFile(join(root, "api.ts"), "export interface Query { from:string }")
+  await options.prepare?.(root)
   git("init", "-q")
   git("add", ".")
   git("commit", "-qm", "original")
@@ -176,6 +178,8 @@ test("Studio enters the actual DevTools editor, protects a draft, and stays in E
   await button(page, "View source").click()
   await expect(tools(page).getByRole("alert")).toContainText("Save or discard")
   await expect(sourceEditor(page)).toHaveCount(0)
+  await button(page, "Dismiss").press("Control+s")
+  await expect(button(page, "Save page")).toBeEnabled()
   await button(page, "Close Studio").click()
   await expect(paragraph).toContainText("Read on.")
   expect(await readFile(file, "utf8")).toBe(source)
@@ -296,6 +300,413 @@ test("Studio closes on its trigger and returns typing to the paragraph on an out
   expect(await readFile(file, "utf8")).toBe(source)
 })
 
+test("Chinese Studio keeps the page list position and opens a readable config draft from a locked theme", async ({
+  page,
+  startStudio,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const { url } = await startStudio({
+    async prepare(root) {
+      await writeFile(
+        join(root, "docs.config.ts"),
+        `const theme = {density:"comfortable"}
+        export default {
+          site: { title: "Orchard", theme },
+          editions: { defaultLocale: "en", locales: ["en", "zh-CN"] },
+          urls: { editions: "values", omitDefaults: true },
+        }`,
+      )
+      const directory = join(root, "content/pages/guide/@locale=zh-CN")
+      await mkdir(directory)
+      await writeFile(join(directory, "start.md"), "# 简介\n\n开始阅读。\n")
+      await Promise.all(
+        Array.from({ length: 34 }, (_, index) =>
+          writeFile(join(directory, "page-" + index + ".md"), "# 第" + index + "页\n\n内容。\n"),
+        ),
+      )
+    },
+  })
+  await page.goto(new URL("/zh-CN/guide/start/?__docs_edit=1", url).href)
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
+  await expect(button(page, "退出编辑模式")).toBeVisible()
+  await button(page, "Studio").click()
+  const panel = tools(page)
+  const results = panel.getByRole("region", { name: "页面列表" })
+  const rows = results.locator(".docs-studio-page-row")
+  await expect(rows).toHaveCount(30)
+  await results.evaluate((node) => {
+    node.scrollTop = 110
+  })
+  await expect.poll(() => results.evaluate((node) => node.scrollTop)).toBe(110)
+  await tab(page, "历史").click()
+  await tab(page, "页面").click()
+  await expect.poll(() => results.evaluate((node) => node.scrollTop)).toBe(110)
+  await button(page, "更多页面").click()
+  await expect(rows.nth(30)).toBeFocused()
+  const search = panel.getByRole("searchbox", { name: "查找页面" })
+  await search.fill("简介")
+  await expect(rows).toHaveCount(1)
+  await search.press("Escape")
+  await expect(search).toHaveValue("")
+  await tab(page, "项目").click()
+  await expect(panel.locator("details, summary")).toHaveCount(0)
+  await expect(panel.getByText("预览版本", { exact: true })).toBeVisible()
+  const id = await panel.locator(".docs-studio-build code").getAttribute("title")
+  expect(id).toMatch(/^[a-f0-9]{64}$/)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (value: string) => {
+          document.documentElement.dataset.testCopy = value
+        },
+      },
+    })
+  })
+  await button(page, "复制完整版本号").click()
+  await expect(page.locator("html")).toHaveAttribute("data-test-copy", id!)
+  const help = button(page, "启用说明")
+  await help.press("Enter")
+  const guide = page.getByRole("dialog", { name: "启用可选工具" })
+  await expect(guide).toHaveCount(1)
+  await expect(guide.locator("pre")).toHaveText([
+    "docs studio --agent",
+    "docs studio --allow-execute",
+  ])
+  await button(page, "复制 Agent 命令").press("Enter")
+  await expect(page.locator("html")).toHaveAttribute("data-test-copy", "docs studio --agent")
+  await button(page, "复制项目检查命令").click()
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-test-copy",
+    "docs studio --allow-execute",
+  )
+  await page.keyboard.press("Escape")
+  await expect(help).toBeFocused()
+  await button(page, "关闭 Studio").click()
+  await button(page, "退出编辑模式").click()
+  await button(page, "工具栏偏好设置").click()
+  await expect(page.getByText("始终显示工具栏")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await button(page, "主题").click()
+  await button(page, "编辑配置源码").click()
+  const draft = page.getByRole("textbox", { name: "docs.config.ts" })
+  await expect(draft).toBeFocused()
+  await expect(draft).toHaveValue(/const theme/)
+  const editorHeight = () => draft.evaluate((field) => field.clientHeight)
+  await expect.poll(editorHeight).toBeGreaterThan(200)
+  await page.setViewportSize({ width: 668, height: 315 })
+  await expect.poll(editorHeight).toBeLessThan(200)
+  await expect.poll(editorHeight).toBeGreaterThan(90)
+  await expect(draft).toBeInViewport({ ratio: 1 })
+})
+
+test("Studio keeps search, panel position and keyboard navigation stable across page tools", async ({
+  page,
+  startStudio,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const { url } = await startStudio({ second: true })
+  await page.goto(url)
+  const panel = await studio(page)
+  const search = panel.getByRole("searchbox", { name: "Find a page" })
+  const bounds = await panel.boundingBox()
+  // The clear button occupies space inside the field while typing.
+  const field = panel.locator(".docs-studio-search")
+  const fieldBounds = await field.boundingBox()
+  await search.fill("No such title")
+  await expect(panel.getByText("No matching pages")).toBeVisible()
+  await expect(search).toBeFocused()
+  expect(await panel.boundingBox()).toEqual(bounds)
+  expect(await field.boundingBox()).toEqual(fieldBounds)
+  await search.press("Escape")
+  await expect(search).toHaveValue("")
+  const rows = panel.locator(".docs-studio-page-row")
+  await search.press("ArrowDown")
+  await expect(rows.first()).toBeFocused()
+  await page.keyboard.press("ArrowDown")
+  await expect(rows.last()).toBeFocused()
+  await page.keyboard.press("Home")
+  await expect(rows.first()).toBeFocused()
+  await page.keyboard.press("End")
+  await expect(rows.last()).toBeFocused()
+  await page.keyboard.press("ArrowUp")
+  await page.keyboard.press("ArrowUp")
+  await expect(search).toBeFocused()
+  await search.fill("next")
+  // Commit the IME candidate in the page's own realm. Enter must not open the match.
+  await search.evaluate((field: HTMLInputElement) => {
+    field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }))
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        code: "Enter",
+        bubbles: true,
+        cancelable: true,
+        isComposing: true,
+      }),
+    )
+    field.dispatchEvent(
+      new CompositionEvent("compositionend", { bubbles: true, data: field.value }),
+    )
+  })
+  await expect(search).toBeFocused()
+  await expect(panel).toBeVisible()
+  await search.press("ArrowDown")
+  await expect(panel.locator(".docs-studio-page-row")).toBeFocused()
+  for (const name of ["History", "Project", "Page"]) {
+    await tab(page, name).click()
+    expect(await panel.boundingBox()).toEqual(bounds)
+  }
+  await expect(search).toHaveValue("next")
+  await button(page, "View source").click()
+  await expect(sourceEditor(page)).toBeVisible()
+  await button(page, "Back to page").click()
+  await expect(search).toHaveValue("next")
+  await expect(button(page, "View source")).toBeFocused()
+  const next = page.url().endsWith("/guide/start/")
+  await search.fill(next ? "Next page" : "Start")
+  await search.press("Enter")
+  await savedPage(page, next ? "Next page" : "Start")
+})
+
+test("Studio keeps page tools available when history fails and retries only the failed read", async ({
+  page,
+  startStudio,
+}) => {
+  const { url } = await startStudio()
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let history = 0
+  let settings = 0
+  await page.route("**/workbench/studio", async (route) => {
+    const action: unknown = route.request().postDataJSON().action
+    if (action === "settings") settings++
+    if (action === "history") history++
+    if (action === "history" && history === 1) {
+      await pending
+      await route.fulfill({ status: 503, json: { error: "History unavailable" } })
+    } else await route.continue()
+  })
+  await page.goto(url)
+  try {
+    const panel = await studio(page)
+    await expect(button(page, "View source")).toBeEnabled()
+    await tab(page, "History").click()
+    await expect(panel.getByRole("progressbar", { name: "Loading reviews…" })).toBeVisible()
+    await expect(button(page, "Refresh runs")).toBeDisabled()
+    await tab(page, "Page").click()
+    await panel.getByRole("searchbox").fill("Start")
+  } finally {
+    release()
+  }
+  await tab(page, "Review").click()
+  await expect(tools(page).getByRole("alert")).toHaveText("History unavailable")
+  await expect(page.getByText("No reviews yet")).toHaveCount(0)
+  await button(page, "Retry").click()
+  await expect(tools(page).getByText("No reviews yet")).toBeVisible()
+  expect(history).toBe(2)
+  expect(settings).toBe(1)
+  await tab(page, "Page").click()
+  await expect(tools(page).getByRole("searchbox")).toHaveValue("Start")
+  await page.route(
+    "**/workbench/source",
+    (route) => route.fulfill({ status: 503, json: { error: "Source unavailable" } }),
+    { times: 1 },
+  )
+  await button(page, "View source").click()
+  await expect(tools(page).getByRole("alert")).toHaveText("Source unavailable")
+  // Moving to another control during a slow read must win over initial editor focus.
+  const back = button(page, "Back to page")
+  await page.route(
+    "**/workbench/source",
+    async (route) => {
+      await back.focus()
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  await button(page, "Retry").click()
+  await expect(sourceEditor(page)).toHaveValue(source)
+  await expect(tools(page).getByRole("alert")).toHaveCount(0)
+  await expect(back).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(button(page, "View source")).toBeFocused()
+})
+
+test("Studio previews the draft immediately and never saves cancelled, unverified or failed checks", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  const panel = await studio(page)
+  await button(page, "View source").click()
+  const editor = sourceEditor(page)
+  const revised = source.replace("Install the SDK.", "Install the package.")
+  await editor.fill(revised)
+  await button(page, "Discard edits").click()
+  await expect(editor).toHaveValue(source)
+  await button(page, "Undo discard").click()
+  await expect(editor).toHaveValue(revised)
+  let release!: () => void
+  const barrier = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const endpoint = "**/workbench/preview"
+  await page.route(
+    endpoint,
+    async (route) => {
+      await barrier
+      await route.abort()
+    },
+    { times: 1 },
+  )
+  const checking = page.waitForRequest((req) => req.url().endsWith("/workbench/preview"))
+  try {
+    await editor.press("Control+s")
+    await checking
+    await expect(panel.locator(".diff mark")).toHaveText([
+      "Install the SDK.",
+      "Install the package.",
+    ])
+    await expect(panel.getByRole("region", { name: "Source review" })).toBeFocused()
+    const pending = panel.getByRole("progressbar", { name: "Checking pages and links…" })
+    await expect(pending).toBeVisible()
+    await expect(pending).not.toHaveAttribute("aria-valuenow")
+    const complete = button(page, "Full source")
+    const comparison = page.getByRole("dialog", { name: "Full source" })
+    await expect(page.locator(".docs-studio-comparison pre")).toHaveCount(0)
+    await complete.press("Enter")
+    await expect(comparison.locator("pre")).toHaveText([source, revised])
+    await page.keyboard.press("Escape")
+    await expect(complete).toBeFocused()
+    await expect(pending).toBeVisible()
+    await expect(button(page, "Save reviewed changes")).toHaveCount(0)
+    await button(page, "Edit draft").click()
+    await expect(editor).toBeFocused()
+    await expect(pending).toHaveCount(0)
+    await expect(editor).toHaveValue(revised)
+  } finally {
+    release()
+  }
+  await page.route(
+    endpoint,
+    (route) => route.fulfill({ status: 400, json: { error: "Conflicting change" } }),
+    { times: 1 },
+  )
+  await editor.press("Meta+s")
+  await expect(panel.getByRole("alert")).toHaveText("Conflicting change")
+  await expect(editor).toHaveValue(revised)
+  await expect(button(page, "Save reviewed changes")).toHaveCount(0)
+  await button(page, "Preview changes").click()
+  await expect(button(page, "Save reviewed changes")).toBeEnabled()
+  await button(page, "Edit draft").click()
+  await expect(editor).toHaveValue(revised)
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
+test("Studio keeps local drafts through failed reloads and lets you download before replacing them", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  const panel = await studio(page)
+  await button(page, "View source").click()
+  const editor = sourceEditor(page)
+  const revised = source + "\nUnpublished.\n"
+  await editor.fill(revised)
+  async function select(name: string) {
+    await button(page, "Source actions").click()
+    await page.getByRole("menuitem", { name }).click()
+  }
+  await select("Reload source")
+  const dialog = page.getByRole("alertdialog", { name: "Reload the saved source?" })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(editor).toHaveValue(revised)
+  await page.route(
+    "**/workbench/source",
+    (route) => route.fulfill({ status: 400, json: { error: "File unavailable" } }),
+    { times: 1 },
+  )
+  await select("Reload source")
+  await button(page, "Discard and reload").click()
+  await expect(panel.getByRole("alert")).toHaveText("File unavailable")
+  await expect(editor).toHaveValue(revised)
+  const [download] = await Promise.all([page.waitForEvent("download"), select("Download source")])
+  expect(download.suggestedFilename()).toBe("start.md")
+  expect(await readFile(await download.path(), "utf8")).toBe(revised)
+  await select("Reload source")
+  await button(page, "Discard and reload").click()
+  await expect(editor).toHaveValue(source)
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
+test.describe("Studio on touch screens", () => {
+  test.use({ hasTouch: true })
+  test("the edit switch protects unsaved work without moving Save to another row", async ({
+    page,
+    startStudio,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 })
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" })
+    const { url, file } = await startStudio()
+    await page.goto(url)
+    await savedPage(page, "Start")
+    const dock = page.locator(".docs-dev-dock")
+    const save = button(page, "Save page")
+    const mode = button(page, "Exit Edit mode")
+    const stable = await save.boundingBox()
+    const paragraph = page.locator("#main p").first()
+    await paragraph.tap()
+    await page.keyboard.insertText("Draft ")
+    await expect(save).toBeEnabled()
+    expect(await save.boundingBox()).toEqual(stable)
+    async function singleRow() {
+      await expect
+        .poll(() =>
+          dock.evaluate((element) => {
+            const panel = element.getBoundingClientRect()
+            return [...element.querySelectorAll("button")].every((button) => {
+              const box = button.getBoundingClientRect()
+              if (!box.width || button.closest("[inert]")) return true
+              return (
+                box.width >= 24 &&
+                box.height >= 24 &&
+                Math.abs(box.top + box.height / 2 - panel.top - panel.height / 2) <= 1 &&
+                box.left >= panel.left - 1 &&
+                box.right <= panel.right + 1
+              )
+            })
+          }),
+        )
+        .toBe(true)
+    }
+    for (const width of [320, 390, 280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await singleRow()
+    }
+    await mode.tap()
+    const confirm = page.getByRole("alertdialog")
+    await expect(confirm).toBeInViewport({ ratio: 1 })
+    await expect(button(page, "Keep editing")).toBeFocused()
+    await page.keyboard.press("Control+s")
+    await page.keyboard.press("Escape")
+    await expect(confirm).toHaveCount(0)
+    await expect(paragraph).toContainText("Draft")
+    await expect(save).toBeEnabled()
+    await mode.tap()
+    await button(page, "Discard changes").tap()
+    await expect(button(page, "Edit page")).toBeVisible()
+    await singleRow()
+    await expect(paragraph).toHaveText("Install the SDK.")
+    expect(await readFile(file, "utf8")).toBe(source)
+  })
+})
+
 test("Studio follows the latest page even when the previous source request is pending", async ({
   page,
   startStudio,
@@ -367,10 +778,14 @@ test("Studio asks for agent and command permissions again after dismissing a rev
   expect((await request).postDataJSON()).toEqual({ action: "run", params: {} })
   await expect(page.getByRole("alert")).toContainText("A check failed")
   await tools(page)
-    .getByText(/^Checks · /)
+    .getByRole("button", { name: /^Checks \(/ })
     .click()
   await expect(page.getByText("Project checks", { exact: true })).toBeVisible()
   await expect(page.getByText("skipped", { exact: true })).toBeVisible()
+  const checks = page.getByRole("dialog", { name: "Review checks" })
+  await expect(checks.locator("summary,details")).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(tools(page).getByRole("button", { name: /^Checks \(/ })).toBeFocused()
 })
 
 test("Studio reviews tracked code, applies and undoes a checked draft, and keeps local capabilities behind the host", async ({
@@ -404,12 +819,18 @@ test("Studio reviews tracked code, applies and undoes a checked draft, and keeps
     "npm install orchard@1.0.0",
     "npm install orchard@1.1.0",
   ])
+  await expect(page.locator(".docs-studio .diff mark > span")).toHaveText(["0", "1"])
   expect(await readFile(file, "utf8")).toBe(source)
   await page.getByRole("button", { name: "View findings" }).click()
   await expect(page.getByText(/No mention of Query.collection/)).toBeVisible()
   await expect(page.getByText(/Review Query.from/)).toBeVisible()
-  await page.getByText(/Query.from · .*api.ts/).click()
-  await expect(page.locator(".docs-studio-evidence pre").first()).toContainText("from: string")
+  const evidence = page.getByRole("button", { name: /Query.from · .*api.ts/ })
+  await evidence.click()
+  const detail = page.getByRole("dialog", { name: "Code evidence" })
+  await expect(detail.locator("pre").first()).toContainText("from: string")
+  await button(page, "Close details").click()
+  await expect(detail).toHaveCount(0)
+  await expect(evidence).toBeFocused()
   await expect(tab(page, "Review · 1")).toBeVisible()
   await page.getByRole("combobox", { name: "Severity" }).click()
   await page.getByRole("option", { name: "Warnings (1)" }).click()
@@ -425,7 +846,12 @@ test("Studio reviews tracked code, applies and undoes a checked draft, and keeps
     )
     .toBe("Use `Query.from` to choose a collection.")
   await expect(editor).toHaveValue(source)
-  await tab(page, /Review/).click()
+  await button(page, "Back to review").click()
+  await expect(button(page, "View source")).toBeFocused()
+  await expect(page.getByRole("combobox", { name: "Severity" })).toContainText("Warnings (1)")
+  await expect(page.getByText(/No mention of Query.collection/)).toHaveCount(0)
+  await expect(evidence).toBeVisible()
+  await expect(detail).toHaveCount(0)
   await page.getByRole("button", { name: "Review changes" }).click()
   await page.getByRole("button", { name: "Apply changes" }).click()
   const confirm = page.getByRole("alertdialog", { name: "Write these changes?" })
@@ -441,7 +867,9 @@ test("Studio reviews tracked code, applies and undoes a checked draft, and keeps
   await expect(tools(page).getByRole("status")).toContainText("Restored original files")
   expect(await readFile(file, "utf8")).toBe(source)
   await tab(page, "History").click()
-  await expect(page.getByText("reverted", { exact: true })).toBeVisible()
+  await expect(
+    tools(page).getByRole("tabpanel", { name: "History" }).getByText("Reverted", { exact: true }),
+  ).toBeVisible()
   await button(page, "Close Studio").click()
   await savedPage(page, "Start")
   await expect(page.locator("#main")).toContainText("orchard@1.0.0")
@@ -453,6 +881,43 @@ test("Studio reviews tracked code, applies and undoes a checked draft, and keeps
   await expect(tab(page, "History")).toBeVisible()
   expect(await tools(page).evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test("Studio surfaces warnings in a long review and searches all findings before loading more", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, root } = await startStudio()
+  const additions = Array.from({ length: 60 }, (_, i) => `export type Edition${i} = string`)
+  await writeFile(
+    join(root, "api.ts"),
+    ["export interface Query { collection:string }", ...additions].join("\n"),
+  )
+  const dialog = await review(page, url)
+  await dialog.getByRole("textbox", { name: "Git baseline" }).fill("HEAD")
+  await dialog.getByRole("button", { name: "Start review" }).click()
+  await button(page, "View findings").click({ timeout: 20_000 })
+  const panel = tools(page)
+  const rows = panel.locator(".docs-studio-finding")
+  const more = panel.getByRole("button", { name: /Show informational findings \(\d+\)/ })
+  await expect(more).toBeVisible()
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText("Query.from")
+  const search = panel.getByRole("searchbox")
+  await search.fill("Edition59")
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText("Edition59")
+  await search.fill("No such SDK symbol")
+  await expect(panel.getByText("No matching findings")).toBeVisible()
+  await button(page, "Clear filters").click()
+  await expect(search).toHaveValue("")
+  await more.click()
+  await expect(rows).toHaveCount(51)
+  await expect(rows.nth(1)).toBeFocused()
+  await panel.getByRole("button", { name: /Show more/ }).press("Enter")
+  await expect(rows.nth(51)).toBeFocused()
+  await expect(panel.getByRole("button", { name: /Show more/ })).toHaveCount(0)
+  expect(await rows.count()).toBeGreaterThan(60)
 })
 
 test("Studio opens the affected document and never links a coverage gap to a generated page", async ({
@@ -498,8 +963,96 @@ test("Studio opens the affected document and never links a coverage gap to a gen
   await expect(page.locator("#main[contenteditable=true]")).toHaveCount(0)
   await expect(button(page, "Save page")).toBeDisabled()
   await expect(page.locator('a[href="/__docs/workbench"]')).toHaveCount(0)
+  await studio(page)
+  await button(page, "Create source").click()
+  const format = tools(page).getByRole("combobox", { name: "Source format" })
+  await expect(format).toBeFocused()
+  await expect(tools(page)).toContainText("Keep the generated page")
+  await format.click()
+  await page.getByRole("option", { name: "Markdown page" }).click()
+  await expect(tools(page)).toContainText("at the same URL")
+  await button(page, "Preview changes").click()
+  await expect(tools(page).getByText("content/pages/auto/news.md")).toBeVisible()
+  await button(page, "Edit draft").click()
+  await expect(format).toBeFocused()
+  await button(page, "Close Studio").click()
   await find("Start")
   await savedPage(page, "Start")
+})
+
+test("Studio edits a template on a narrow page and keeps the form and JSON in sync", async ({
+  page,
+  startStudio,
+}) => {
+  await page.setViewportSize({ width: 320, height: 656 })
+  const { root, url } = await startStudio({
+    async prepare(directory) {
+      await mkdir(join(directory, "content/templates"))
+      await writeFile(
+        join(directory, "content/templates/topic.template.json"),
+        JSON.stringify({
+          id: "topic",
+          sections: [
+            { id: "lead", field: "summary", required: true },
+            { id: "a-section-with-a-long-identifier", markdown: "More" },
+            { id: "footer", markdown: "Footer" },
+          ],
+        }),
+      )
+      await writeFile(
+        join(directory, "content/pages/guide/topic.doc.json"),
+        JSON.stringify(
+          {
+            kind: "template",
+            template: "topic",
+            title: "Authored topic",
+            data: { summary: "Original" },
+          },
+          null,
+          2,
+        ),
+      )
+    },
+  })
+  await page.goto(url)
+  const panel = await studio(page)
+  await panel.locator(".docs-studio-page-row").filter({ hasText: "Authored topic" }).click()
+  await expect(page.locator("#main h1")).toHaveText("Authored topic")
+  await expect(page.getByRole("status").filter({ hasText: "read-only" })).toBeVisible()
+  const dock = page.locator(".docs-dev-dock")
+  await expect.poll(async () => (await dock.boundingBox())?.height).toBeLessThanOrEqual(46)
+  await studio(page)
+  await button(page, "View source").click()
+  await expect(panel.getByRole("combobox", { name: "Template" })).toBeFocused()
+  await expect(panel.locator("details, summary")).toHaveCount(0)
+  const earlier = panel.getByRole("button", { name: /earlier$/ })
+  await expect(earlier).toHaveCount(3)
+  const first = await earlier.first().boundingBox()
+  expect(first).not.toBeNull()
+  for (const button of await earlier.all()) {
+    const rect = await button.boundingBox()
+    expect(rect?.x).toBeCloseTo(first!.x, 0)
+  }
+  const field = panel.getByLabel("summary", { exact: true })
+  await field.fill("Updated text")
+  await button(page, "Move footer earlier").click()
+  const draft = await sourceEditor(page).inputValue()
+  expect(JSON.parse(draft)).toMatchObject({
+    data: { summary: "Updated text" },
+    sectionOrder: ["lead", "footer", "a-section-with-a-long-identifier"],
+  })
+  await button(page, "Preview changes").click()
+  await expect(button(page, "Save reviewed changes")).toBeEnabled()
+  await button(page, "Edit draft").click()
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue("Updated text")
+  await sourceEditor(page).fill(draft.replace("Updated text", "Edited JSON"))
+  await expect(field).toHaveValue("Edited JSON")
+  await button(page, "Discard edits").click()
+  await expect(field).toHaveValue("Original")
+  expect(await readFile(join(root, "content/pages/guide/topic.doc.json"), "utf8")).toContain(
+    "Original",
+  )
 })
 
 test("opening a finding reveals its wrapped source line in a long page", async ({
@@ -562,7 +1115,15 @@ test("Studio saves reviewed source, creates and moves a page, then builds native
   await page.getByRole("button", { name: "New page" }).click()
   await page.getByRole("textbox", { name: "Page path" }).fill("guide/next")
   await page.getByRole("textbox", { name: "Page title" }).fill("Next steps")
-  await page.getByRole("button", { name: "Review files" }).click()
+  await tab(page, "History").click()
+  await expect(tools(page).getByRole("alert")).toContainText("Finish or cancel")
+  await page.getByRole("textbox", { name: "Page title" }).press("Enter")
+  await expect(tools(page).getByRole("alert")).toHaveCount(0)
+  await expect(page.getByRole("region", { name: "File changes" })).toBeFocused()
+  await button(page, "Edit details").click()
+  await expect(page.getByRole("textbox", { name: "Page path" })).toHaveValue("guide/next")
+  await expect(page.getByRole("textbox", { name: "Page title" })).toHaveValue("Next steps")
+  await button(page, "Review files").click()
   await page.getByRole("button", { name: "Create page" }).click()
   await savedPage(page, "Next steps")
   await studio(page)
@@ -752,6 +1313,17 @@ test("Studio keeps a narrow custom layout intact and protects source drafts on e
   await button(page, "Preview sizes").click()
   const sizes = page.getByRole("dialog", { name: "Saved page" })
   await expect(sizes.getByRole("radio", { name: "Phone" })).toBeInViewport({ ratio: 1 })
+  await sizes.getByRole("radio", { name: "Desktop" }).click()
+  await expect(sizes.locator("iframe")).toHaveCSS("height", "800px")
+  await button(page, "Full size").click()
+  await expect(sizes.locator("iframe")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)")
+  await expect
+    .poll(() => sizes.locator(".docs-studio-stage").evaluate((n) => n.scrollWidth))
+    .toBe(1280)
+  await button(page, "Scale to fit").click()
+  await expect
+    .poll(() => sizes.locator(".docs-studio-stage").evaluate((n) => n.scrollWidth - n.clientWidth))
+    .toBeLessThanOrEqual(1)
   expect(await sizes.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
   await button(page, "Done").click()
   await button(page, "View source").click()
@@ -761,7 +1333,10 @@ test("Studio keeps a narrow custom layout intact and protects source drafts on e
   await expect(tools(page).getByRole("alert")).toContainText("Save or discard")
   await expect(editor).toHaveValue(/More text/)
   expect(await tools(page).evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
-  await button(page, "Dismiss").click()
+  await button(page, "Discard edits").click()
+  await expect(tools(page).getByRole("alert")).toHaveCount(0)
+  await editor.fill(source + "\nDifferent text.\n")
+  await expect(tools(page).getByRole("alert")).toHaveCount(0)
   await button(page, "Discard edits").click()
   await button(page, "Close Studio").click()
   await expect(page.getByRole("textbox", { name: "Edit document" })).toBeVisible()

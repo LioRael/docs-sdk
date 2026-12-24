@@ -1222,7 +1222,7 @@
         "variant": "document:site/studio@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "e28dd2d3acb94a245af9b96870c6d05333de8d461ea4bf7523fa853fe746fb7a"
+        "revision": "0be8b9a12f7981283f5939c8dd4348c802e027c5d8a1d50f4dce05ee10a18302"
       }
     },
     "document:site/tokens/reference@locale=zh-CN": {

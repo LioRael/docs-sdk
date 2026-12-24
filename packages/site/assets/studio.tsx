@@ -1,14 +1,20 @@
-import { createMemo, createSignal, onCleanup, Show, untrack } from "solid-js"
+import { CopyCodeIcon } from "@docs-sdk-dev/solid/internal/copy-icon"
+import { DetailDialog } from "./studio-detail.tsx"
+import { request } from "./workbench-request.ts"
+import { createEffect, createMemo, createSignal, onCleanup, Show, untrack } from "solid-js"
 import { Button } from "@ui-sdk/solid/button"
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 import type { AutopilotReview, AutopilotSummary } from "@docs-sdk-dev/node/internal/authoring"
+import { text, Icon } from "./studio-elements.tsx"
+import { studioLabels } from "./studio-labels.ts"
 import { mountDevToolbar, type StudioPanel } from "./dev-toolbar.tsx"
-import { request, Workbench, type Page } from "./workbench-editor.tsx"
+import { Workbench, type Page } from "./workbench-editor.tsx"
 import {
   call,
   Choice,
   Confirm,
   download,
+  Pending,
   titles,
   type Settings,
   type View,
@@ -44,35 +50,66 @@ function reveal(line?: number) {
   })
 }
 
+function SetupCommand(props: { command: string; copyLabel: string }) {
+  return (
+    <div class="docs-studio-command">
+      <pre>{props.command}</pre>
+      <CopyCodeIcon
+        text={props.command}
+        label={props.copyLabel}
+        copied={text("Copied", "已复制")}
+        failed={text("Copy failed", "复制失败")}
+      />
+    </div>
+  )
+}
+
 const Studio: StudioPanel = (props) => {
   const [tab, setTab] = createSignal<Tab>(lastTab)
   const [view, setView] = createSignal<View>(lastView)
   const [settings, setSettings] = createSignal<Settings>()
   const [pages, setPages] = createSignal<Page[]>([])
   const current = createMemo(() => pages().find((page) => page.route === location.pathname))
-  const [source, setSource] = createSignal<Page>()
+  const [source, setSource] = createSignal<{ page: Page; from: Tab; trigger: HTMLElement }>()
+  const [visitedReview, setVisitedReview] = createSignal(lastTab === "review")
+  const list = { query: "", filter: "all", limit: 30, scroll: 0 }
   const [history, setHistory] = createSignal<History>({ runs: [], total: 0 })
   const [run, setRun] = createSignal<AutopilotReview>()
   const [progress, setProgress] = createSignal("")
   const [notice, setNotice] = createSignal("")
   const [error, setError] = createSignal("")
+  const [opening, setOpening] = createSignal(true)
+  const [loadingReviews, setLoadingReviews] = createSignal(true)
+  const [reviewIssue, setReviewIssue] = createSignal("")
+  const reads = new AbortController()
   const busy = () => !!progress()
   const issues = createMemo(() => run()?.findings.filter((item) => item.severity !== "info").length)
-  let checkDraft: (() => boolean) | undefined
+  const [blocked, setBlocked] = createSignal<string>()
+  let checkDraft: (() => string | undefined) | undefined
   let reserved = false
   let stale = false
   let navigating = false
-  const guard = (check: () => boolean) => {
+  const guard = (check: () => string | undefined) => {
     checkDraft = check
     return () => {
-      if (checkDraft === check) checkDraft = undefined
+      if (checkDraft === check) {
+        checkDraft = undefined
+        setBlocked(undefined)
+      }
     }
   }
+  // A warning belongs to the draft that blocked navigation, not to later edits.
+  createEffect(
+    () => blocked() && blocked() !== checkDraft?.(),
+    (resolved) => {
+      if (resolved) setBlocked(undefined)
+    },
+  )
   function canLeave() {
     if (busy()) return false
-    if (!checkDraft || checkDraft()) return true
-    setError("Save or discard your changes before leaving this view.")
-    return false
+    const reason = checkDraft?.()
+    if (reason) setBlocked(reason)
+    return !reason
   }
   function protect(event: Event) {
     if (navigating) return
@@ -91,7 +128,9 @@ const Studio: StudioPanel = (props) => {
   function writable() {
     if (reserved) return true
     if (!window.dispatchEvent(new Event("docs:before-layout-write", { cancelable: true }))) {
-      setError("Save or discard your changes on the page first.")
+      setError(
+        text("Save or discard your changes on the page first.", "请先保存或放弃正文中的修改。"),
+      )
       return false
     }
     return true
@@ -114,9 +153,10 @@ const Studio: StudioPanel = (props) => {
   window.addEventListener("docs:before-page-change", protect, true)
   onCleanup(() => {
     props.guard()
-    lastTab = tab()
+    lastTab = source()?.from ?? tab()
     lastView = view()
-    lastReview = run()?.review
+    lastReview = run()?.review ?? lastReview
+    reads.abort()
     window.removeEventListener("beforeunload", protect)
     window.removeEventListener("docs:before-page-change", protect, true)
     controller?.abort()
@@ -124,6 +164,7 @@ const Studio: StudioPanel = (props) => {
     else release()
   })
   function navigate(next: Tab) {
+    if (next === "review") setVisitedReview(true)
     setSource(undefined)
     release()
     setTab(next)
@@ -134,12 +175,24 @@ const Studio: StudioPanel = (props) => {
     setView(next)
     navigate("review")
   }
-  function openSource(page: Page, line?: number) {
+  function openSource(page: Page, trigger: HTMLElement, line?: number) {
     if (!canLeave() || !reserve()) return
+    setSource({ page: { ...page, line }, from: tab(), trigger })
     setTab("page")
     setNotice("")
     setError("")
-    setSource({ ...page, line })
+  }
+  function backToList() {
+    const previous = source()
+    if (!previous || !canLeave()) return
+    navigate(previous.from)
+    requestAnimationFrame(() => {
+      if (previous.trigger.isConnected) previous.trigger.focus({ preventScroll: true })
+      else
+        document
+          .querySelector<HTMLElement>(".docs-studio-page-tools [data-source]")
+          ?.focus({ preventScroll: true })
+    })
   }
   function go(page: Page, line?: number) {
     const target = new URL(page.route, location.href)
@@ -178,8 +231,8 @@ const Studio: StudioPanel = (props) => {
 
   async function refresh() {
     const [project, items] = await Promise.all([
-      call<Settings>("settings"),
-      request<Page[]>("pages", {}),
+      call<Settings>("settings", {}, reads.signal),
+      request<Page[]>("pages", {}, reads.signal),
     ])
     setSettings(project)
     setPages(items)
@@ -195,31 +248,71 @@ const Studio: StudioPanel = (props) => {
     }
   }
   async function recent() {
-    const result = await call<History>("history", { limit: 100 })
+    const result = await call<History>("history", { limit: 100 }, reads.signal)
     setHistory(result)
     return result.runs.find((row) => row.review === lastReview) ?? result.runs[0]
   }
-  function load() {
-    void perform("Opening the project…", async () => {
-      const [, row] = await Promise.all([refresh(), recent()])
-      if (row) setRun(await call<AutopilotReview>("show", { review: row.review }))
-    })
+  async function load() {
+    setError("")
+    setOpening(true)
+    try {
+      await refresh()
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setOpening(false)
+    }
   }
-  load()
+  // A slow or unavailable history must not keep the page tools from opening.
+  async function loadReviews() {
+    setLoadingReviews(true)
+    setReviewIssue("")
+    try {
+      const row = await recent()
+      if (row) setRun(await call<AutopilotReview>("show", { review: row.review }, reads.signal))
+    } catch (error) {
+      setReviewIssue(error instanceof Error ? error.message : String(error))
+    } finally {
+      setLoadingReviews(false)
+    }
+  }
+  function reviewStatus() {
+    return (
+      <div class="docs-studio-empty">
+        <Show
+          when={!loadingReviews()}
+          fallback={<Pending label={text("Loading reviews…", "正在加载审阅…")} />}
+        >
+          <p role="alert">{reviewIssue()}</p>
+          <Button onClick={loadReviews} disabled={busy()}>
+            {text("Retry", "重试")}
+          </Button>
+        </Show>
+      </div>
+    )
+  }
+  void load()
+  void loadReviews()
   function start(params: unknown) {
     if (!canLeave()) return
-    void perform("Checking documentation…", async () => {
+    void perform(text("Checking documentation…", "正在检查文档…"), async () => {
       controller = new AbortController()
       setCancellable(true)
       try {
         const review = await call<AutopilotReview>("run", params, controller.signal)
         setRun(review)
+        setReviewIssue("")
         await recent()
         report(review.files.length ? "changes" : "inbox")
         if (review.status === "fail")
-          setError("A check failed. Review the findings before making another proposal.")
+          setError(
+            text(
+              "A check failed. Review the findings before making another proposal.",
+              "检查未通过。请先查看结果，再提交新的修改。",
+            ),
+          )
       } catch (error) {
-        if (controller.signal.aborted) setNotice("Stopped the review.")
+        if (controller.signal.aborted) setNotice(text("Review stopped.", "已停止审阅。"))
         else throw error
       } finally {
         controller = undefined
@@ -228,7 +321,7 @@ const Studio: StudioPanel = (props) => {
     })
   }
   function open(review: string) {
-    void perform("Loading the review…", async () => {
+    void perform(text("Loading the review…", "正在打开审阅记录…"), async () => {
       const item = await call<AutopilotReview>("show", { review })
       setRun(item)
       report(item.files.length ? "changes" : "inbox")
@@ -237,31 +330,38 @@ const Studio: StudioPanel = (props) => {
   function write(action: "apply" | "revert") {
     if (busy() || !reserve()) return
     const review = run()?.review
-    void perform(action === "apply" ? "Saving files…" : "Restoring files…", async () => {
-      try {
-        await call(action, { review })
-        stale = true
-      } finally {
-        release()
-      }
-      setRun(await call<AutopilotReview>("show", { review }))
-      await Promise.all([recent(), refresh()])
-      setNotice(action === "apply" ? "Saved reviewed files." : "Restored original files.")
-    })
+    void perform(
+      action === "apply"
+        ? text("Saving files…", "正在保存文件…")
+        : text("Restoring files…", "正在还原文件…"),
+      async () => {
+        try {
+          await call(action, { review })
+          stale = true
+        } finally {
+          release()
+        }
+        setRun(await call<AutopilotReview>("show", { review }))
+        await Promise.all([recent(), refresh()])
+        setNotice(
+          action === "apply"
+            ? text("Saved reviewed files.", "已保存审阅过的文件。")
+            : text("Restored original files.", "已还原原始文件。"),
+        )
+      },
+    )
   }
   function build() {
     if (!canLeave()) return
-    void perform("Building the local publication…", async () => {
+    void perform(text("Building the site…", "正在构建站点…"), async () => {
       const result = await call<{ directory: string; documents: number; buildRevision: string }>(
         "build",
       )
       setNotice(
-        "Built " +
-          result.documents +
-          " documents in " +
-          result.directory +
-          " · " +
-          result.buildRevision.slice(0, 12),
+        text(
+          `Built ${result.documents} documents in ${result.directory}.`,
+          `已将 ${result.documents} 篇文档构建到 ${result.directory}。`,
+        ),
       )
     })
   }
@@ -280,33 +380,64 @@ const Studio: StudioPanel = (props) => {
         else navigate(next)
       }}
     >
-      <TabsList class="docs-dev-tabs" aria-label="Studio tools">
-        <TabsTab value="page">Page</TabsTab>
-        <TabsTab value="review">Review{issues() ? " · " + issues() : ""}</TabsTab>
-        <TabsTab value="history">History</TabsTab>
-        <TabsTab value="project">Project</TabsTab>
+      <TabsList class="docs-dev-tabs" aria-label={text("Studio tools", "Studio 工具")}>
+        <TabsIndicator />
+        <TabsTab value="page">{text("Page", "页面")}</TabsTab>
+        <TabsTab
+          value="review"
+          aria-label={text("Review", "审阅") + (issues() ? " · " + issues() : "")}
+          aria-description={
+            issues() ? text("Count includes errors and warnings", "只统计错误和警告") : undefined
+          }
+        >
+          {text("Review", "审阅")}
+          <Show when={issues()}>
+            <span
+              class="docs-studio-count"
+              aria-hidden="true"
+              title={text("Errors and warnings", "错误和警告")}
+            >
+              {(issues() ?? 0) > 99 ? "99+" : issues()}
+            </span>
+          </Show>
+        </TabsTab>
+        <TabsTab value="history">{text("History", "历史")}</TabsTab>
+        <TabsTab value="project">{text("Project", "项目")}</TabsTab>
       </TabsList>
       <div role="status" aria-live="polite">
         <Show when={progress() || notice()}>
           <div class="docs-studio-notice">
-            <span>{progress() || notice()}</span>
+            <Show when={busy()} fallback={<span>{notice()}</span>}>
+              <Pending label={progress()} />
+            </Show>
             <Show when={cancellable()}>
-              <Button onClick={() => controller?.abort()}>Stop review</Button>
+              <Button onClick={() => controller?.abort()}>{text("Stop review", "停止审阅")}</Button>
             </Show>
           </div>
         </Show>
       </div>
-      <Show when={error()}>
+      <Show when={blocked() || error()}>
         <div role="alert" class="docs-studio-notice">
-          <span>{error()}</span>
-          <Button onClick={() => setError("")}>Dismiss</Button>
+          <span>{blocked() || error()}</span>
+          <Button onClick={() => (blocked() ? setBlocked(undefined) : setError(""))}>
+            {text("Dismiss", "关闭提示")}
+          </Button>
         </div>
       </Show>
       <Show
         when={settings()}
         fallback={
-          <Show when={!busy()}>
-            <Button onClick={load}>Retry</Button>
+          <Show
+            when={!opening()}
+            fallback={
+              <div class="docs-studio-empty">
+                <Pending label={text("Opening the project…", "正在打开项目…")} />
+              </div>
+            }
+          >
+            <div class="docs-studio-empty">
+              <Button onClick={load}>{text("Retry", "重试")}</Button>
+            </div>
           </Show>
         }
       >
@@ -318,6 +449,7 @@ const Studio: StudioPanel = (props) => {
                   when={source()}
                   fallback={
                     <Pages
+                      list={list}
                       pages={pages()}
                       page={current()}
                       settings={project()}
@@ -333,19 +465,18 @@ const Studio: StudioPanel = (props) => {
                 >
                   {(selected) => (
                     <>
-                      <div class="docs-studio-row">
-                        <Button
-                          onClick={() => {
-                            if (canLeave()) navigate("page")
-                          }}
-                        >
-                          Back to page
+                      <div class="docs-studio-row docs-studio-back">
+                        <Button onClick={backToList}>
+                          <Icon name="back" />
+                          {selected().from === "review"
+                            ? text("Back to review", "返回审阅")
+                            : text("Back to page", "返回页面")}
                         </Button>
-                        <strong>{selected().title}</strong>
+                        <strong>{selected().page.title}</strong>
                       </div>
                       <Workbench
                         studio={{
-                          initial: selected(),
+                          initial: selected().page,
                           guard,
                           download,
                           saved: () => {
@@ -358,44 +489,89 @@ const Studio: StudioPanel = (props) => {
                 </Show>
               </div>
             </TabsPanel>
-            <TabsPanel value="review" class="docs-dev-editor">
+            <TabsPanel value="review" keepMounted={visitedReview()} class="docs-dev-editor">
               <div class="docs-studio-stack">
-                <div class="docs-studio-row">
+                <div class="docs-studio-row docs-studio-section">
                   <Choice
-                    label="Review section"
+                    label={text("Review section", "审阅分类")}
                     hiddenLabel
                     value={view()}
-                    items={reportViews.map((value) => ({ value, label: titles[value] }))}
+                    items={reportViews.map((value) => ({ value, label: titles[value]() }))}
                     change={(value) => {
                       const next = reportViews.find((id) => id === value)
                       if (next) setView(next)
                     }}
                   />
                   <div class="docs-studio-actions">
-                    <Button disabled={busy()} onClick={() => start({})}>
-                      Check now
+                    <Button disabled={busy() || loadingReviews()} onClick={() => start({})}>
+                      {text("Check now", "立即检查")}
                     </Button>
-                    <RunDialog settings={project()} start={start} busy={busy()} />
+                    <RunDialog
+                      settings={project()}
+                      start={start}
+                      busy={busy() || loadingReviews()}
+                    />
                   </div>
                 </div>
                 <Show
                   when={run()}
-                  fallback={<p>Run a check to see findings and proposed edits.</p>}
+                  fallback={
+                    <Show when={!loadingReviews() && !reviewIssue()} fallback={reviewStatus()}>
+                      <div class="docs-studio-empty">
+                        <Icon name="check" />
+                        <strong>{text("No reviews yet", "还没有审阅记录")}</strong>
+                        <p>
+                          {text(
+                            "Choose Check now to review saved pages, or New run to compare changes.",
+                            "点「立即检查」检查已保存的页面，或点「新建审阅」比较代码变更。",
+                          )}
+                        </p>
+                      </div>
+                    </Show>
+                  }
                 >
                   {(current) => (
                     <>
-                      <div class="docs-studio-row">
+                      <div class="docs-studio-row docs-studio-review-title">
                         <div>
-                          <strong>{current().request || "Documentation review"}</strong>
+                          <strong>
+                            {current().request || text("Documentation review", "文档审阅")}
+                          </strong>
                           <small>
-                            {time(current().at)} · {current().review.slice(0, 10)}
+                            {time(current().at)} ·{" "}
+                            {text(
+                              `${current().documents} documents`,
+                              `${current().documents} 篇文档`,
+                            )}
                           </small>
                         </div>
+                        <Show
+                          when={
+                            view() !== "changes" && (current().checks.length > 0 || current().agent)
+                          }
+                        >
+                          <DetailDialog
+                            trigger={text(
+                              `Checks (${current().checks.length})`,
+                              `${current().checks.length} 项检查`,
+                            )}
+                            title={text("Review checks", "审阅检查项")}
+                            icon={
+                              current().checks.some((check) => check.status === "fail")
+                                ? "error"
+                                : "checks"
+                            }
+                          >
+                            <Checks run={current()} />
+                          </DetailDialog>
+                        </Show>
                         <Show when={view() === "changes" || current().files.length > 0}>
                           <Button
                             onClick={() => setView(view() === "changes" ? "inbox" : "changes")}
                           >
-                            {view() === "changes" ? "View findings" : "Review changes"}
+                            {view() === "changes"
+                              ? text("View findings", "查看结果")
+                              : text("Review changes", "查看变更")}
                           </Button>
                         </Show>
                       </div>
@@ -403,10 +579,6 @@ const Studio: StudioPanel = (props) => {
                         when={view() === "changes"}
                         fallback={
                           <>
-                            <details>
-                              <summary>Checks · {current().status}</summary>
-                              <Checks run={current()} />
-                            </details>
                             <Findings
                               view={view()}
                               run={current()}
@@ -427,86 +599,160 @@ const Studio: StudioPanel = (props) => {
             <TabsPanel value="history" class="docs-dev-editor">
               <div class="docs-studio-stack">
                 <div class="docs-studio-row">
-                  <small>
-                    Showing {history().runs.length} of {history().total} local reviews
-                  </small>
+                  <strong>
+                    {text("Local reviews", "本地审阅记录")}{" "}
+                    <span class="docs-studio-meta">
+                      {history().runs.length === history().total
+                        ? history().total
+                        : history().runs.length + " / " + history().total}
+                    </span>
+                  </strong>
                   <Button
-                    disabled={busy()}
+                    disabled={busy() || loadingReviews()}
                     onClick={() =>
-                      void perform("Refreshing runs…", async () => {
-                        await recent()
-                      })
+                      reviewIssue()
+                        ? void loadReviews()
+                        : void perform(text("Refreshing runs…", "正在刷新记录…"), async () => {
+                            await recent()
+                          })
                     }
                   >
-                    Refresh runs
+                    <Icon name="refresh" />
+                    {text("Refresh runs", "刷新记录")}
                   </Button>
                 </div>
-                <Runs items={history().runs} active={run()?.review} busy={busy()} open={open} />
+                <Show
+                  when={!loadingReviews() && (!reviewIssue() || history().runs.length)}
+                  fallback={reviewStatus()}
+                >
+                  <Runs items={history().runs} active={run()?.review} busy={busy()} open={open} />
+                </Show>
               </div>
             </TabsPanel>
             <TabsPanel value="project" class="docs-dev-editor">
               <div class="docs-studio-stack">
-                <div class="docs-studio-row">
-                  <strong>{project().project}</strong>
+                <div class="docs-studio-row docs-studio-project">
+                  <div>
+                    <h2>{project().project}</h2>
+                    <small>
+                      {text(`${pages().length} pages`, `${pages().length} 个页面`)}
+                      <Show when={project().mode !== "sdk" || project().project !== "Docs SDK"}>
+                        {" "}
+                        · {project().mode === "sdk" ? "Docs SDK" : "Markdown"}
+                      </Show>
+                    </small>
+                  </div>
                   <Confirm
                     busy={busy()}
-                    trigger="Build site"
-                    confirm="Build locally"
-                    title="Build the local site?"
-                    description="Compile the saved files and replace the local publication in dist/site. No deployment will run."
+                    trigger={text("Build site", "构建站点")}
+                    confirm={text("Build locally", "本地构建")}
+                    title={text("Build the local site?", "构建本地站点？")}
+                    description={text(
+                      "Replace dist/site with a new build of the saved files. Nothing will be deployed.",
+                      "使用已保存的文件重新生成 dist/site 中的内容。此操作只在本地执行。",
+                    )}
                     action={build}
                   />
                 </div>
-                <section class="docs-studio-panel docs-studio-stack">
+                <section class="docs-studio-stack docs-studio-project">
                   <div class="docs-studio-row">
-                    <h2>Autopilot</h2>
+                    <h3>Autopilot</h3>
                     <Show when={!project().configured} fallback={<code>docs.autopilot.json</code>}>
                       <Button
                         disabled={busy()}
-                        data-agent-confirm="Creates docs.autopilot.json"
+                        data-agent-confirm={text(
+                          "Creates docs.autopilot.json",
+                          "创建 docs.autopilot.json",
+                        )}
                         onClick={() =>
-                          void perform("Saving defaults…", async () => {
+                          void perform(text("Saving defaults…", "正在保存默认设置…"), async () => {
                             await call("init")
                             await refresh()
+                            setNotice(
+                              text("Saved docs.autopilot.json.", "已保存 docs.autopilot.json。"),
+                            )
                           })
                         }
                       >
-                        Save default settings
+                        {text("Save default settings", "保存默认设置")}
                       </Button>
                     </Show>
                   </div>
                   <dl>
-                    <dt>Mode</dt>
-                    <dd>{project().mode}</dd>
-                    <dt>Include</dt>
+                    <dt>{text("Include", "文档目录")}</dt>
                     <dd>{project().include.join(", ")}</dd>
-                    <dt>Ignore</dt>
-                    <dd>{project().ignore.join(", ") || "No additional exclusions"}</dd>
-                    <dt>External code</dt>
-                    <dd>{project().repositories.join(", ") || "None"}</dd>
+                    <dt>{text("Ignore", "忽略")}</dt>
+                    <dd>{project().ignore.join(", ") || text("None", "无")}</dd>
+                    <dt>{text("External code", "外部代码")}</dt>
+                    <dd>{project().repositories.join(", ") || text("None", "无")}</dd>
+                  </dl>
+                </section>
+                <section class="docs-studio-stack docs-studio-project">
+                  <div class="docs-studio-row">
+                    <h3>{text("Local tools", "本地工具")}</h3>
+                    <DetailDialog
+                      icon="info"
+                      trigger={text("Setup", "启用说明")}
+                      title={text("Enable optional tools", "启用可选工具")}
+                    >
+                      <div class="docs-studio-stack">
+                        <p>
+                          {text(
+                            "Check docs.autopilot.json, then run the command you need from the project directory to restart Studio. Each run still asks for permission.",
+                            "核对 docs.autopilot.json 后，在项目目录下选择一条命令重启 Studio。每次运行仍需单独授权。",
+                          )}
+                        </p>
+                        <div>
+                          <strong>{text("Use the configured agent", "使用已配置的 Agent")}</strong>
+                          <SetupCommand
+                            command="docs studio --agent"
+                            copyLabel={text("Copy agent command", "复制 Agent 命令")}
+                          />
+                        </div>
+                        <div>
+                          <strong>{text("Run project checks", "运行项目检查")}</strong>
+                          <SetupCommand
+                            command="docs studio --allow-execute"
+                            copyLabel={text("Copy project checks command", "复制项目检查命令")}
+                          />
+                        </div>
+                      </div>
+                    </DetailDialog>
+                  </div>
+                  <dl>
+                    <dt>{text("Inline editor", "正文编辑")}</dt>
+                    <dd>
+                      {project().editor
+                        ? text("Installed", "已安装")
+                        : text("Not installed", "未安装")}
+                    </dd>
                     <dt>Agent</dt>
                     <dd>
-                      {project().provider ?? "Unconfigured"} ·{" "}
-                      {project().permissions.agent ? "Available" : "Off"}
+                      {project().provider ?? text("Not configured", "未配置")} ·{" "}
+                      {project().permissions.agent
+                        ? text("Available", "可用")
+                        : text("Off", "已关闭")}
                     </dd>
-                    <dt>Project checks</dt>
+                    <dt>{text("Project checks", "项目检查")}</dt>
                     <dd>
-                      {project().checks} configured ·{" "}
-                      {project().permissions.checks ? "Available" : "Off"}
-                    </dd>
-                    <dt>Inline editor</dt>
-                    <dd>{project().editor ? "Installed" : "Not installed"}</dd>
-                    <dt>Preview build</dt>
-                    <dd>
-                      <code>{project().buildRevision}</code>
+                      {text(`${project().checks} configured`, `已配置 ${project().checks} 项`)} ·{" "}
+                      {project().permissions.checks
+                        ? text("Available", "可用")
+                        : text("Off", "已关闭")}
                     </dd>
                   </dl>
-                  <p>
-                    Review the configuration file before enabling an agent or project commands.
-                    Restart with <code>docs studio --agent</code> or{" "}
-                    <code>docs studio --allow-execute</code> to make those options available for a
-                    run.
-                  </p>
+                  <div class="docs-studio-build">
+                    <span>{text("Preview build", "预览版本")}</span>
+                    <code title={project().buildRevision}>
+                      {project().buildRevision.slice(0, 10)}
+                    </code>
+                    <CopyCodeIcon
+                      text={project().buildRevision}
+                      label={text("Copy full build ID", "复制完整版本号")}
+                      copied={text("Copied", "已复制")}
+                      failed={text("Copy failed", "复制失败")}
+                    />
+                  </div>
                 </section>
               </div>
             </TabsPanel>
@@ -526,5 +772,5 @@ if (window === window.top) {
     location.searchParams.delete("__docs_line")
     window.history.replaceState(window.history.state, "", location.href)
   }
-  mountDevToolbar({ panel: Studio, enterEditMode, ready: () => reveal(line) })
+  mountDevToolbar({ panel: Studio, labels: studioLabels, enterEditMode, ready: () => reveal(line) })
 }

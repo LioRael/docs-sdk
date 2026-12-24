@@ -1,16 +1,13 @@
+import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid/collapsible"
+import { DetailDialog } from "./studio-detail.tsx"
+import { request } from "./workbench-request.ts"
+import { Choice, Check, Confirm, Pending } from "./studio-controls.tsx"
 import { createMemo, createSignal, For, Show, untrack, onCleanup } from "solid-js"
 import { Button } from "@ui-sdk/solid/button"
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
-import {
-  Select,
-  SelectContent,
-  SelectLabel,
-  SelectList,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/solid/select"
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu"
+import { text, Icon, ActionLabel, FilePath } from "./studio-elements.tsx"
 import { PreviewDiff } from "./preview-diff.tsx"
 import { Textarea } from "@ui-sdk/solid/textarea"
 
@@ -46,18 +43,6 @@ type Review = {
   pages?: { key: string; markdown: string }[]
   removedSections?: string[]
   flattenedArtifacts?: string[]
-}
-
-export async function request<T>(name: string, input: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch("/__docs/workbench/" + name, {
-    method: "POST",
-    signal,
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(input),
-  })
-  const result = (await response.json()) as T & { error?: string }
-  if (!response.ok) throw new Error(result.error ?? response.statusText)
-  return result
 }
 
 /** A `.doc.json` draft, which the text editor may leave in any shape. */
@@ -101,80 +86,88 @@ function TemplateForm(props: { source: Source; draft: string; change(text: strin
   }
   return (
     <Show when={instance() && props.source.templates.length}>
-      <details open>
-        <summary>Template settings</summary>
-        <Select
-          items={props.source.templates.map((template) => template.id)}
-          value={instance()?.template}
-          onValueChange={(next) => {
-            if (next !== null) change({ template: next, sectionOrder: undefined })
-          }}
-        >
-          <SelectLabel>Template</SelectLabel>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectList />
-          </SelectContent>
-        </Select>
-        <For each={fields()}>
-          {(field) => {
-            const type = () => active()?.schema?.properties?.[field]?.type
-            const update = (value: unknown) =>
-              change({ data: { ...instance()?.data, [field]: value } })
-            return (
-              <Show when={["string", "number", "integer", "boolean"].includes(type() ?? "")}>
-                <Field>
-                  <FieldLabel>{field}</FieldLabel>
+      <section class="docs-studio-template">
+        <h3>{text("Template settings", "模板设置")}</h3>
+        <div class="docs-studio-stack">
+          <Choice
+            label={text("Template", "模板")}
+            items={props.source.templates.map(({ id }) => ({ value: id, label: id }))}
+            value={instance()?.template ?? ""}
+            change={(next) => change({ template: next, sectionOrder: undefined })}
+          />
+          <For each={fields()}>
+            {(field) => {
+              const type = () => active()?.schema?.properties?.[field]?.type
+              const update = (value: unknown) =>
+                change({ data: { ...instance()?.data, [field]: value } })
+              return (
+                <Show when={["string", "number", "integer", "boolean"].includes(type() ?? "")}>
                   <Show
                     when={type() === "boolean"}
                     fallback={
-                      <Input
-                        type={type() === "string" ? "text" : "number"}
-                        required={active()?.schema?.required?.includes(field)}
-                        value={String(instance()?.data?.[field] ?? "")}
-                        onValueChange={(value) =>
-                          update(
-                            type() === "string" ? value : value === "" ? undefined : Number(value),
-                          )
-                        }
-                      />
+                      <Field>
+                        <FieldLabel>{field}</FieldLabel>
+                        <Input
+                          type={type() === "string" ? "text" : "number"}
+                          required={active()?.schema?.required?.includes(field)}
+                          value={String(instance()?.data?.[field] ?? "")}
+                          onValueChange={(value) =>
+                            update(
+                              type() === "string"
+                                ? value
+                                : value === ""
+                                  ? undefined
+                                  : Number(value),
+                            )
+                          }
+                        />
+                      </Field>
                     }
                   >
-                    <Checkbox checked={instance()?.data?.[field] === true} onCheckedChange={update}>
-                      <CheckboxIndicator>✓</CheckboxIndicator>
-                    </Checkbox>
+                    <Check
+                      label={field}
+                      checked={instance()?.data?.[field] === true}
+                      change={update}
+                    />
                   </Show>
-                </Field>
-              </Show>
-            )
-          }}
-        </For>
-        <ol>
-          <For each={order()}>
-            {(id) => (
-              <li>
-                {id}{" "}
-                <Button
-                  aria-label={"Move " + id + " earlier"}
-                  disabled={order()[0] === id}
-                  onClick={() => move(id, -1)}
-                >
-                  ↑
-                </Button>
-                <Button
-                  aria-label={"Move " + id + " later"}
-                  disabled={order().at(-1) === id}
-                  onClick={() => move(id, 1)}
-                >
-                  ↓
-                </Button>
-              </li>
-            )}
+                </Show>
+              )
+            }}
           </For>
-        </ol>
-      </details>
+          <div>
+            <Show when={order().length}>
+              <strong>{text("Section order", "章节顺序")}</strong>
+            </Show>
+            <ol>
+              <For each={order()}>
+                {(id) => (
+                  <li>
+                    <div class="docs-studio-row">
+                      <span>{id}</span>{" "}
+                      <Button
+                        class="docs-studio-icon"
+                        aria-label={text("Move " + id + " earlier", "将 " + id + " 上移")}
+                        disabled={order()[0] === id}
+                        onClick={() => move(id, -1)}
+                      >
+                        <Icon name="up" />
+                      </Button>
+                      <Button
+                        class="docs-studio-icon"
+                        aria-label={text("Move " + id + " later", "将 " + id + " 下移")}
+                        disabled={order().at(-1) === id}
+                        onClick={() => move(id, 1)}
+                      >
+                        <Icon name="down" />
+                      </Button>
+                    </div>
+                  </li>
+                )}
+              </For>
+            </ol>
+          </div>
+        </div>
+      </section>
     </Show>
   )
 }
@@ -209,22 +202,27 @@ function DocumentList(props: {
       <For each={[...props.folder.children]}>
         {([name, folder]) => (
           <li>
-            <details
-              open={
+            <Collapsible
+              defaultOpen={
                 !!props.selected &&
                 (props.selected.identity.scope + "/" + props.selected.identity.id).startsWith(
                   folder.path,
                 )
               }
             >
-              <summary>{name}</summary>
-              <DocumentList
-                folder={folder}
-                selected={props.selected}
-                busy={props.busy}
-                choose={props.choose}
-              />
-            </details>
+              <CollapsibleTrigger>
+                <Icon name="folder" />
+                {name}
+              </CollapsibleTrigger>
+              <CollapsiblePanel keepMounted>
+                <DocumentList
+                  folder={folder}
+                  selected={props.selected}
+                  busy={props.busy}
+                  choose={props.choose}
+                />
+              </CollapsiblePanel>
+            </Collapsible>
           </li>
         )}
       </For>
@@ -300,27 +298,46 @@ export function Workbench(props: {
     initial: Page
     saved(): void
     download(file: string, source: string): void
-    guard(check: () => boolean): () => void
+    guard(check: () => string | undefined): () => void
   }
 }) {
   let editor: HTMLTextAreaElement | undefined
+  let form: HTMLElement | undefined
+  let lastField: HTMLElement | undefined
   const [pages, setPages] = createSignal<Page[]>([])
   const [page, setPage] = createSignal<Page>()
   const [source, setSource] = createSignal<Source>()
   const [draft, setDraft] = createSignal("")
   const [review, setReview] = createSignal<Review>()
+  // A local comparison can be read while the host checks the whole project. Only
+  // a successful response supplies the review token required by save().
+  const [checking, setChecking] = createSignal<{
+    controller: AbortController
+    draft: Omit<Review, "review">
+  }>()
+  const comparison = () => review() ?? checking()?.draft
+  onCleanup(() => checking()?.controller.abort())
+  const [discarded, setDiscarded] = createSignal<string>()
   const [previous, setPrevious] = createSignal<string>()
   const [format, setFormat] = createSignal("overlay")
+  const [reloading, setReloading] = createSignal(false)
+  const reading = new AbortController()
+  onCleanup(() => reading.abort())
   const [status, setStatus] = createSignal("")
+  const [failed, setFailed] = createSignal(false)
+  let changes: HTMLElement | undefined
   const [busy, setBusy] = createSignal(true)
   const tree = createMemo(() => groupDocuments(pages()))
   const dirty = () => source() && source()!.source !== draft()
   async function run(operation: () => Promise<void>) {
+    if (busy()) return
     setBusy(true)
+    setFailed(false)
     setStatus("")
     try {
       await operation()
     } catch (error) {
+      setFailed(true)
       setStatus(error instanceof Error ? error.message : String(error))
     } finally {
       setBusy(false)
@@ -328,36 +345,66 @@ export function Workbench(props: {
   }
   async function open(selected: Page) {
     const loaded = selected.file
-      ? await request<Source>("source", { file: selected.file })
+      ? await request<Source>("source", { file: selected.file }, reading.signal)
       : undefined
     setPage(selected)
     setSource(loaded)
     setDraft(loaded?.source ?? "")
+    setDiscarded(undefined)
     setReview(undefined)
     setPrevious(undefined)
+  }
+  function focusDraft(line?: number) {
+    requestAnimationFrame(() => {
+      if (!form?.isConnected || form.hidden) return
+      // WebKit can keep focus in the outgoing, now inert, Review tab for one
+      // frame. A late response should still respect focus on a live control.
+      const active = document.activeElement
+      if (
+        active &&
+        !active.matches("body, .docs-dev-dialog") &&
+        !active.closest("[inert], [hidden]")
+      )
+        return
+      if (line && editor?.isConnected) {
+        revealLine(editor, line)
+        return
+      }
+      const field = lastField?.isConnected
+        ? lastField
+        : form.querySelector<HTMLElement>(
+            'input:not([type="hidden"], [aria-hidden="true"]), [role="combobox"], textarea',
+          )
+      // Let touch users read the source before the software keyboard takes the screen.
+      const target = !field || matchMedia("(pointer: coarse)").matches ? form : field
+      target.focus({ preventScroll: true })
+      target.scrollIntoView({ block: "nearest", behavior: "instant" })
+    })
   }
   async function loadPages() {
     try {
       const initial = props.studio?.initial
-      const list = initial ? [initial] : await request<Page[]>("pages", {})
+      const list = initial ? [initial] : await request<Page[]>("pages", {}, reading.signal)
       setPages(list)
       if (list[0]) await open(list[0])
-      const line = initial?.line
-      if (line && initial.file) {
-        requestAnimationFrame(() => {
-          if (editor?.isConnected && page()?.key === initial.key) revealLine(editor, line)
-        })
-      }
+      if (initial) focusDraft(initial.line)
     } catch (error) {
+      setFailed(true)
       setStatus(error instanceof Error ? error.message : String(error))
     } finally {
       setBusy(false)
     }
   }
-  function canLeave() {
-    return !dirty() && !busy()
+  function leaveReason() {
+    if (!page()) return
+    if (busy()) return text("Wait for the source operation to finish.", "请等待源码操作完成。")
+    if (dirty())
+      return text(
+        "Save or discard your changes before leaving this view.",
+        "离开前请先保存或放弃源码修改。",
+      )
   }
-  const unregister = untrack(() => props.studio?.guard(canLeave))
+  const unregister = untrack(() => props.studio?.guard(leaveReason))
   if (unregister) onCleanup(unregister)
   void untrack(loadPages)
   const input = () =>
@@ -367,10 +414,43 @@ export function Workbench(props: {
   function edit(value: string) {
     setDraft(value)
     setReview(undefined)
+    setDiscarded(undefined)
+    setFailed(false)
+    setStatus("")
+  }
+  function focusChanges() {
+    requestAnimationFrame(() => {
+      if (!changes?.isConnected) return
+      changes.focus({ preventScroll: true })
+      changes.closest(".docs-dev-editor")?.scrollTo({ top: 0 })
+    })
   }
   async function preview() {
-    setReview(await request<Review>(source() ? "preview" : "scaffold-preview", input()))
-    setStatus("Preview ready.")
+    const loaded = source()
+    const controller = props.studio && loaded ? new AbortController() : undefined
+    if (controller && loaded) {
+      setChecking({
+        controller,
+        draft: { file: loaded.file, before: loaded.source, candidate: draft() },
+      })
+      setStatus(text("Checking pages and links…", "正在检查页面和链接…"))
+      focusChanges()
+    }
+    try {
+      const result = await request<Review>(
+        loaded ? "preview" : "scaffold-preview",
+        input(),
+        controller?.signal,
+      )
+      if (controller?.signal.aborted) return
+      setReview(result)
+      setStatus(text("Preview ready.", "预览已就绪。"))
+      if (props.studio && !controller) focusChanges()
+    } catch (error) {
+      if (!controller?.signal.aborted) throw error
+    } finally {
+      setChecking(undefined)
+    }
   }
   async function save() {
     const current = review()!
@@ -399,9 +479,27 @@ export function Workbench(props: {
       setReview(undefined)
       setPrevious(undefined)
     }
+    setDiscarded(undefined)
     props.studio?.saved()
-    setStatus("Saved " + current.file)
+    setStatus(text("Saved " + current.file, "已保存 " + current.file))
   }
+  function reloadSource() {
+    void run(() => open(untrack(page)!))
+  }
+  function reload() {
+    if (!dirty()) reloadSource()
+    else if (props.studio) setReloading(true)
+    else if (window.confirm("Discard unsaved changes and reload the current source?"))
+      reloadSource()
+  }
+  function backToDraft() {
+    checking()?.controller.abort()
+    setReview(undefined)
+    setStatus("")
+    setFailed(false)
+    focusDraft()
+  }
+
   return (
     <>
       <Show when={!props.studio}>
@@ -410,7 +508,7 @@ export function Workbench(props: {
           <span>Local development</span>
         </header>
       </Show>
-      <div class={props.studio ? undefined : "workspace"}>
+      <div class={props.studio ? "docs-studio-source-frame" : "workspace"}>
         <Show when={!props.studio}>
           <nav class="documents" aria-label="Documents">
             <DocumentList
@@ -430,7 +528,21 @@ export function Workbench(props: {
         <div class={props.studio ? "docs-studio-source" : "editor"}>
           <Show when={page()}>
             {(selected) => (
-              <section>
+              <section
+                ref={(node) => {
+                  form = node
+                }}
+                tabindex={props.studio ? -1 : undefined}
+                onFocusIn={(event) => {
+                  if (
+                    event.target instanceof HTMLElement &&
+                    event.target.matches('input, textarea, [role="combobox"]')
+                  )
+                    lastField = event.target
+                }}
+                class={props.studio ? "docs-studio-draft" : undefined}
+                hidden={!!props.studio && !!comparison()}
+              >
                 <Show when={!props.studio}>
                   <nav>
                     <a href={selected().route} target="_blank" rel="noreferrer">
@@ -450,32 +562,37 @@ export function Workbench(props: {
                   fallback={
                     <>
                       <p>
-                        Generated from{" "}
+                        {text("Generated from ", "生成来源 ")}
                         {selected().origin?.source ?? selected().template?.id ?? selected().key}
                       </p>
-                      <Select
+                      <Choice
+                        label={text("Source format", "源码格式")}
                         disabled={busy()}
                         value={format()}
                         items={[
-                          { value: "overlay", label: "Pinned overlay" },
-                          { value: "markdown", label: "Markdown page" },
-                          { value: "mdx", label: "MDX page" },
-                          { value: "json", label: "JSON document" },
+                          { value: "overlay", label: text("Pinned overlay", "固定版本的覆盖文件") },
+                          { value: "markdown", label: text("Markdown page", "Markdown 页面") },
+                          { value: "mdx", label: text("MDX page", "MDX 页面") },
+                          { value: "json", label: text("JSON document", "JSON 文档") },
                         ]}
-                        onValueChange={(value) => {
-                          if (value === null) return
+                        change={(value) => {
                           setFormat(value)
                           setReview(undefined)
                         }}
-                      >
-                        <SelectLabel>Create source</SelectLabel>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectList />
-                        </SelectContent>
-                      </Select>
+                      />
+                      <Show when={props.studio}>
+                        <small>
+                          {format() === "overlay"
+                            ? text(
+                                "Keep the generated page and store edits separately against this revision.",
+                                "保留生成页面，将修改单独保存在基于当前版本的覆盖文件中。",
+                              )
+                            : text(
+                                "Create a local file to replace the generated page at the same URL.",
+                                "用本地文件替代生成页面，网址保持不变。",
+                              )}
+                        </small>
+                      </Show>
                     </>
                   }
                 >
@@ -485,12 +602,26 @@ export function Workbench(props: {
                         <TemplateForm source={loaded()} draft={draft()} change={edit} />
                       </fieldset>
                       <label>
-                        {loaded().file}
+                        <FilePath value={loaded().file} />
                         <Textarea
                           ref={(node) => {
                             editor = node
                           }}
-                          aria-label="Page source"
+                          aria-label={text("Page source", "页面源码")}
+                          onKeyDown={(event) => {
+                            if (
+                              !props.studio ||
+                              event.repeat ||
+                              event.isComposing ||
+                              event.shiftKey ||
+                              event.altKey ||
+                              !(event.metaKey || event.ctrlKey) ||
+                              event.key.toLowerCase() !== "s"
+                            )
+                              return
+                            event.preventDefault()
+                            if (dirty()) void run(preview)
+                          }}
                           disabled={busy()}
                           value={draft()}
                           onValueChange={edit}
@@ -500,64 +631,77 @@ export function Workbench(props: {
                     </>
                   )}
                 </Show>
-                <div class={props.studio ? "docs-studio-actions" : "actions"}>
-                  <Show when={props.studio && source()}>
-                    {(loaded) => (
-                      <Button
-                        disabled={busy()}
-                        onClick={() => props.studio?.download(loaded().file, draft())}
-                      >
-                        Download source
-                      </Button>
-                    )}
-                  </Show>
-                  <Button
-                    disabled={busy() || (!!source() && !dirty())}
-                    onClick={() => void run(preview)}
-                  >
-                    Preview changes
-                  </Button>
-                  <Button
-                    data-agent-confirm="Writes the reviewed source file"
-                    data-variant={props.studio ? "solid" : undefined}
-                    disabled={busy() || !review()}
-                    onClick={() => void run(save)}
-                  >
-                    Save reviewed changes
-                  </Button>
-                  <Show when={source()}>
+                <Show when={!props.studio}>
+                  <div class="actions">
                     <Button
-                      disabled={busy()}
-                      onClick={() => {
-                        if (
-                          !dirty() ||
-                          window.confirm("Discard unsaved changes and reload the current source?")
-                        )
-                          void run(() => open(untrack(page)!))
-                      }}
+                      disabled={busy() || (!!source() && !dirty())}
+                      onClick={() => void run(preview)}
                     >
-                      Reload source
+                      Preview changes
                     </Button>
-                  </Show>
-                  <Show when={dirty()}>
-                    <Button disabled={busy()} onClick={() => edit(source()!.source)}>
-                      Discard edits
+                    <Button
+                      data-agent-confirm="Writes the reviewed source file"
+                      disabled={busy() || !review()}
+                      onClick={() => void run(save)}
+                    >
+                      Save reviewed changes
                     </Button>
-                  </Show>
-                  <Show when={previous() !== undefined}>
-                    <Button disabled={busy()} onClick={() => edit(previous()!)}>
-                      Restore previous text
-                    </Button>
-                  </Show>
-                </div>
+                    <Show when={source()}>
+                      <Button disabled={busy()} onClick={reload}>
+                        Reload source
+                      </Button>
+                    </Show>
+                    <Show when={dirty()}>
+                      <Button disabled={busy()} onClick={() => edit(source()!.source)}>
+                        Discard edits
+                      </Button>
+                    </Show>
+                    <Show when={previous() !== undefined}>
+                      <Button disabled={busy()} onClick={() => edit(previous()!)}>
+                        Restore previous text
+                      </Button>
+                    </Show>
+                  </div>
+                </Show>
               </section>
             )}
           </Show>
-          <p role="status">{busy() && !page() ? "Opening page…" : status()}</p>
-          <Show when={review()}>
+          <Show
+            when={props.studio && busy() && (!page() || checking())}
+            fallback={
+              <p role={props.studio && failed() ? "alert" : "status"}>
+                {busy() && !page() ? text("Opening page…", "正在打开页面…") : status()}
+              </p>
+            }
+          >
+            <Pending label={!page() ? text("Opening page…", "正在打开页面…") : status()} />
+          </Show>
+          <Show when={props.studio && failed() && !page()}>
+            <Button
+              onClick={() => {
+                setBusy(true)
+                setFailed(false)
+                setStatus("")
+                void loadPages()
+              }}
+            >
+              {text("Retry", "重试")}
+            </Button>
+          </Show>
+          <Show when={comparison()}>
             {(result) => (
-              <section>
-                <h2>Source review</h2>
+              <section
+                class={props.studio ? "docs-studio-source-review" : undefined}
+                tabindex={props.studio ? -1 : undefined}
+                aria-label={props.studio ? text("Source review", "源码变更") : undefined}
+                ref={(node) => {
+                  changes = node
+                }}
+              >
+                <h2>{text("Source review", "源码变更")}</h2>
+                <Show when={props.studio && !source()}>
+                  <small>{result().file}</small>
+                </Show>
                 <Show
                   when={props.studio}
                   fallback={
@@ -578,23 +722,163 @@ export function Workbench(props: {
                     after={result().candidate ?? result().source ?? null}
                   />
                 </Show>
-                <For each={result().removed}>{(route) => <p>Removed route · {route}</p>}</For>
+                <For each={result().removed}>
+                  {(route) => (
+                    <p>
+                      {text("Removed route", "移除路径")} · {route}
+                    </p>
+                  )}
+                </For>
                 <For each={result().removedSections}>
-                  {(section) => <p>Removed section ID · {section}</p>}
+                  {(section) => (
+                    <p>
+                      {text("Removed section ID", "移除章节 ID")} · {section}
+                    </p>
+                  )}
                 </For>
                 <For each={result().flattenedArtifacts}>
-                  {(artifact) => <p>Converted to static text · {artifact}</p>}
+                  {(artifact) => (
+                    <p>
+                      {text("Converted to static text", "已转为静态文本")} · {artifact}
+                    </p>
+                  )}
                 </For>
                 <For each={result().pages}>
                   {(item) => (
-                    <details>
-                      <summary>{item.key}</summary>
-                      <pre>{item.markdown}</pre>
-                    </details>
+                    <Show
+                      when={props.studio}
+                      fallback={
+                        <section>
+                          <strong>{item.key}</strong>
+                          <pre>{item.markdown}</pre>
+                        </section>
+                      }
+                    >
+                      <DetailDialog icon="page" wide trigger={item.key}>
+                        <pre>{item.markdown}</pre>
+                      </DetailDialog>
+                    </Show>
                   )}
                 </For>
               </section>
             )}
+          </Show>
+          <Show when={props.studio && page()}>
+            <Confirm
+              open={reloading()}
+              onOpenChange={setReloading}
+              title={text("Reload the saved source?", "重新加载已保存的源码？")}
+              description={text(
+                "This replaces your unsaved edits with the file on disk.",
+                "将用磁盘上的文件替换当前草稿，未保存的修改将会丢失。",
+              )}
+              confirm={text("Discard and reload", "放弃并重新加载")}
+              destructive
+              busy={busy()}
+              action={reloadSource}
+            />
+            <div class="docs-studio-actions docs-studio-source-actions">
+              <Show when={source()}>
+                {(loaded) => (
+                  <Menu
+                    onAction={(id) => {
+                      if (id === "download") props.studio?.download(loaded().file, draft())
+                      if (id === "reload") reload()
+                      if (id === "restore" && previous() !== undefined) edit(previous()!)
+                    }}
+                  >
+                    <MenuTrigger
+                      class="docs-studio-icon"
+                      aria-label={text("Source actions", "源码操作")}
+                      disabled={busy()}
+                    >
+                      <Icon name="more" />
+                    </MenuTrigger>
+                    <MenuContent
+                      class="docs-control-menu docs-control-menu--actions"
+                      align="start"
+                      sideOffset={4}
+                    >
+                      <MenuItem value="download">{text("Download source", "下载源码")}</MenuItem>
+                      <MenuItem value="reload">{text("Reload source", "重新加载源码")}</MenuItem>
+                      <Show when={previous() !== undefined && !dirty()}>
+                        <MenuItem value="restore">
+                          {text("Restore previous text", "恢复上次保存前的文本")}
+                        </MenuItem>
+                      </Show>
+                    </MenuContent>
+                  </Menu>
+                )}
+              </Show>
+              <Show
+                when={comparison()}
+                fallback={
+                  <>
+                    <Show when={dirty()}>
+                      <Button
+                        disabled={busy()}
+                        onClick={() => {
+                          const value = draft()
+                          edit(source()!.source)
+                          setDiscarded(value)
+                        }}
+                      >
+                        <ActionLabel
+                          full={text("Discard edits", "放弃修改")}
+                          short={text("Discard", "放弃")}
+                        />
+                      </Button>
+                    </Show>
+                    <Show when={discarded() !== undefined}>
+                      <Button disabled={busy()} onClick={() => edit(discarded()!)}>
+                        <ActionLabel
+                          full={text("Undo discard", "撤销放弃")}
+                          short={text("Undo", "撤销")}
+                        />
+                      </Button>
+                    </Show>
+                    <Button
+                      data-variant="solid"
+                      disabled={busy() || (!!source() && !dirty())}
+                      onClick={() => void run(preview)}
+                    >
+                      {busy() ? (
+                        text("Checking…", "正在检查…")
+                      ) : (
+                        <ActionLabel
+                          full={text("Preview changes", "预览修改")}
+                          short={text("Preview", "预览")}
+                        />
+                      )}
+                    </Button>
+                  </>
+                }
+              >
+                <Button disabled={busy() && !checking()} onClick={backToDraft}>
+                  {text("Edit draft", "继续修改")}
+                </Button>
+                <Show when={review()}>
+                  <Button
+                    data-agent-confirm={text(
+                      "Writes the reviewed source file",
+                      "写入已审阅的源文件",
+                    )}
+                    data-variant="solid"
+                    disabled={busy()}
+                    onClick={() => void run(save)}
+                  >
+                    {busy() ? (
+                      text("Saving…", "正在保存…")
+                    ) : (
+                      <ActionLabel
+                        full={text("Save reviewed changes", "保存已审阅的修改")}
+                        short={text("Save changes", "保存修改")}
+                      />
+                    )}
+                  </Button>
+                </Show>
+              </Show>
+            </div>
           </Show>
         </div>
       </div>

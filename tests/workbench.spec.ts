@@ -153,10 +153,7 @@ export default { collections: [{ id: "auto",
     await expect(documents.locator('[aria-current="page"]')).toBeEnabled()
     const topic = documents.getByRole("button", { name: /Authored topic/ })
     if (!(await topic.isVisible()))
-      await documents
-        .locator("summary")
-        .filter({ hasText: /^guide$/ })
-        .click()
+      await documents.getByRole("button", { name: "guide", exact: true }).click()
     await topic.press("Enter")
     await page.getByLabel("summary", { exact: true }).fill("Edited from the schema form")
     await page.getByRole("button", { name: "Move footer earlier" }).click()
@@ -175,10 +172,7 @@ export default { collections: [{ id: "auto",
     expect(edited.sectionOrder).toEqual(["footer", "lead"])
     const generated = documents.getByRole("button", { name: /Generated news/ })
     if (!(await generated.isVisible()))
-      await documents
-        .locator("summary")
-        .filter({ hasText: /^auto$/ })
-        .click()
+      await documents.getByRole("button", { name: "auto", exact: true }).click()
     await generated.press("Enter")
     await expect(generated).toHaveAttribute("aria-current", "page")
     await page.getByRole("button", { name: "Preview changes" }).click()

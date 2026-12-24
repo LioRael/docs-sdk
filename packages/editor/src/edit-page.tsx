@@ -5,6 +5,14 @@ import { FormatBar } from "./format-bar.tsx"
 import { selectionToolbar } from "./selection-toolbar.ts"
 import { SidebarEditor } from "./edit-sidebar.tsx"
 import { render } from "@solidjs/web"
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@ui-sdk/solid/alert-dialog"
 import { Button } from "@ui-sdk/solid/button"
 import { createSignal, onCleanup, Show, untrack } from "solid-js"
 
@@ -15,13 +23,15 @@ import { mountEditingHeadingDecoration } from "./heading-decoration.ts"
 
 type Request = <T>(operation: string, payload: unknown) => Promise<T>
 
+type Studio = { text(english: string, chinese: string): string }
+
 export function openPageEditor(
   request: Request,
   close: () => void,
   host: HTMLElement,
   refreshSidebar = (route: string) => location.assign(route),
   ready?: () => void,
-  followPage = false,
+  studio?: Studio,
 ) {
   const main = document.querySelector<HTMLElement>("#main")
   if (!main) return
@@ -82,14 +92,14 @@ export function openPageEditor(
         dirty={dirty}
         refreshSidebar={refreshSidebar}
         ready={notifyReady}
-        followPage={followPage}
+        studio={studio}
         close={close}
         finish={(outcome) => {
           if (outcome !== "exit" || deferred) {
             // Keep one surface until the refreshed document commits. Do not
             // expose Edit page against the previous article mid-navigation.
             dirty.current = () => false
-            if (followPage && outcome === "saved") refreshSidebar(route)
+            if (studio && outcome === "saved") refreshSidebar(route)
             else location.reload()
           } else close()
         }}
@@ -110,20 +120,24 @@ function PageEditor(props: {
   request: Request
   route: string
   dirty: { current: () => boolean }
-  followPage: boolean
+  studio?: Studio
   close(): void
   refreshSidebar(route: string): void
   ready?(): void
   finish(outcome: "saved" | "exit" | "discard"): void
 }) {
+  const text = untrack(() => props.studio?.text) ?? ((english: string) => english)
+  const [confirmExit, setConfirmExit] = createSignal(false)
   const [source, setSource] = createSignal<EditSource>()
   const [isDirty, setDirty] = createSignal(false)
-  const [status, setStatus] = createSignal("Loading local source…")
+  const [readOnly, setReadOnly] = createSignal("")
+  const [status, setStatus] = createSignal(text("Loading local source…", "正在加载本地源码…"))
   const [saving, setBusy] = createSignal(false)
   const [sidebarWriting, setSidebarWriting] = createSignal(false)
   const [sidebarDraft, setSidebarDraft] = createSignal(false)
   const [layoutWriting, setLayoutWriting] = createSignal(false)
-  const busy = () => saving() || sidebarWriting() || sidebarDraft() || layoutWriting()
+  const busy = () =>
+    confirmExit() || saving() || sidebarWriting() || sidebarDraft() || layoutWriting()
   const [editable, setEditable] = createSignal(false)
   const [cjk, setCjk] = createSignal(false)
   const [typewriter, setTypewriter] = createSignal<boolean>()
@@ -154,14 +168,15 @@ function PageEditor(props: {
   const loadSource = untrack(() =>
     props.request<EditSource | { unavailable: string }>("inline-source", {
       route: props.route,
-      ...(props.followPage && { probe: true }),
+      ...(props.studio && { probe: true }),
     }),
   )
   void loadSource
     .then((current) => {
       if (closed) return
       if ("unavailable" in current) {
-        setStatus(current.unavailable)
+        setReadOnly(text(current.unavailable, "此页面只读。可在 Studio 中查看源码选项。"))
+        setStatus("")
         return
       }
       media = mountMediaFields(props.article, current, busy)
@@ -194,7 +209,9 @@ function PageEditor(props: {
     const current = source()
     if (!current || busy() || !isDirty()) return
     if (location.pathname !== props.route) {
-      setStatus("Return to the edited page before saving this draft.")
+      setStatus(
+        text("Return to the edited page before saving this draft.", "请返回正在编辑的页面后保存。"),
+      )
       return
     }
     let candidate: string | undefined
@@ -209,7 +226,12 @@ function PageEditor(props: {
           route: props.route,
         })
         if (latest.revision !== current.revision)
-          setStatus("The source changed. Reload it before editing.")
+          setStatus(
+            text(
+              "The source changed. Reload it before editing.",
+              "源码已有更新，请重新加载后再编辑。",
+            ),
+          )
         else failure(error)
       } catch {
         failure(error)
@@ -226,10 +248,10 @@ function PageEditor(props: {
     }
     const edit = { file: current.file, expected: current.revision, candidate }
     setBusy(true)
-    setStatus("Checking the document…")
+    setStatus(text("Checking the document…", "正在检查文档…"))
     try {
       const { review } = await props.request<{ review: string }>("preview", edit)
-      setStatus("Saving and updating the page…")
+      setStatus(text("Saving and updating the page…", "正在保存并刷新页面…"))
       await props.request("apply", { ...edit, review })
       props.finish("saved")
     } catch (error) {
@@ -257,11 +279,16 @@ function PageEditor(props: {
     "docs:before-page-change",
     (event) => {
       if (!isDirty() && !busy() && !surface?.composing) {
-        if (!props.followPage) props.close()
+        if (!props.studio) props.close()
         return
       }
       event.preventDefault()
-      setStatus("Save or discard your changes before leaving this page.")
+      setStatus(
+        text(
+          "Save or discard your changes before leaving this page.",
+          "离开页面前请先保存或放弃修改。",
+        ),
+      )
     },
     { signal: shortcuts.signal },
   )
@@ -275,12 +302,21 @@ function PageEditor(props: {
         !(event.metaKey || event.ctrlKey) ||
         event.altKey ||
         event.shiftKey ||
-        event.key.toLowerCase() !== "s" ||
-        (event.target instanceof Element &&
-          event.target.closest("input, textarea, select") &&
-          !event.target.closest("[data-docs-editor-media-fields]"))
+        event.key.toLowerCase() !== "s"
       )
         return
+      if (event.target instanceof Element) {
+        // Key presses in a modal or the Studio panel never save the page behind it.
+        if (props.studio && event.target.closest('.docs-studio, [role="alertdialog"]')) {
+          event.preventDefault()
+          return
+        }
+        if (
+          event.target.closest("input, textarea, select") &&
+          !event.target.closest("[data-docs-editor-media-fields]")
+        )
+          return
+      }
       event.preventDefault()
       void save()
     },
@@ -289,7 +325,7 @@ function PageEditor(props: {
   onCleanup(() => shortcuts.abort())
 
   return (
-    <section aria-label="Edit page" class="docs-dev-page-editor">
+    <section aria-label={text("Edit page", "编辑页面")} class="docs-dev-page-editor">
       <Show when={status()}>
         <p role="status" class="docs-dev-page-edit-notice">
           {status()}
@@ -297,14 +333,19 @@ function PageEditor(props: {
       </Show>
       <Show when={source() && !editable()}>
         <p class="docs-dev-page-edit-notice">
-          This page has no editable text.{" "}
-          <Show when={!props.followPage} fallback="Open Studio for source options.">
+          {text("This page has no editable text.", "此页面没有可直接编辑的正文。")}{" "}
+          <Show
+            when={!props.studio}
+            fallback={text("Open Studio for source options.", "可在 Studio 中查看源码选项。")}
+          >
             <a href="/__docs/workbench">Open Workbench</a>
           </Show>
         </p>
       </Show>
       <Show when={editable() && source()?.emptyBody && !isDirty() && !status()}>
-        <p class="docs-dev-page-edit-notice">Press Enter after the title to start writing.</p>
+        <p class="docs-dev-page-edit-notice">
+          {text("Press Enter after the title to start writing.", "在标题后按回车开始写作。")}
+        </p>
       </Show>
       <div class="docs-dev-page-edit-actions">
         <Tooltip type="description" closeDelay={120}>
@@ -313,22 +354,32 @@ function PageEditor(props: {
             class="docs-dev-mode"
             data-active=""
             data-docs-finish-edit=""
-            aria-label={isDirty() ? "Discard" : "Exit Edit mode"}
-            disabled={busy()}
-            onClick={() => props.finish(isDirty() ? "discard" : "exit")}
+            aria-label={
+              isDirty() && !props.studio ? "Discard" : text("Exit Edit mode", "退出编辑模式")
+            }
+            aria-haspopup={props.studio && isDirty() ? "dialog" : undefined}
+            disabled={busy() && !confirmExit()}
+            onClick={() => {
+              if (props.studio && isDirty()) setConfirmExit(true)
+              else props.finish(isDirty() ? "discard" : "exit")
+            }}
           >
             <span class="docs-dev-mode-indicator" aria-hidden="true" />
-            {isDirty() ? "Discard" : "Edit"}
+            <span class="docs-dev-mode-label">
+              {isDirty() && !props.studio ? "Discard" : text("Edit", "编辑")}
+            </span>
           </Button>
           <TooltipContent sideOffset={8}>
-            {isDirty() ? "Discard changes and exit Edit mode" : "Exit Edit mode"}
+            {isDirty() && !props.studio
+              ? "Discard changes and exit Edit mode"
+              : text("Exit Edit mode", "退出编辑模式")}
           </TooltipContent>
         </Tooltip>
         <Show when={typewriter() !== undefined}>
           <Tooltip type="description" closeDelay={120}>
             <Button
               render={(trigger) => <TooltipTrigger {...trigger} />}
-              aria-label="Typewriter mode"
+              aria-label={text("Typewriter mode", "打字机模式")}
               aria-pressed={typewriter() ? "true" : "false"}
               disabled={busy()}
               onPointerDown={(event) => {
@@ -351,7 +402,10 @@ function PageEditor(props: {
               </svg>
             </Button>
             <TooltipContent sideOffset={8}>
-              Typewriter mode · Keep the current line centered
+              {text(
+                "Typewriter mode · Keep the current line centered",
+                "打字机模式 · 当前行保持居中",
+              )}
             </TooltipContent>
           </Tooltip>
         </Show>
@@ -359,7 +413,7 @@ function PageEditor(props: {
           <Tooltip type="description" closeDelay={120}>
             <Button
               render={(trigger) => <TooltipTrigger {...trigger} />}
-              aria-label="CJK typography"
+              aria-label={text("CJK typography", "中日韩排版")}
               aria-pressed={cjk() ? "true" : "false"}
               disabled={busy()}
               onPointerDown={(event) => {
@@ -373,7 +427,10 @@ function PageEditor(props: {
               <span aria-hidden="true">文</span>
             </Button>
             <TooltipContent sideOffset={8}>
-              CJK typography · Full-width punctuation and spacing between scripts
+              {text(
+                "CJK typography · Full-width punctuation and spacing between scripts",
+                "中日韩排版 · 全角标点与中西文间距",
+              )}
             </TooltipContent>
           </Tooltip>
           <div
@@ -384,9 +441,10 @@ function PageEditor(props: {
             data-docs-editor-format=""
             popover="manual"
             role="group"
-            aria-label="Format selection"
+            aria-label={text("Format selection", "设置所选文字格式")}
           >
             <FormatBar
+              text={text}
               floating
               state={formats()}
               busy={busy()}
@@ -395,34 +453,74 @@ function PageEditor(props: {
           </div>
           <Show when={source()?.tables?.length}>
             <TableBar
+              text={text}
               article={props.article}
               busy={busy()}
               edit={(cell, action) => surface?.editTable(cell, action)}
             />
           </Show>
           <FormatBar
+            text={text}
             state={formats()}
             busy={busy()}
             toggle={(kind) => surface?.toggleFormat(kind)}
           />
         </Show>
+        <Show when={readOnly()}>
+          <span
+            class="docs-dev-readonly"
+            role="status"
+            title={readOnly()}
+            aria-description={readOnly()}
+          >
+            {text("Page is read-only", "此页只读")}
+          </span>
+        </Show>
         <Tooltip type="description" closeDelay={120} shortcut="mod+s">
           <Button
             render={(trigger) => <TooltipTrigger {...trigger} />}
-            aria-label="Save page"
+            aria-label={text("Save page", "保存页面")}
             data-variant="solid"
             disabled={busy() || !isDirty()}
             onClick={() => void save()}
           >
-            Save
+            {text("Save", "保存")}
           </Button>
           <TooltipContent sideOffset={8}>
-            Save page <TooltipShortcut />
+            {text("Save page", "保存页面")} <TooltipShortcut />
           </TooltipContent>
         </Tooltip>
       </div>
+      <Show when={props.studio}>
+        <AlertDialog open={confirmExit()} onOpenChange={setConfirmExit}>
+          <AlertDialogBackdrop class="docs-studio-backdrop" />
+          <AlertDialogContent class="docs-studio docs-studio-confirm">
+            <AlertDialogTitle>
+              {text("Discard changes and exit?", "放弃修改并退出编辑？")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {text(
+                "You’ll lose the unsaved changes on this page.",
+                "此页面尚未保存的修改将会丢失。",
+              )}
+            </AlertDialogDescription>
+            <div class="docs-studio-actions">
+              <AlertDialogClose>{text("Keep editing", "继续编辑")}</AlertDialogClose>
+              <AlertDialogClose
+                value="confirm"
+                data-variant="danger"
+                data-agent-confirm={text("Discard unsaved edits", "放弃未保存的修改")}
+                onClick={() => props.finish("discard")}
+              >
+                {text("Discard changes", "放弃修改")}
+              </AlertDialogClose>
+            </div>
+          </AlertDialogContent>
+        </AlertDialog>
+      </Show>
       <Show when={source()}>
         <SidebarEditor
+          text={text}
           request={props.request}
           blocked={() => isDirty() || saving() || (surface?.composing ?? false)}
           setWriting={setSidebarWriting}

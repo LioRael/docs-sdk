@@ -594,19 +594,24 @@
   background: var(--dev-surface);
   color: var(--dev-ink);
   box-shadow: var(--dev-shadow);
-  transition:
-    opacity 150ms ease,
-    translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
 .docs-dev-dialog[data-dock-row="bottom"] {
   transform: translateY(-100%);
 }
-.docs-dev-dialog:is([data-starting-style], [data-ending-style]) {
-  opacity: 0;
-  translate: 0 4px;
-}
-.docs-dev-dialog[data-dock-row="top"]:is([data-starting-style], [data-ending-style]) {
-  translate: 0 -4px;
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-docs-motion-reduced], [data-docs-ui-motion-off]) .docs-dev-dialog {
+    transition:
+      opacity 150ms ease,
+      translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    &:is([data-starting-style], [data-ending-style]) {
+      opacity: 0;
+      translate: 0 4px;
+    }
+    &[data-dock-row="top"]:is([data-starting-style], [data-ending-style]) {
+      translate: 0 -4px;
+    }
+  }
 }
 .docs-dev-heading {
   display: flex;
@@ -653,6 +658,15 @@
   flex: none;
   gap: 4px;
   padding: 0 var(--dev-dialog-inline-inset) 7px;
+}
+.docs-dev-dialog .docs-dev-description .docs-dev-config-source {
+  padding: 0;
+  min-block-size: 0;
+  background: none;
+  font: inherit;
+  color: var(--dev-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .docs-dev-dialog .docs-dev-config-tabs {
   display: flex;
@@ -812,6 +826,20 @@
 .docs-dev-token input {
   width: 112px;
 }
+.docs-dev-token[data-font] input {
+  width: min(52cqi, 230px);
+}
+@container (width < 320px) {
+  .docs-dev-fields > [data-slot="field"]:has(.docs-dev-token[data-font]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding-block: 4px;
+  }
+  .docs-dev-token[data-font] input {
+    width: 100%;
+  }
+}
 .docs-dev-editor .docs-dev-token:has(span) input {
   padding-inline-start: 26px;
 }
@@ -833,14 +861,47 @@
   gap: 8px;
   box-shadow: none;
 }
-.docs-dev-editor textarea {
+.docs-dev-dialog .docs-dev-config-tabs .docs-dev-source-panel {
+  block-size: var(--inspector-height);
+  padding-block: 4px;
+}
+.docs-dev-source-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+  block-size: 100%;
+}
+.docs-dev-source-field [data-slot="field-label"] {
+  color: var(--dev-muted);
+  overflow-wrap: anywhere;
+}
+.docs-dev-editor .docs-dev-source-field textarea {
+  flex: 1;
+  min-block-size: 54px;
+  padding: 8px 10px;
   font:
     12px/1.6 ui-monospace,
     monospace;
   tab-size: 2;
   inline-size: 100%;
-  min-block-size: 190px;
-  resize: vertical;
+  resize: none;
+  scrollbar-width: thin;
+}
+.docs-dev-dialog[data-compact-source] {
+  .docs-dev-heading,
+  .docs-dev-footer {
+    padding-block: 4px;
+  }
+  .docs-dev-description {
+    display: none;
+  }
+  .docs-dev-config-tabs .docs-dev-tabs {
+    padding-block-end: 0;
+  }
+  .docs-dev-source-field {
+    gap: 4px;
+  }
 }
 .docs-dev-select[data-slot="select-content"] {
   max-block-size: min(220px, var(--available-height, 220px));
@@ -883,6 +944,14 @@
 .docs-dev-footer button[data-variant="solid"] {
   color: var(--dev-accent-text);
   background: var(--dev-accent);
+}
+@container (width < 300px) {
+  .docs-dev-dialog .docs-dev-footer > :last-child {
+    gap: 2px;
+    button {
+      padding-inline: 6px;
+    }
+  }
 }
 .docs-dev-tools button:disabled {
   opacity: 0.53;
@@ -1297,5 +1366,18 @@ html[data-docs-edit-closing]
 @keyframes docs-dev-layout-reveal {
   from {
     --docs-dev-layout-reveal: 0;
+  }
+}
+
+.docs-preference-form .docs-dev-slug {
+  flex-wrap: wrap;
+  row-gap: 0;
+  [data-slot="field-description"] {
+    flex-basis: 100%;
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--docs-color-muted);
+    overflow-wrap: anywhere;
   }
 }

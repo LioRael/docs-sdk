@@ -1,3 +1,4 @@
+import { request } from "./workbench-request.ts"
 import { For, Show } from "solid-js"
 import {
   AlertDialog,
@@ -10,11 +11,12 @@ import {
 } from "@ui-sdk/solid/alert-dialog"
 import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
-import { Input } from "@ui-sdk/solid/input"
+import { Input, InputGroup, InputClear } from "@ui-sdk/solid/input"
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox"
+import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack } from "@ui-sdk/solid/progress"
+import { text, Icon } from "./studio-elements.tsx"
 import { Select } from "./control-select.ts"
 import { PreviewDiff } from "./preview-diff.tsx"
-import { request } from "./workbench-editor.tsx"
 
 export type Settings = {
   project: string
@@ -36,38 +38,59 @@ export function call<T>(action: string, params: unknown = {}, signal?: AbortSign
 }
 
 export const titles = {
-  inbox: "Findings",
-  changes: "Changes",
-  coverage: "Coverage",
-  examples: "Examples",
-  translations: "Translations",
-  insights: "Insights",
+  inbox: () => text("Findings", "审阅结果"),
+  changes: () => text("Changes", "文件变更"),
+  coverage: () => text("Coverage", "覆盖情况"),
+  examples: () => text("Examples", "示例"),
+  translations: () => text("Translations", "翻译"),
+  insights: () => text("Insights", "读者反馈"),
 }
 export type View = keyof typeof titles
 
-const icons = {
-  launch: "M14 4h6v6M20 4 9 15M10 5H4v15h15v-6",
-  arrow: "M4 12h16m-6-6 6 6-6 6",
-  play: "M6 4v16l13-8z",
-  add: "M5 12h14M12 5v14",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
+export function Pending(props: { label: string }) {
+  return (
+    <Progress value={null} class="docs-studio-pending">
+      <ProgressLabel>{props.label}</ProgressLabel>
+      <ProgressTrack>
+        <ProgressIndicator />
+      </ProgressTrack>
+    </Progress>
+  )
 }
 
-export function Icon(props: { name: keyof typeof icons }) {
+export function Search(props: {
+  label: string
+  placeholder: string
+  value: string
+  change(value: string): void
+  input?(field: HTMLInputElement): void
+  pick?(event: KeyboardEvent): void
+}) {
   return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width={props.name === "more" ? 3.5 : 1.65}
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d={icons[props.name]} />
-    </svg>
+    <InputGroup class="docs-studio-search">
+      <Icon name="search" />
+      <Input
+        ref={(node) => props.input?.(node)}
+        type="search"
+        aria-label={props.label}
+        value={props.value}
+        autocomplete="off"
+        spellcheck={false}
+        placeholder={props.placeholder}
+        onValueChange={props.change}
+        onKeyDown={(event) => {
+          if (event.isComposing) return
+          if (event.key === "Escape" && props.value) {
+            event.preventDefault()
+            event.stopPropagation()
+            props.change("")
+          } else props.pick?.(event)
+        }}
+      />
+      <InputClear aria-label={text("Clear search", "清空搜索")}>
+        <Icon name="close" />
+      </InputClear>
+    </InputGroup>
   )
 }
 
@@ -77,11 +100,13 @@ export function Choice(props: {
   items: { value: string; label: string }[]
   change(value: string): void
   hiddenLabel?: boolean
+  disabled?: boolean
 }) {
   return (
     <Select
       label={props.label}
       showLabel={!props.hiddenLabel}
+      disabled={props.disabled}
       items={props.items}
       value={props.value}
       popup={{ class: "docs-dev-select docs-control-menu", sideOffset: 4 }}
@@ -125,26 +150,34 @@ export function Check(props: { label: string; checked: boolean; change(value: bo
 export function Confirm(props: {
   title: string
   description: string
-  trigger: string
+  trigger?: string
+  open?: boolean
+  onOpenChange?(open: boolean): void
   confirm: string
   busy: boolean
   action(): void
+  destructive?: boolean
 }) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger disabled={props.busy} data-variant="solid">
-        {props.trigger}
-      </AlertDialogTrigger>
+    <AlertDialog open={props.open} onOpenChange={props.onOpenChange}>
+      <Show when={props.trigger}>
+        <AlertDialogTrigger
+          disabled={props.busy}
+          data-variant={props.destructive ? "danger" : "solid"}
+        >
+          {props.trigger}
+        </AlertDialogTrigger>
+      </Show>
       <AlertDialogBackdrop class="docs-studio-backdrop" />
       <AlertDialogContent class="docs-studio docs-studio-confirm">
         <AlertDialogTitle>{props.title}</AlertDialogTitle>
         <AlertDialogDescription>{props.description}</AlertDialogDescription>
         <div class="docs-studio-actions">
-          <AlertDialogClose>Cancel</AlertDialogClose>
+          <AlertDialogClose>{text("Cancel", "取消")}</AlertDialogClose>
           <AlertDialogClose
             value="confirm"
             data-agent-confirm={props.description}
-            data-variant="solid"
+            data-variant={props.destructive ? "danger" : "solid"}
             disabled={props.busy}
             onClick={props.action}
           >
@@ -177,7 +210,7 @@ export function FileDiff(props: {
         <h3>{props.file}</h3>
         <Show when={props.after !== null}>
           <Button onClick={() => download(props.file, props.after!)}>
-            Download {props.file.split("/").at(-1)}
+            {text("Download", "下载")} {props.file.split("/").at(-1)}
           </Button>
         </Show>
       </div>

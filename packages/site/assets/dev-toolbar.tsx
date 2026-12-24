@@ -1,3 +1,5 @@
+import { request } from "./workbench-request.ts"
+import { text } from "./studio-elements.tsx"
 import { syncHeadingPermalinks } from "./heading-permalinks.ts"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import {
@@ -63,6 +65,7 @@ export type StudioPanel = (props: {
 }) => JSX.Element
 
 type StudioTools = {
+  labels: Readonly<Record<string, string>>
   panel: StudioPanel
   enterEditMode: boolean
   ready?(): void
@@ -367,22 +370,6 @@ const configColumns = [
   ],
 ] as const
 
-async function request<T>(operation: string, data: unknown): Promise<T> {
-  const response = await fetch("/__docs/workbench/" + operation, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(data),
-  })
-  const result: unknown = await response.json()
-  if (!response.ok)
-    throw new Error(
-      result && typeof result === "object" && "error" in result && typeof result.error === "string"
-        ? result.error
-        : response.statusText,
-    )
-  return result as T
-}
-
 function readPreferences() {
   const previewEffect: PreviewEffect = "blur"
   const defaults = { dock: defaultDock, expanded: false, pinned: false, previewEffect }
@@ -426,7 +413,8 @@ const iconPaths = {
   theme:
     "M12 3a9 9 0 1 0 0 18h1.5a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3c0-5-4-9.2-9-9.2ZM7.5 12h.01M10 7h.01M15 7.5h.01",
   settings: "M4 7h16M4 17h16m-11-13v6m6 4v6",
-  studio: "M3 12 6 5h12l3 7v7H3zM3 12h5l2 3h4l2-3h5",
+  studio:
+    "M4 4.5h16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1ZM3 9h18M10 9v10",
   inspect:
     "M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3m-4-11a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
   minus: "M5 12h14",
@@ -443,6 +431,9 @@ const iconPaths = {
 
 function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?: StudioTools }) {
   const studio = untrack(() => props.studio)
+  const [language, setLanguage] = createSignal(document.documentElement.lang)
+  const label = (english: string, chinese?: string) =>
+    studio ? text(english, chinese ?? studio.labels[english] ?? english, language()) : english
   const initial = readPreferences()
   const [dock, setDock] = createSignal(initial.dock)
   const [expanded, setExpanded] = createSignal(!!studio || initial.expanded || initial.pinned)
@@ -609,7 +600,8 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             style.href = "/__docs/workbench/editor.css"
             style.dataset.docsDevEditor = ""
             style.onload = () => resolve()
-            style.onerror = () => reject(new Error("Could not load the editor styles."))
+            style.onerror = () =>
+              reject(new Error(label("Could not load the editor styles.", "无法加载编辑器样式。")))
             document.head.append(style)
           })
       const [editor] = await Promise.all([
@@ -620,7 +612,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             host: HTMLElement,
             refreshSidebar: (route: string) => void,
             ready: () => void,
-            followPage: boolean,
+            studio?: { text: typeof text },
           ): (() => void) | undefined
         }>,
         stylesheet,
@@ -640,7 +632,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
           editorMount,
           refreshEditedRoute,
           ready,
-          !!studio,
+          studio ? { text } : undefined,
         )
         if (!disposePageEditor) return
         await settled
@@ -657,7 +649,11 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
     } catch (cause) {
       style?.remove()
       if (!toolbarDisposed) {
-        setEditorError(cause instanceof Error ? cause.message : "Could not load the editor.")
+        setEditorError(
+          cause instanceof Error
+            ? cause.message
+            : label("Could not load the editor.", "无法加载编辑器。"),
+        )
       }
     } finally {
       if (!toolbarDisposed) {
@@ -674,7 +670,17 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
   const [siteEdits, setSiteEdits] = createSignal<Record<string, string>>({})
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal("")
-  const [notice, setNotice] = createSignal("")
+  const [notice, setNotice] = createSignal<"" | "building" | "saved" | "exported">("")
+  const noticeText = () =>
+    ({
+      "": "",
+      building: label(
+        "Saved. Docs is rebuilding on this port.",
+        "已保存。正在重新构建站点，端口保持不变。",
+      ),
+      saved: label("Saved.", "已保存。"),
+      exported: label("Exported docs.config.ts.", "已导出 docs.config.ts。"),
+    })[notice()]
   const dirty = () =>
     source() !== undefined && (source()?.source !== draft() || Object.keys(siteEdits()).length > 0)
   let previewSwitching = false
@@ -701,19 +707,41 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
     const gap = 10
     const inset = 14
     const settings = activeView === "configuration" || activeView === "source"
+    // A centred dock leaves the reading column free for outside presses and typing.
+    const body =
+      activeView === "studio" && layout.width >= 760
+        ? document.querySelector("#main .prose")?.getBoundingClientRect()
+        : undefined
+    const column = index % 3
+    const start = body ? body.left - layout.left : 0
+    const end = body ? layout.left + layout.width - body.right : 0
+    const onLeft =
+      column === 0 ||
+      (column === 1 &&
+        (start > end + 8 || (Math.abs(start - end) <= 8 && document.documentElement.dir === "rtl")))
+    const room = onLeft ? start : end
     const width = Math.min(
-      settings ? 640 : activeView === "studio" ? 480 : 442,
+      settings
+        ? 640
+        : activeView === "studio"
+          ? body
+            ? Math.max(344, Math.min(452, room - inset - gap))
+            : 452
+          : 442,
       layout.width - 2 * inset,
     )
     const top = index < 3 ? anchor.y + layout.h + gap : anchor.y - gap
     const available =
       index < 3 ? layout.top + layout.height - inset - top : top - layout.top - inset
+    let desired = anchor.x + (column * (layout.w - width)) / 2
+    if (activeView === "studio" && column === 1 && layout.width >= 760) {
+      desired = onLeft
+        ? (body?.left ?? layout.left) - width - gap
+        : (body?.right ?? layout.left + layout.width) + gap
+    }
     const left = Math.max(
       layout.left + inset,
-      Math.min(
-        anchor.x + ((index % 3) * (layout.w - width)) / 2,
-        layout.left + layout.width - width - inset,
-      ),
+      Math.min(desired, layout.left + layout.width - width - inset),
     )
     setPanelPosition({
       left,
@@ -726,7 +754,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
           settings
             ? Math.min(510, layout.height * 0.73)
             : activeView === "studio"
-              ? 560
+              ? 498
               : available,
         ),
       ),
@@ -991,6 +1019,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
     setInlineControlsMounted(false)
   }
   function followPage() {
+    setLanguage(document.documentElement.lang)
     if (editingPage() && !loadingEditor()) void editPage(false)
   }
   window.addEventListener("docs:before-page-commit", releasePage)
@@ -1033,13 +1062,13 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
   })
 
   function buildStatus(event: Event) {
-    if (!notice().startsWith("Saved.")) return
+    if (notice() !== "building" && notice() !== "saved") return
     const build = (event as CustomEvent<{ type: string; message?: string }>).detail
     if (build.type === "built") {
-      setNotice("Saved.")
+      setNotice("saved")
     } else if (build.type === "failed") {
       setNotice("")
-      setError(build.message ?? "The preview build failed.")
+      setError(build.message ?? label("The preview build failed.", "预览构建失败。"))
     }
   }
 
@@ -1086,15 +1115,26 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
     })
     try {
       const response = await fetch("/__docs/inspect?" + query, { signal, redirect: "error" })
-      if (response.status === 404) throw new Error("This page has no published inspection data.")
+      if (response.status === 404)
+        throw new Error(
+          label("This page has no published inspection data.", "此页面暂无已发布的检查数据。"),
+        )
       if (!response.ok)
-        throw new Error("Could not inspect this page. Try opening the inspector again.")
+        throw new Error(
+          label(
+            "Could not inspect this page. Try opening the inspector again.",
+            "无法检查此页面，请重新打开检查面板。",
+          ),
+        )
       const html = await response.text()
       if (!signal.aborted) setInspection({ html })
     } catch (failure) {
       if (!signal.aborted)
         setInspection({
-          error: failure instanceof Error ? failure.message : "Could not inspect this page.",
+          error:
+            failure instanceof Error
+              ? failure.message
+              : label("Could not inspect this page.", "无法检查此页面。"),
         })
     }
   }
@@ -1199,7 +1239,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
       link.download = "docs.config.ts"
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-      setNotice("Exported docs.config.ts.")
+      setNotice("exported")
       await previewDraft()
     })
   }
@@ -1231,7 +1271,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
       setDraft(input.candidate)
       setSiteEdits({})
       setFields(saved)
-      setNotice("Saved. Docs is rebuilding on this port.")
+      setNotice("building")
     })
   }
   function updatePreviewStyle(css: string) {
@@ -1375,12 +1415,29 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
     })
   }
   const canEdit = (key: string) => fields()?.editable.includes(key) ?? false
+  const needsSource = () =>
+    studio &&
+    fields() &&
+    (view() === "theme"
+      ? themeInputs.some(({ key }) => !canEdit(key))
+      : view() === "configuration" && choiceFields.some(({ key }) => !canEdit(key)))
+  function openConfigSource() {
+    switchView("source")
+    placeFor("source")
+    requestAnimationFrame(() => {
+      const tabs = document.querySelector(".docs-dev-config-tabs")
+      const target =
+        tabs?.querySelector("textarea:enabled") ??
+        tabs?.querySelector('[role="tab"][aria-selected="true"]')
+      if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+    })
+  }
   const heading = () =>
     ({
-      theme: "Theme",
-      configuration: "Config",
-      source: "Config",
-      inspection: "Inspect this page",
+      theme: label("Theme", "主题"),
+      configuration: label("Config", "配置"),
+      source: label("Config", "配置"),
+      inspection: label("Inspect this page", "检查此页"),
       studio: "Studio",
     })[view() ?? "theme"]
   const layoutDefault = (field: string) => {
@@ -1393,9 +1450,9 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
   const ChoiceField = (props: { field: Choice }) => (
     <div class="docs-dev-field docs-dev-choice">
       <Select
-        label={props.field.label}
+        label={label(props.field.label)}
         showLabel
-        items={props.field.items.map(([value, label]) => ({ value, label }))}
+        items={props.field.items.map(([value, name]) => ({ value, label: label(name) }))}
         value={
           siteEdits()[props.field.key] ??
           fields()?.values[props.field.key] ??
@@ -1422,11 +1479,11 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             <For each={column}>
               {(group) => (
                 <Show when={group.id === "site" || colorSettings() === "default"}>
-                  <section class="docs-dev-settings-group" aria-label={group.label}>
-                    <h3>{group.label}</h3>
+                  <section class="docs-dev-settings-group" aria-label={label(group.label)}>
+                    <h3>{label(group.label)}</h3>
                     <Show when={group.id === "site"}>
                       <Field class="docs-dev-field">
-                        <FieldLabel>Site title</FieldLabel>
+                        <FieldLabel>{label("Site title", "站点标题")}</FieldLabel>
                         <Input
                           disabled={busy() || !canEdit("title")}
                           value={siteEdits().title ?? fields()?.values.title ?? ""}
@@ -1459,8 +1516,8 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
       <For each={themeInputs}>
         {(field) => (
           <Field class="docs-dev-field">
-            <FieldLabel>{field.label}</FieldLabel>
-            <div class="docs-dev-token">
+            <FieldLabel>{label(field.label)}</FieldLabel>
+            <div class="docs-dev-token" data-font={field.key.endsWith("Font") || undefined}>
               <Show when={field.color}>
                 <span
                   aria-hidden="true"
@@ -1474,6 +1531,13 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
               </Show>
               <Input
                 disabled={busy() || !canEdit(field.key)}
+                title={
+                  field.key.endsWith("Font")
+                    ? (siteEdits()[field.key] ??
+                      fields()?.values[field.key] ??
+                      inputDefaults()[field.key])
+                    : undefined
+                }
                 value={
                   siteEdits()[field.key] ??
                   fields()?.values[field.key] ??
@@ -1491,14 +1555,14 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
   )
 
   const SourceEditor = () => (
-    <Field>
+    <Field class="docs-dev-source-field">
       <FieldLabel>{source()?.file}</FieldLabel>
       <Textarea spellcheck={false} disabled={busy()} value={draft()} onValueChange={editSource} />
     </Field>
   )
 
   const StudioTrigger = () => (
-    <Tooltip type="description" closeDelay={120}>
+    <Tooltip type="description" closeDelay={120} disabled={view() === "studio"}>
       <Button
         render={(trigger) => <TooltipTrigger {...trigger} />}
         class="docs-dev-studio-trigger"
@@ -1510,8 +1574,9 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
         onClick={(event) => openStudio(event.currentTarget)}
       >
         <Icon name="studio" />
+        <span aria-hidden="true">Studio</span>
       </Button>
-      <TooltipContent sideOffset={8}>Studio · Pages and reviews</TooltipContent>
+      <TooltipContent sideOffset={8}>{text("Pages and reviews", "页面与审阅")}</TooltipContent>
     </Tooltip>
   )
   return (
@@ -1558,7 +1623,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
               launcher = node
             }}
             class="docs-dev-launch"
-            aria-label="Open Docs DevTools"
+            aria-label={label("Open Docs DevTools", "打开 Docs DevTools")}
             aria-hidden={dockOpen() ? "true" : undefined}
             inert={dockOpen()}
             onClick={(event) => {
@@ -1569,13 +1634,15 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
           >
             <Icon name="code" />
           </Button>
-          <TooltipContent sideOffset={8}>Open Docs DevTools</TooltipContent>
+          <TooltipContent sideOffset={8}>
+            {label("Open Docs DevTools", "打开 Docs DevTools")}
+          </TooltipContent>
         </Tooltip>
         <Tooltip type="description" closeDelay={120}>
           <Button
             render={(trigger) => <TooltipTrigger {...trigger} />}
             class="docs-dev-grip"
-            aria-label="Move toolbar with arrow keys or drag"
+            aria-label={label("Move toolbar with arrow keys or drag", "拖动或使用方向键移动工具栏")}
             aria-hidden={!dockOpen() ? "true" : undefined}
             inert={!dockOpen()}
             onPointerDown={startDrag}
@@ -1583,7 +1650,12 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
           >
             <Icon name="grip" />
           </Button>
-          <TooltipContent sideOffset={8}>Drag to move · Use the arrow keys to dock</TooltipContent>
+          <TooltipContent sideOffset={8}>
+            {label(
+              "Drag to move · Use the arrow keys to dock",
+              "拖动工具栏，或按方向键选择停靠位置",
+            )}
+          </TooltipContent>
         </Tooltip>
         <div
           ref={(node) => {
@@ -1601,15 +1673,21 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
                   editButton = node
                 }}
                 class="docs-dev-mode"
-                aria-label={loadingEditor() ? "Loading editor…" : "Edit page"}
+                aria-label={
+                  loadingEditor()
+                    ? label("Loading editor…", "正在打开编辑模式…")
+                    : label("Edit page", "编辑页面")
+                }
                 aria-busy={loadingEditor() ? "true" : undefined}
                 aria-disabled={loadingEditor() ? "true" : undefined}
                 onClick={() => void editPage()}
               >
                 <span class="docs-dev-mode-indicator" aria-hidden="true" />
-                Edit
+                <span class="docs-dev-mode-label">{label("Edit", "编辑")}</span>
               </Button>
-              <TooltipContent sideOffset={8}>{editorError() || "Edit page"}</TooltipContent>
+              <TooltipContent sideOffset={8}>
+                {editorError() || label("Edit page", "编辑页面")}
+              </TooltipContent>
             </Tooltip>
           </Show>
           <Show when={studio}>
@@ -1619,18 +1697,20 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             <Tooltip type="description" closeDelay={120}>
               <ToolbarButton
                 render={(trigger) => <TooltipTrigger {...trigger} />}
-                aria-label="Config"
+                aria-label={label("Config", "配置")}
                 data-current={view() === "configuration" || view() === "source" || undefined}
                 onClick={(event) => open("configuration", event.currentTarget)}
               >
                 <Icon name="settings" />
               </ToolbarButton>
-              <TooltipContent sideOffset={8}>Site configuration</TooltipContent>
+              <TooltipContent sideOffset={8}>
+                {label("Site configuration", "站点配置")}
+              </TooltipContent>
             </Tooltip>
             <Tooltip type="description" closeDelay={120}>
               <ToolbarButton
                 render={(trigger) => <TooltipTrigger {...trigger} />}
-                aria-label="Theme"
+                aria-label={label("Theme", "主题")}
                 ref={(node) => {
                   themeButton = node
                 }}
@@ -1639,7 +1719,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
               >
                 <Icon name="theme" />
               </ToolbarButton>
-              <TooltipContent sideOffset={8}>Theme settings</TooltipContent>
+              <TooltipContent sideOffset={8}>{label("Theme settings", "主题设置")}</TooltipContent>
             </Tooltip>
             <Show when={props.canInspect}>
               <Tooltip type="description" closeDelay={120}>
@@ -1648,18 +1728,20 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
                   class="docs-dev-inspect-icon"
                   data-current={view() === "inspection" || undefined}
                   onClick={(event) => void openInspection(event.currentTarget)}
-                  aria-label="Inspect this page"
+                  aria-label={label("Inspect this page", "检查此页")}
                 >
                   <Icon name="inspect" />
                 </ToolbarButton>
-                <TooltipContent sideOffset={8}>Inspect this page</TooltipContent>
+                <TooltipContent sideOffset={8}>
+                  {label("Inspect this page", "检查此页")}
+                </TooltipContent>
               </Tooltip>
             </Show>
           </Toolbar>
           <Tooltip type="description" closeDelay={120}>
             <Select
               renderTrigger={(trigger) => <TooltipTrigger {...trigger} />}
-              label="Switch theme"
+              label={label("Switch theme", "切换主题")}
               items={themes}
               value={activeTheme()}
               onValueChange={(value) => setField("preset", value)}
@@ -1673,7 +1755,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
               }}
             />
             <TooltipContent sideOffset={8}>
-              Switch theme preset ·{" "}
+              {label("Switch theme preset", "切换预设主题")} ·{" "}
               {themes.find((theme) => theme.value === activeTheme())?.label ?? activeTheme()}
             </TooltipContent>
           </Tooltip>
@@ -1681,12 +1763,14 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             <Tooltip type="description" closeDelay={120}>
               <MenuTrigger
                 render={(trigger) => <TooltipTrigger {...trigger} />}
-                aria-label="Toolbar preferences"
+                aria-label={label("Toolbar preferences", "工具栏偏好设置")}
                 class="docs-dev-icon"
               >
                 <Icon name="more" />
               </MenuTrigger>
-              <TooltipContent sideOffset={8}>Toolbar preferences</TooltipContent>
+              <TooltipContent sideOffset={8}>
+                {label("Toolbar preferences", "工具栏偏好设置")}
+              </TooltipContent>
             </Tooltip>
             <MenuContent
               class="docs-control-menu docs-dev-preferences"
@@ -1702,7 +1786,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
                   remember(dock(), true, previewEffect(), checked)
                 }}
               >
-                <Icon name="pin" /> Always show toolbar
+                <Icon name="pin" /> {label("Always show toolbar", "始终显示工具栏")}
                 <MenuItemIndicator keepMounted class="docs-dev-checkbox">
                   <Icon name="check" />
                 </MenuItemIndicator>
@@ -1717,14 +1801,14 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
                   remember(dock(), expanded(), effect)
                 }}
               >
-                <Icon name="theme" /> Blur preview transitions
+                <Icon name="theme" /> {label("Blur preview transitions", "切换预览时使用模糊效果")}
                 <MenuItemIndicator keepMounted class="docs-dev-checkbox">
                   <Icon name="check" />
                 </MenuItemIndicator>
               </MenuCheckboxItem>
               <MenuSub>
                 <MenuSubTrigger>
-                  <Icon name="move" /> Dock position
+                  <Icon name="move" /> {label("Dock position", "停靠位置")}
                 </MenuSubTrigger>
                 <MenuSubContent class="docs-control-menu docs-dev-dock-menu">
                   <MenuRadioGroup
@@ -1734,7 +1818,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
                     <For each={dockNames}>
                       {(name, index) => (
                         <MenuRadioItem value={String(index())} closeOnSelect>
-                          {name}
+                          {label(name)}
                           <MenuItemIndicator class="docs-dev-radio-indicator">
                             <Icon name="check" />
                           </MenuItemIndicator>
@@ -1745,7 +1829,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
                 </MenuSubContent>
               </MenuSub>
               <MenuItem onSelect={() => snap(defaultDock)}>
-                <Icon name="reset" /> Reset position
+                <Icon name="reset" /> {label("Reset position", "重置位置")}
               </MenuItem>
             </MenuContent>
           </Menu>
@@ -1753,13 +1837,15 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             <Button
               render={(trigger) => <TooltipTrigger {...trigger} />}
               class="docs-dev-icon"
-              aria-label="Collapse DevTools"
+              aria-label={label("Collapse DevTools", "收起 DevTools")}
               disabled={pinned()}
               onClick={toggle}
             >
               <Icon name="minus" />
             </Button>
-            <TooltipContent sideOffset={8}>Collapse DevTools</TooltipContent>
+            <TooltipContent sideOffset={8}>
+              {label("Collapse DevTools", "收起 DevTools")}
+            </TooltipContent>
           </Tooltip>
         </div>
         <div
@@ -1786,7 +1872,11 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
           document.documentElement.hasAttribute("data-docs-chrome-layout")
         }
       >
-        <LayoutEditor request={request} refresh={() => refreshEditedRoute(location.pathname)} />
+        <LayoutEditor
+          text={label}
+          request={request}
+          refresh={() => refreshEditedRoute(location.pathname)}
+        />
       </Show>
       <Dialog
         open={view() !== undefined}
@@ -1811,6 +1901,8 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
       >
         <DialogContent
           class="docs-dev-dialog"
+          data-studio={view() === "studio" || undefined}
+          data-compact-source={(view() === "source" && panelPosition().height < 320) || undefined}
           data-dock-row={dock() < 3 ? "top" : "bottom"}
           style={{
             "--inspector-x": `${panelPosition().left}px`,
@@ -1825,22 +1917,47 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             <div>
               <DialogTitle>{heading()}</DialogTitle>
               <DialogDescription class="docs-dev-description">
-                {view() === "studio"
-                  ? "Page tools and local Autopilot reviews."
-                  : view() === "inspection"
-                    ? "Published metadata, sources, evidence, and diagnostics for the current page."
-                    : view() === "theme"
-                      ? "Preview colors, typography, layout and motion."
-                      : "Edit navigation and site settings."}
+                <Show
+                  when={!needsSource()}
+                  fallback={
+                    <>
+                      {label("Some settings are read-only here.", "此处部分设置只读。")}{" "}
+                      <Button
+                        class="docs-dev-config-source"
+                        disabled={busy()}
+                        onClick={openConfigSource}
+                      >
+                        {label("Edit config source", "编辑配置源码")}
+                      </Button>
+                    </>
+                  }
+                >
+                  {view() === "studio"
+                    ? text(
+                        "Page tools and local Autopilot reviews.",
+                        "管理页面，查看本地审阅结果。",
+                      )
+                    : view() === "inspection"
+                      ? label(
+                          "Published metadata, sources, evidence, and diagnostics for the current page.",
+                          "查看当前页面的元数据、来源、依据和诊断信息。",
+                        )
+                      : view() === "theme"
+                        ? label(
+                            "Preview colors, typography, layout and motion.",
+                            "预览颜色、排版、布局和动效。",
+                          )
+                        : label("Edit navigation and site settings.", "编辑导航与站点设置。")}
+                </Show>
               </DialogDescription>
             </div>
             <DialogClose
               aria-label={
                 view() === "studio"
-                  ? "Close Studio"
+                  ? text("Close Studio", "关闭 Studio")
                   : view() === "inspection"
-                    ? "Close page inspector"
-                    : "Close DevTools settings"
+                    ? label("Close page inspector", "关闭页面检查")
+                    : label("Close DevTools settings", "关闭 DevTools 设置")
               }
             >
               <Icon name="close" />
@@ -1848,7 +1965,10 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
           </div>
           <Show when={view() === "inspection"}>
             <div class="docs-dev-editor docs-dev-inspection">
-              <Show when={inspection()} fallback={<p role="status">Loading inspection…</p>}>
+              <Show
+                when={inspection()}
+                fallback={<p role="status">{label("Loading inspection…", "正在检查页面…")}</p>}
+              >
                 {(result) => {
                   const report = result()
                   return "html" in report ? (
@@ -1899,14 +2019,17 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
                     else switchView(next)
                   }}
                 >
-                  <TabsList class="docs-dev-tabs" aria-label="Configuration editor">
-                    <TabsTab value="configuration">Settings</TabsTab>
-                    <TabsTab value="source">Source</TabsTab>
+                  <TabsList
+                    class="docs-dev-tabs"
+                    aria-label={label("Configuration editor", "站点配置")}
+                  >
+                    <TabsTab value="configuration">{label("Settings", "设置")}</TabsTab>
+                    <TabsTab value="source">{label("Source", "源码")}</TabsTab>
                   </TabsList>
                   <TabsPanel value="configuration" class="docs-dev-editor">
                     <ConfigurationFields />
                   </TabsPanel>
-                  <TabsPanel value="source" class="docs-dev-editor">
+                  <TabsPanel value="source" class="docs-dev-editor docs-dev-source-panel">
                     <SourceEditor />
                   </TabsPanel>
                 </Tabs>
@@ -1919,25 +2042,25 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             </Show>
             <div class="docs-dev-footer">
               <div class="docs-dev-footer-status">
-                <Show when={view() === "configuration" || view() === "source"}>
+                <Show when={!studio && (view() === "configuration" || view() === "source")}>
                   <a href="/__docs/workbench">Open Workbench</a>
                 </Show>
-                <span role="status">{busy() ? "Updating…" : notice()}</span>
+                <span role="status">{busy() ? label("Updating…", "正在更新…") : noticeText()}</span>
               </div>
               <div>
                 <Show when={view() === "theme"}>
                   <Button disabled={busy()} onClick={restoreDefaults}>
-                    Defaults
+                    {label("Defaults", "恢复默认")}
                   </Button>
                   <Button disabled={busy()} onClick={exportTheme}>
-                    Export
+                    {label("Export", "导出")}
                   </Button>
                 </Show>
                 <Button disabled={busy() || !dirty()} onClick={resetPreview}>
-                  Reset
+                  {label("Reset", "重置")}
                 </Button>
                 <Button data-variant="solid" disabled={busy() || !dirty()} onClick={save}>
-                  Save
+                  {label("Save", "保存")}
                 </Button>
               </div>
             </div>

@@ -4,14 +4,15 @@ import { createSignal, onCleanup } from "solid-js"
 import { tableCell, type TableAction } from "./table-input.ts"
 
 const tools = [
-  ["addRow", "Insert row below", "M3 4h18v8H3zM12 15v7m-3.5-3.5h7"],
-  ["addColumn", "Insert column after", "M4 3h8v18H4zM15 12h7m-3.5-3.5v7"],
-  ["align", "Change column alignment", "M4 5h16M7 10h10M4 15h16M7 20h10"],
-  ["removeRow", "Delete row", "M3 4h18v8H3zM8.5 18.5h7"],
-  ["removeColumn", "Delete column", "M4 3h8v18H4zM15 12h7"],
+  ["addRow", "Insert row below", "在下方插入行", "M3 4h18v8H3zM12 15v7m-3.5-3.5h7"],
+  ["addColumn", "Insert column after", "在右侧插入列", "M4 3h8v18H4zM15 12h7m-3.5-3.5v7"],
+  ["align", "Change column alignment", "更改列对齐方式", "M4 5h16M7 10h10M4 15h16M7 20h10"],
+  ["removeRow", "Delete row", "删除行", "M3 4h18v8H3zM8.5 18.5h7"],
+  ["removeColumn", "Delete column", "删除列", "M4 3h8v18H4zM15 12h7"],
 ] as const
 
 export function TableBar(props: {
+  text(english: string, chinese: string): string
   article: HTMLElement
   busy: boolean
   edit(cell: HTMLTableCellElement, action: TableAction): void
@@ -105,12 +106,12 @@ export function TableBar(props: {
       popover="manual"
       class="docs-dev-edit-popover docs-dev-table-tools"
     >
-      <Toolbar aria-label="Edit table" class="docs-dev-editor-format">
-        {tools.map(([action, label, path]) => (
+      <Toolbar aria-label={props.text("Edit table", "编辑表格")} class="docs-dev-editor-format">
+        {tools.map(([action, label, zh, path]) => (
           <Tooltip type="description" closeDelay={120}>
             <ToolbarButton
               render={(trigger) => <TooltipTrigger {...trigger} />}
-              aria-label={label}
+              aria-label={props.text(label, zh)}
               disabled={
                 props.busy ||
                 (action === "removeRow" && header()) ||
@@ -133,7 +134,7 @@ export function TableBar(props: {
                 <path d={path} />
               </svg>
             </ToolbarButton>
-            <TooltipContent sideOffset={8}>{label}</TooltipContent>
+            <TooltipContent sideOffset={8}>{props.text(label, zh)}</TooltipContent>
           </Tooltip>
         ))}
       </Toolbar>

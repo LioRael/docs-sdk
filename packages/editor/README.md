@@ -9,7 +9,9 @@ Edit a local Markdown or MDX page directly in a Docs Site. The editor uses the a
 3. Click the text to edit it. Drag across adjacent paragraphs or headings to replace a passage. Select plain paragraph text to open the formatting toolbar for bold, italic and strikethrough. Press Alt+F10 to focus the tools. Escape hides them and returns to the selection.
 4. Choose **Save page** or press ⌘S on macOS or Ctrl+S on Windows and Linux. The local server checks the draft against the current source and rebuilds the page and outline.
 
-If another process changes the file, the draft stays open. Copy any text you want to keep before choosing **Discard** to reload the current file.
+If another process changes the file, the draft stays open. Copy any text you want to keep. In Studio, turn off **Edit** and choose **Discard changes** to reload the current file, or **Keep editing** to return to the draft. In `docs dev --workbench`, choose **Discard** to reload.
+
+In Studio’s **View source** field, ⌘S or Ctrl+S opens a comparison. Choose **Save reviewed changes** after the project checks finish to write the file.
 
 On an Islands desktop site, turn on **Typewriter mode** to keep the line you are editing centered, even at the start and end of the page. Scroll or click to look elsewhere. Typing or moving the caret with the keyboard resumes following after you pause scrolling. The mode starts off and is unavailable with reduced motion or forced colors.
 
