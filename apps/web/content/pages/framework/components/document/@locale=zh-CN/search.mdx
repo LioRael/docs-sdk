@@ -76,9 +76,16 @@ export function GuideSearch({ navigate }: { navigate(route: string): void }) {
 
 给输入框或对话框命名，区分状态和结果，并向搜索后端传入请求的取消信号。准确显示加载、无结果和失败状态。文章标题不够明确时，显示章节路径。
 
+使用输入法时，`SectionSearch` 和已接入搜索行为的 `Search.Root` 会等读者确认选词后再发起一次搜索。手动刷新仍会重新查询。
+
 ## 渲染与投影 [#rendering-and-projection]
 
 <ContextContent>
+<When framework="solid">
+
+在 Solid 中使用 `@solidjs/vite-plugin` 做服务端渲染。`SectionSearch` 在服务端显示初始查询词，浏览器完成水合后才发起搜索。在 Node 中直接导入 `@docs-sdk-dev/solid/search-ui` 可能触发仅限客户端的 API 错误。如果只需在 Node 中查询已编译的索引，使用 `@docs-sdk-dev/reader/search` 的 `createSearch`。
+
+</When>
 <When framework="react" integration="next">
 
 在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。

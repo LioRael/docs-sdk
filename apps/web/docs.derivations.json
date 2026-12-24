@@ -318,7 +318,7 @@
         "variant": "document:framework/components/document/search@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "71388a1595f2c020a36524afbca6f3c5e457c2a24c97c69773a098d26cd8411c"
+        "revision": "adc815da9d06ebedf086fa80d70009ea84163ed9d878a48d724645477770d579"
       }
     },
     "document:framework/components/examples/playground@locale=zh-CN": {
