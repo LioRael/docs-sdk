@@ -285,6 +285,7 @@ function place(selection: Selection, block: HTMLElement, offset: number) {
 // Native insertHTML remembers the whole selection it replaced. Undo must
 // return the writer to the prefix, not leave the entire paragraph selected.
 const conversions = new WeakMap<HTMLElement, { original: HTMLElement; offset: number }>()
+const quoteBreaks = new WeakMap<HTMLElement, Range>()
 
 export function blockHistory(selection: Selection | null) {
   const prior = proseBlock(selection?.focusNode ?? null)
@@ -292,7 +293,14 @@ export function blockHistory(selection: Selection | null) {
   return () => {
     if (prior.isConnected) return
     const block = proseBlock(selection.focusNode)
-    if (!block) return
+    if (!block) {
+      // Undo of a sibling insertion can put the caret directly on .prose.
+      // Resume at the original position in the quote instead.
+      const point = quoteBreaks.get(prior)
+      if (point?.startContainer.isConnected)
+        selection.collapse(point.startContainer, point.startOffset)
+      return
+    }
     const undo = conversions.get(prior)
     const offset =
       undo?.original === block
@@ -305,10 +313,14 @@ export function blockHistory(selection: Selection | null) {
   }
 }
 
+export function isGecko() {
+  return CSS.supports("-moz-appearance", "none")
+}
+
 function insertBlock(block: HTMLElement, selection: Selection, html: string) {
   const doc = block.ownerDocument
   selection.selectAllChildren(block)
-  if (!CSS.supports("-moz-appearance", "none")) return doc.execCommand("insertHTML", false, html)
+  if (!isGecko()) return doc.execCommand("insertHTML", false, html)
 
   // Gecko leaves an empty copy of the block after insertHTML unless the
   // selection starts before its wrapper. That wider range can swallow the
@@ -332,6 +344,30 @@ function insertBlock(block: HTMLElement, selection: Selection, html: string) {
   }
 }
 
+export function insertProseBreak(block: HTMLElement, selection: Selection) {
+  const doc = block.ownerDocument
+  const gecko = isGecko()
+  // Gecko allows a paragraph inside a blockquote. Leave the quote first.
+  const from = gecko && block.matches("blockquote") && selection.getRangeAt(0).cloneRange()
+  if (from) {
+    const point = doc.createRange()
+    point.setStartAfter(block)
+    selection.collapse(point.startContainer, point.startOffset)
+  }
+  // Gecko supplies its own placeholder BR for empty blocks.
+  const inserted = doc.execCommand(
+    "insertHTML",
+    false,
+    `<p data-docs-editor-block="" data-docs-editor-field="paragraph">${gecko ? "" : "<br>"}</p>`,
+  )
+  if (from) {
+    const line = proseBlock(selection.focusNode)
+    if (inserted && line) quoteBreaks.set(line, from)
+    else selection.collapse(from.startContainer, from.startOffset)
+  }
+  return inserted
+}
+
 /** Use one native undo transaction, keeping the region bookmarks outside the replaced block. */
 export function replaceBlock(
   change: NonNullable<ReturnType<typeof blockInput>>,
@@ -339,12 +375,7 @@ export function replaceBlock(
 ) {
   const { block, before, tag, prefix } = change
   const doc = block.ownerDocument
-  if (tag === "break")
-    return doc.execCommand(
-      "insertHTML",
-      false,
-      '<p data-docs-editor-block="" data-docs-editor-field="paragraph"><br></p>',
-    )
+  if (tag === "break") return insertProseBreak(block, selection)
   if (block.localName === tag) {
     selection.removeAllRanges()
     selection.addRange(before)
@@ -398,7 +429,7 @@ export function replaceBlock(
   }
   const text = block.textContent.slice(prefix.length).replace(/\r?\n/g, " ")
   if (text) line.textContent = text
-  else line.append(doc.createElement("br"))
+  else if (!isGecko()) line.append(doc.createElement("br"))
   const saved = selection.getRangeAt(0).cloneRange()
   if (!insertBlock(block, selection, next.outerHTML + (tag === "hr" ? line.outerHTML : ""))) {
     selection.removeAllRanges()

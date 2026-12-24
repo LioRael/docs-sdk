@@ -2244,9 +2244,10 @@ test("DevTools closes inline marks immediately and formats a selection in place"
   })
 })
 
-test("DevTools continues from a quote through a divider and a typed code fence", async ({
+test("DevTools continues from a quote through a divider and a typed code fence @editor", async ({
   page,
   root,
+  browserName,
 }) => {
   await writingFixture(page, root, "Keep this\r\n\r\nAfter", async (prose, save, open) => {
     const first = prose.locator("p").first()
@@ -2255,6 +2256,17 @@ test("DevTools continues from a quote through a divider and a typed code fence",
     await page.keyboard.type("> ")
     await expect(prose.locator("blockquote")).toHaveText("Keep this")
     await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
+    await page.keyboard.press("Enter")
+    await expect(prose.locator("blockquote + p")).toHaveText("")
+    await page.keyboard.press("ControlOrMeta+z")
+    if (browserName === "webkit") {
+      // WebKit undoes the entire typing group including the quote marker.
+      await expect(prose.locator(":scope > p")).toHaveText(["Keep this", "After"])
+      await page.keyboard.type("> ")
+      await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
+    }
+    await page.keyboard.type("!")
+    await expect(prose.locator("blockquote")).toHaveText("Keep this!")
     await page.keyboard.press("Enter")
     await page.keyboard.type("---")
     await page.keyboard.press("Enter")
@@ -2267,7 +2279,7 @@ test("DevTools continues from a quote through a divider and a typed code fence",
     await page.keyboard.press("ControlOrMeta+Enter")
     await page.keyboard.type("Exit")
     const result =
-      "# Start\r\n\r\n> Keep this\r\n\r\n---\r\n\r\n````ts\r\nconst x = 1\r\n```\r\n````\r\n\r\nExit\r\n\r\nAfter\r\n"
+      "# Start\r\n\r\n> Keep this!\r\n\r\n---\r\n\r\n````ts\r\nconst x = 1\r\n```\r\n````\r\n\r\nExit\r\n\r\nAfter\r\n"
     expect(await save()).toBe(result)
     await open()
     const quote = prose.locator("blockquote")
@@ -2375,7 +2387,7 @@ for (const [tag, marker] of [
   ["ul", "-"],
   ["ol", "1."],
 ] as const) {
-  test(`DevTools removes an emptied draft list one item at a time (${tag})`, async ({
+  test(`DevTools removes an emptied draft list one item at a time (${tag}) @editor`, async ({
     page,
     root,
   }) => {
@@ -2407,9 +2419,10 @@ for (const [tag, marker] of [
   })
 }
 
-test("DevTools indents and toggles tasks across native undo and a reload", async ({
+test("DevTools indents and toggles tasks across native undo and a reload @editor", async ({
   page,
   root,
+  browserName,
 }) => {
   await writingFixture(page, root, "Plan\r\n\r\nAfter", async (prose, save, open) => {
     const first = prose.locator("p").first()
@@ -2422,7 +2435,14 @@ test("DevTools indents and toggles tasks across native undo and a reload", async
     await page.keyboard.press("ControlOrMeta+Enter")
     await expect(boxes.first()).toBeChecked()
     await page.keyboard.press("Enter")
-    await page.keyboard.type("[x] Write")
+    await page.keyboard.type("[x] ")
+    await expect(boxes).toHaveCount(2)
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(boxes).toHaveCount(browserName === "webkit" ? 0 : 1)
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect(boxes).toHaveCount(2)
+    await page.keyboard.type("Write")
+    await expect(prose.locator("li").last()).toHaveText("Write")
     await page.keyboard.press("Tab")
     await expect(prose.locator("ul ul li")).toHaveText("Write")
     await page.keyboard.press("Shift+Tab")
@@ -2597,9 +2617,10 @@ test("DevTools carries heading motion through reversals and closes a multi-parag
   )
 })
 
-test("DevTools keeps typing in sync and resizes Markdown headings in the reading flow", async ({
+test("DevTools keeps typing in sync and resizes Markdown headings in the reading flow @editor", async ({
   page,
   root,
+  browserName,
 }) => {
   const file = join(root, "content/pages/start.md")
   await mkdir(join(root, "content/pages"), { recursive: true })
@@ -2654,7 +2675,8 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
     await expect(page.locator("#main .prose")).toHaveAttribute("data-test-resized", "true")
     await expect(page.locator("#main h2")).toHaveText("First section")
     await page.keyboard.press("ControlOrMeta+z")
-    await expect(first).toHaveText("#First section")
+    // WebKit groups the typed prefix and the heading conversion in one undo.
+    await expect(first).toHaveText(browserName === "webkit" ? "First section" : "#First section")
     expect(await first.evaluate(() => getSelection()?.isCollapsed)).toBe(true)
     await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(page.locator("#main h2")).toHaveText("First section")

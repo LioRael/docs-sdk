@@ -14,6 +14,7 @@ import {
   exitList,
   inlineInput,
   inlineAnchor,
+  insertProseBreak,
   mountInlineHistory,
   listAttribute,
   listMarker,
@@ -1589,13 +1590,7 @@ export function mountDocumentSurface(
         const pre = selection?.isCollapsed && selection.focusNode && newFence(selection.focusNode)
         if (pre && article.contains(pre)) {
           selection.collapse(pre, pre.childNodes.length)
-          return perform(event, () =>
-            doc.execCommand(
-              "insertHTML",
-              false,
-              '<p data-docs-editor-block="" data-docs-editor-field="paragraph"><br></p>',
-            ),
-          )
+          return perform(event, () => insertProseBreak(pre, selection))
         }
       }
       if (
