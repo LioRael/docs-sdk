@@ -1,5 +1,6 @@
-import { test as base, expect, type Page } from "@playwright/test"
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { expect, type Page } from "@playwright/test"
+import { authoringTest } from "./fixtures/authoring.ts"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { execFileSync } from "node:child_process"
 import { serveStudio } from "../packages/cli/dist/studio.js"
@@ -95,27 +96,8 @@ export default { collections: [{ id: "auto",
 }
 
 type Project = Awaited<ReturnType<typeof createProject>>
-const test = base.extend<
-  { startStudio: (options?: ProjectOptions) => Promise<Project> },
-  { projects: string }
->({
-  // Studio builds load project-specific ESM modules. Keep their cache in a
-  // separate worker and share only the dependency directory between projects.
-  projects: [
-    async ({}, use) => {
-      await mkdir(".docs-sdk", { recursive: true })
-      const projects = await mkdtemp(resolve(".docs-sdk/studio-"))
-      try {
-        await symlink(resolve("node_modules"), join(projects, "node_modules"), "dir")
-        await use(projects)
-      } finally {
-        await rm(projects, { recursive: true, force: true })
-      }
-    },
-    { scope: "worker" },
-  ],
-  async startStudio({ projects, page }, use) {
-    const root = await mkdtemp(join(projects, "project-"))
+const test = authoringTest.extend<{ startStudio: (options?: ProjectOptions) => Promise<Project> }>({
+  async startStudio({ root, page }, use) {
     const errors: string[] = []
     page.on("pageerror", (error) => errors.push(error.message))
     let project: Project | undefined
@@ -127,7 +109,6 @@ const test = base.extend<
     } finally {
       await page.close()
       await project?.server.close()
-      await rm(root, { recursive: true, force: true })
       expect(errors).toEqual([])
     }
   },
