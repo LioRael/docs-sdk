@@ -86,7 +86,8 @@ test("Autopilot compares tracked declarations and endpoints, verifies multi-page
       summary,
       /- warning · .*ButtonProps\.variant[\s\S]*- info · .*ButtonProps\.appearance/,
     )
-    assert.equal(summary.includes("<details><summary>"), markdown)
+    assert.doesNotMatch(summary, /<(?:details|summary)\b/)
+    assert.equal(/^### \d+ informational notes?$/m.test(summary), markdown)
     assert.ok(
       summary.endsWith(
         (markdown ? "`" : "") + "docs autopilot apply " + run.review + (markdown ? "`" : "") + "\n",

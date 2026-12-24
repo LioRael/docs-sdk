@@ -107,9 +107,8 @@ export function formatRun(run: Awaited<ReturnType<typeof showRun>>, markdown: bo
   }
   if (notes.length) {
     const heading = count(notes.length, "informational note")
-    lines.push("", markdown ? "<details><summary>" + heading + "</summary>" : heading, "")
+    lines.push("", (markdown ? "### " : "") + heading, "")
     for (const item of notes) finding(item)
-    if (markdown) lines.push("", "</details>")
   }
   lines.push("", "Review " + quote(run.review))
   if (run.status === "ready")
