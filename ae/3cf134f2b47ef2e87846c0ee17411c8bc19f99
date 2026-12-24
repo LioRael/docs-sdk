@@ -1,0 +1,34 @@
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_056384d32fc3cd::t_52212b648096ab 2
+apps/web/content/pages/site/@locale=zh-CN/tutorial.mdx
+  s_056384d32fc3cd::t_52212b648096ab 2
+apps/web/content/pages/site/tutorial.mdx
+  s_056384d32fc3cd::t_52212b648096ab 2
+apps/web/content/pages/interactive-guide.theme.tsx
+  s_056384d32fc3cd::t_52212b648096ab 1-4
+apps/web/site/example-layout.css
+  s_056384d32fc3cd::t_23037d06cc6456 1-24,27,29-31,33,35-38,40-63,67-68,70-72
+  s_056384d32fc3cd::t_4d35760895b6fe 25-26,28,32,34,39,64-66,69
+apps/web/content/pages/framework/hosts.mdx
+  s_056384d32fc3cd::t_52212b648096ab 2
+packages/web/styles/project-guide.css
+  s_056384d32fc3cd::t_76f1c7b356bc3c 69-72,157
+tests/official-navigation.spec.ts
+  s_056384d32fc3cd::t_8290e9548aff90 244-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ae3cf134f2b47ef2e87846c0ee17411c8bc19f99",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
