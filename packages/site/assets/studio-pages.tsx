@@ -187,7 +187,7 @@ export function Pages(props: {
           <Workbench
             studio={{
               pages: props.pages,
-              initial: props.page?.key,
+              initial: props.page,
               selected: props.select,
               download,
               guard: (check) => {

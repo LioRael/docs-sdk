@@ -281,12 +281,12 @@ export function Findings(props: {
   view: View
   run: AutopilotReview
   pages: Page[]
-  edit(page: Page): void
+  edit(page: Page, line?: number): void
 }) {
   const [term, setTerm] = createSignal("")
   const [severity, setSeverity] = createSignal("all")
   const [limit, setLimit] = createSignal(50)
-  const items = createMemo(() => {
+  const matches = createMemo(() => {
     const query = term().trim().toLowerCase()
     const kinds = filteredKinds[props.view]
     const order = { error: 0, warning: 1, info: 2 }
@@ -294,7 +294,6 @@ export function Findings(props: {
       .filter(
         (item) =>
           (!kinds || kinds.includes(item.kind)) &&
-          (severity() === "all" || severity() === item.severity) &&
           (!query ||
             [item.message, item.file, item.target, item.code, item.kind]
               .join(" ")
@@ -302,6 +301,14 @@ export function Findings(props: {
               .includes(query)),
       )
       .sort((a, b) => order[a.severity] - order[b.severity])
+  })
+  const items = createMemo(() =>
+    severity() === "all" ? matches() : matches().filter((item) => item.severity === severity()),
+  )
+  const counts = createMemo(() => {
+    const result = { error: 0, warning: 0, info: 0 }
+    for (const item of matches()) result[item.severity]++
+    return result
   })
   const verified = () => props.run.checks.find((check) => check.name === "Current examples")
   const questions = () => props.run.feedback?.dataset.questions
@@ -395,10 +402,10 @@ export function Findings(props: {
           value={severity()}
           change={setSeverity}
           items={[
-            { value: "all", label: "All severities" },
-            { value: "error", label: "Errors" },
-            { value: "warning", label: "Warnings" },
-            { value: "info", label: "Information" },
+            { value: "all", label: "All severities (" + matches().length + ")" },
+            { value: "error", label: "Errors (" + counts().error + ")" },
+            { value: "warning", label: "Warnings (" + counts().warning + ")" },
+            { value: "info", label: "Information (" + counts().info + ")" },
           ]}
         />
       </div>
@@ -431,7 +438,9 @@ export function Findings(props: {
                   <Show when={change()}>{(evidence) => <Evidence change={evidence()} />}</Show>
                 </div>
                 <Show when={page()}>
-                  {(target) => <Button onClick={() => props.edit(target())}>Open page</Button>}
+                  {(target) => (
+                    <Button onClick={() => props.edit(target(), item.line)}>Open page</Button>
+                  )}
                 </Show>
               </div>
             )

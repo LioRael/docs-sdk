@@ -55,8 +55,9 @@ function Studio() {
       )
     }),
   )
+  const issues = createMemo(() => run()?.findings.filter((item) => item.severity !== "info").length)
   const badge = (id: View) =>
-    id === "inbox" ? run()?.findings.length : id === "changes" ? run()?.files.length : undefined
+    id === "inbox" ? issues() : id === "changes" ? run()?.files.length : undefined
   const draft = { guard: undefined as (() => boolean) | undefined }
   function guard(check?: () => boolean) {
     draft.guard = check
@@ -179,8 +180,8 @@ function Studio() {
       )
     })
   }
-  function edit(page: Page) {
-    navigate("pages", page)
+  function edit(page: Page, line?: number) {
+    navigate("pages", { ...page, line })
   }
   const NavItem = (props: { id: View }) => (
     <Button
@@ -210,7 +211,7 @@ function Studio() {
           each={[
             { label: "Pages", amount: pages().length, id: "pages" as const },
             { label: "Languages", amount: languages().size || "—", id: "translations" as const },
-            { label: "Findings", amount: run()?.findings.length ?? "—", id: "inbox" as const },
+            { label: "Errors and warnings", amount: issues() ?? "—", id: "inbox" as const },
             { label: "Changed files", amount: run()?.files.length ?? "—", id: "changes" as const },
           ]}
         >
@@ -582,12 +583,14 @@ function Studio() {
                             </span>
                             <strong>{current().request || "Documentation review"}</strong>
                           </div>
-                          <Button
-                            onClick={() => navigate(view() === "changes" ? "inbox" : "changes")}
-                          >
-                            {view() === "changes" ? "View findings" : "Review changes"}
-                            <Icon name="arrow" />
-                          </Button>
+                          <Show when={view() === "changes" || current().files.length > 0}>
+                            <Button
+                              onClick={() => navigate(view() === "changes" ? "inbox" : "changes")}
+                            >
+                              {view() === "changes" ? "View findings" : "Review changes"}
+                              <Icon name="arrow" />
+                            </Button>
+                          </Show>
                         </div>
                         <Show
                           when={view() === "changes"}

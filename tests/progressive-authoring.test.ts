@@ -388,7 +388,7 @@ test("folder metadata reads TypeScript declarations without evaluation or parser
   }
 })
 
-test("a published inline source opens without reloading project code, but only at the pinned revision", async (t) => {
+test("published Markdown opens in the workbench and inline editor without reloading project code, but only at the pinned revision", async (t) => {
   const { root, write } = await fixture(t)
   const file = "content/guide/start.md"
   const original = "# Start\n\nOne paragraph.\n"
@@ -396,6 +396,9 @@ test("a published inline source opens without reloading project code, but only a
   const { revision } = await workbenchSource(root, file)
   await write("docs.config.ts", 'throw new Error("Project is being edited")')
   const open = () => inlineWorkbenchSource(root, file, "Start", revision)
+  const editor = () => workbenchSource(root, file, revision)
+  assert.equal((await editor()).source, original)
+  await assert.rejects(workbenchSource(root, file, "unverified"), /Project is being edited/)
   const source = await open()
   assert.equal(source.source, original)
   assert.equal(source.prose[0]?.value, "One paragraph.")
@@ -406,8 +409,12 @@ test("a published inline source opens without reloading project code, but only a
   )
   await write(file, candidate)
   await assert.rejects(open(), /Project is being edited/)
+  await assert.rejects(editor(), /Project is being edited/)
   await write("docs.config.ts", "export default {}")
   const current = await open()
+  const latest = await editor()
+  assert.equal(latest.source, candidate)
+  assert.equal(latest.revision, current.revision)
   assert.notEqual(current.revision, revision)
   assert.equal(current.source, candidate)
 })

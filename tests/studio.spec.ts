@@ -8,7 +8,7 @@ import { buildClient } from "../packages/site/src/workbench-compile.ts"
 const source =
   "# Start\n\nInstall the SDK.\n\n```sh\nnpm install orchard@1.0.0\n```\n\nUse `Query.from` to choose a collection.\n"
 const config = 'export default {site:{title:"Orchard"}}\n'
-async function fixture(page: Page, permissions = false) {
+async function fixture(page: Page, permissions = false, markdown = source) {
   test.setTimeout(120_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/studio-"))
@@ -28,7 +28,7 @@ async function fixture(page: Page, permissions = false) {
       { cwd: root },
     )
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
-  await writeFile(file, source)
+  await writeFile(file, markdown)
   await writeFile(join(root, "docs.config.ts"), config)
   await writeFile(join(root, "package.json"), '{"name":"orchard","version":"1.0.0"}')
   await writeFile(join(root, "api.ts"), "export interface Query { from:string }")
@@ -147,6 +147,23 @@ test("Studio reviews tracked code, applies and undoes a checked draft, and keeps
     await expect(page.getByText(/Review Query.from/)).toBeVisible()
     await page.getByText(/Query.from · .*api.ts/).click()
     await expect(page.locator(".evidence pre").first()).toContainText("from: string")
+    await expect(page.getByRole("button", { name: "Inbox 1" })).toBeVisible()
+    await page.getByRole("combobox", { name: "Severity" }).click()
+    await page.getByRole("option", { name: "Warnings (1)" }).click()
+    await expect(page.getByText(/No mention of Query.collection/)).toHaveCount(0)
+    await page.getByRole("button", { name: "Open page", exact: true }).click()
+    const editor = page.getByRole("textbox", { name: "Page source" })
+    await expect(editor).toBeFocused()
+    await expect
+      .poll(() =>
+        editor.evaluate((node: HTMLTextAreaElement) =>
+          node.value.slice(node.selectionStart, node.selectionEnd),
+        ),
+      )
+      .toBe("Use `Query.from` to choose a collection.")
+    await expect(editor).toHaveValue(source)
+    await page.getByRole("button", { name: "Overview", exact: true }).click()
+    await page.getByRole("button", { name: "Browse errors and warnings · 1" }).click()
     await page.getByRole("button", { name: "Review changes" }).click()
     await page.getByRole("button", { name: "Apply changes" }).click()
     await page.getByRole("button", { name: "Cancel" }).click()
@@ -169,6 +186,38 @@ test("Studio reviews tracked code, applies and undoes a checked draft, and keeps
     expect(
       await page.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth),
     ).toBe(true)
+  } finally {
+    await close()
+  }
+})
+
+test("opening a finding reveals its wrapped source line in a long page", async ({ page }) => {
+  const paragraph = "这是需要换行的段落。".repeat(20) + "\r\n\r\n"
+  const target = "Use `Query.from` to choose a collection."
+  const markdown =
+    "# Start\r\n\r\n" + paragraph.repeat(18) + target + "\r\n\r\n" + paragraph.repeat(18)
+  const { url, file, close } = await fixture(page, false, markdown)
+  try {
+    await page.goto(url)
+    await page.getByRole("button", { name: "New run" }).click()
+    const dialog = page.getByRole("dialog")
+    await dialog.getByRole("textbox", { name: "Git baseline" }).fill("HEAD")
+    await dialog.getByRole("button", { name: "Start review" }).click()
+    await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole("button", { name: "Review changes" })).toHaveCount(0)
+    await page.getByRole("button", { name: "Open page", exact: true }).click()
+    const editor = page.getByRole("textbox", { name: "Page source" })
+    await expect(editor).toBeFocused()
+    const result = await editor.evaluate((node: HTMLTextAreaElement) => ({
+      selected: node.value.slice(node.selectionStart, node.selectionEnd),
+      center: node.scrollTop + node.clientHeight / 2,
+      height: node.scrollHeight,
+      viewport: node.clientHeight,
+    }))
+    expect(result.selected).toBe(target)
+    expect(result.height).toBeGreaterThan(3 * result.viewport)
+    expect(Math.abs(result.center - result.height / 2)).toBeLessThan(result.viewport / 3)
+    expect(await readFile(file, "utf8")).toBe(markdown)
   } finally {
     await close()
   }

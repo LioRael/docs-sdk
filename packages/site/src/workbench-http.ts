@@ -50,6 +50,25 @@ const fileError = () =>
     "Choose a locally owned Markdown, MDX or native JSON page.",
   )
 
+// Trust only revisions from the active publication. Inline
+// edits also require an unambiguous mapping from rendered sections to the file.
+function publishedMarkdown(document: Manifest["documents"][number] | undefined, file: string) {
+  const sections =
+    document?.mode === "markdown" &&
+    !document.template &&
+    document.origin?.kind !== "generated" &&
+    document.origin?.kind !== "overlay"
+      ? document.sections.filter(({ provenance }) =>
+          provenance.every((item) => item.source === file && !item.git),
+        )
+      : []
+  const revision =
+    !document?.origin && !document?.provenance.some((item) => item.git)
+      ? sections.flatMap(({ provenance }) => provenance).find((item) => item.revision)?.revision
+      : undefined
+  return { sections, revision }
+}
+
 function configEdit(input: unknown) {
   const { expected, candidate, review } = fieldsOf(input)
   if (typeof expected !== "string")
@@ -422,10 +441,20 @@ export function workbenchHandler(
         case "/sidebar-create-apply":
         case "/sidebar-edit-draft":
         case "/inline-source":
+        case "/source":
         case "/pages": {
           const manifest = JSON.parse(
             await readFile(join(directory, "manifest.json"), "utf8"),
           ) as Manifest
+          if (url.pathname === path + "/source") {
+            const { file } = fieldsOf(input)
+            if (typeof file !== "string") throw fileError()
+            const document = manifest.documents.find((doc) =>
+              doc.provenance.some((item) => item.layer === "entry" && item.source === file),
+            )
+            result = await workbenchSource(root, file, publishedMarkdown(document, file).revision)
+            break
+          }
           const pages = manifest.documents.map((doc) => ({
             key: doc.key,
             title: doc.title,
@@ -541,22 +570,10 @@ export function workbenchHandler(
             const page = matches.length === 1 && matches[0]
             if (!page || !page.file) throw new Error("This route has no unambiguous local source.")
             const document = manifest.documents.find(({ key }) => key === page.key)
-            const sections =
-              document?.mode === "markdown" &&
-              !document.template &&
-              !document.contextVariants?.length &&
-              document.origin?.kind !== "generated" &&
-              document.origin?.kind !== "overlay"
-                ? document.sections.filter(({ provenance }) =>
-                    provenance.every((item) => item.source === page.file && !item.git),
-                  )
-                : []
-            // The revision comes from the active publication, never the client.
-            const revision =
-              !document?.origin && !document?.provenance.some((item) => item.git)
-                ? sections.flatMap(({ provenance }) => provenance).find((item) => item.revision)
-                    ?.revision
-                : undefined
+            const { sections, revision } = publishedMarkdown(
+              document?.contextVariants?.length ? undefined : document,
+              page.file,
+            )
             const source = await inlineWorkbenchSource(root, page.file, page.title, revision)
             const bodySections = sections
               .filter(({ provenance }) =>
@@ -565,12 +582,6 @@ export function workbenchHandler(
               .map(({ id }) => id)
             result = { ...source, bodySections }
           } else result = pages
-          break
-        }
-        case "/source": {
-          const { file } = fieldsOf(input)
-          if (typeof file !== "string") throw fileError()
-          result = await workbenchSource(root, file)
           break
         }
         case "/preview":

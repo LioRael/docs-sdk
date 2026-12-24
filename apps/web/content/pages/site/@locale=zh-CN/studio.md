@@ -32,7 +32,8 @@ docs studio --port 4173
 
 在 **Overview** 点击 **New run**。输入 `HEAD^` 等 Git 基准可以比较已跟踪的代码。留空则检查当前文档。点击 **Start review** 开始。
 
-- 在 **Inbox** 查看发现的问题，通过 **Coverage**、**Examples** 和 **Translations** 核对依据。**Knowledge** 提供项目页面和检查工具的入口。
+- **Inbox** 旁的数字只统计错误和警告。打开后还能看到普通提示。可按严重程度筛选，也可搜索文件名或符号。若有本地源文件和行号，点击 **Open page** 会选中对应行。如果审阅后有人改过文件，请先核对选中的内容。
+- **Coverage**、**Examples** 和 **Translations** 按主题列出检查结果。**Knowledge** 提供项目页面和检查工具的入口。
 - 在 **Changes** 查看检查结果和文件差异。审阅记录为 `ready` 时，选择 **Apply changes**，再点击 **Write files**。**Runs** 可以重新打开历史记录。输入仍然匹配时，可以使用 **Revert changes** 撤销。
 - 提供[反馈批次](/zh-CN/agent/insights/)后，**Insights** 会显示已审阅的反馈。下载建议的回归问题，核对后再加入评估集。
 

@@ -40,7 +40,12 @@ async function sourceContext(root: string, file: string) {
   return { snapshot, input, analysis }
 }
 
-export async function workbenchSource(root: string, file: string) {
+export async function workbenchSource(root: string, file: string, publishedRevision?: string) {
+  // Only native JSON pages use the template form. A verified Markdown source can
+  // open immediately without reloading the project's templates or providers.
+  const published = await publishedMarkdownInput(root, file, publishedRevision)
+  if (published)
+    return { file, source: published.text, revision: published.revision, templates: [] }
   const { input, analysis } = await sourceContext(root, file)
   return {
     file,
@@ -53,14 +58,13 @@ export async function workbenchSource(root: string, file: string) {
 // The published Workbench route already identifies a locally owned page.
 // Reuse that discovery only while the disk bytes still match. Preview and
 // apply always run full project analysis, including the source lock at apply.
-async function inlineInput(root: string, file: string, publishedRevision?: string) {
-  if (publishedRevision && file.startsWith("content/")) {
+async function publishedMarkdownInput(root: string, file: string, publishedRevision?: string) {
+  if (publishedRevision && file.startsWith("content/") && /\.mdx?$/.test(file)) {
     const path = await projectPath(root, file, file.endsWith(".mdx") ? ".mdx" : ".md")
     const bytes = await readFile(path)
     if (digest(bytes) === publishedRevision)
       return { text: bytes.toString("utf8"), revision: publishedRevision }
   }
-  return (await sourceContext(root, file)).input
 }
 
 /** Find editable spans, without serializing or rewriting unrelated source. */
@@ -75,7 +79,9 @@ export async function inlineWorkbenchSource(
       "DOCS_WORKBENCH_SOURCE",
       "Inline editing supports local Markdown and MDX pages.",
     )
-  const input = await inlineInput(root, file, publishedRevision)
+  const input =
+    (await publishedMarkdownInput(root, file, publishedRevision)) ??
+    (await sourceContext(root, file)).input
   const source = input.text
   if (digest(source) !== input.revision)
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Inline editing requires UTF-8 source.")

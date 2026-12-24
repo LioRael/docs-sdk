@@ -19,6 +19,8 @@ export type Page = {
   title: string
   route: string
   file?: string
+  /** One-based source line when opening a Studio finding. */
+  line?: number
   identity: { scope: string; id: string; dimensions: Record<string, string> }
   origin?: { kind: string; source: string }
   template?: { id: string }
@@ -261,9 +263,43 @@ function DocumentList(props: {
   )
 }
 
+function revealLine(input: HTMLTextAreaElement, line: number) {
+  // Read the DOM value because textareas normalize CRLF to a single character.
+  const text = input.value
+  let start = 0
+  for (let current = 1; current < line; current++) {
+    start = text.indexOf("\n", start) + 1
+    if (start === 0) return
+  }
+  const end = text.indexOf("\n", start)
+  input.focus()
+  input.setSelectionRange(start, end === -1 ? text.length : end)
+  // A selection does not scroll a textarea reliably. Measure the wrapped prefix
+  // with the same styles, without changing the real value or its undo history.
+  if (input.scrollHeight > input.clientHeight) {
+    const measure = input.cloneNode(false)
+    if (!(measure instanceof HTMLTextAreaElement)) return
+    measure.removeAttribute("id")
+    measure.removeAttribute("name")
+    measure.inert = true
+    Object.assign(measure.style, {
+      position: "fixed",
+      visibility: "hidden",
+      height: "0",
+      minHeight: "0",
+      width: input.getBoundingClientRect().width + "px",
+    })
+    measure.value = text.slice(0, start)
+    input.after(measure)
+    const top = measure.scrollHeight
+    measure.remove()
+    input.scrollTop = top - input.clientHeight / 2
+  }
+}
+
 export function Workbench(props: {
   studio?: {
-    initial?: string
+    initial?: Page
     pages: Page[]
     selected(page: Page): void
     saved(): void
@@ -271,6 +307,7 @@ export function Workbench(props: {
     guard(check?: () => boolean): void
   }
 }) {
+  let editor: HTMLTextAreaElement | undefined
   const [pages, setPages] = createSignal<Page[]>([])
   const [page, setPage] = createSignal<Page>()
   const [source, setSource] = createSignal<Source>()
@@ -317,13 +354,15 @@ export function Workbench(props: {
     try {
       const list = props.studio?.pages ?? (await request<Page[]>("pages", {}))
       setPages(list)
-      const first =
-        list.find(
-          (page) =>
-            page.key === props.studio?.initial ||
-            (props.studio?.initial && page.file === props.studio.initial),
-        ) ?? list[0]
+      const initial = props.studio?.initial
+      const first = list.find((page) => page.key === initial?.key) ?? list[0]
       if (first) await open(first)
+      const line = initial?.line
+      if (line && initial.key === first?.key && initial.file) {
+        requestAnimationFrame(() => {
+          if (editor?.isConnected && page()?.key === initial.key) revealLine(editor, line)
+        })
+      }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error))
     } finally {
@@ -472,6 +511,9 @@ export function Workbench(props: {
                       <label>
                         {loaded().file}
                         <Textarea
+                          ref={(node) => {
+                            editor = node
+                          }}
                           aria-label="Page source"
                           disabled={busy()}
                           value={draft()}
@@ -535,7 +577,7 @@ export function Workbench(props: {
               </section>
             )}
           </Show>
-          <p role="status">{status()}</p>
+          <p role="status">{busy() && !page() ? "Opening page…" : status()}</p>
           <Show when={review()}>
             {(result) => (
               <section>

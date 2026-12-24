@@ -33,7 +33,8 @@ Open **Theme** to try a font, color or corner radius. **Layout** opens the site'
 
 From **Overview**, choose **New run**. Enter a Git baseline such as `HEAD^` to compare tracked code, or leave it empty to check the current documentation. Choose **Start review**.
 
-- **Inbox** shows findings. Inspect **Coverage**, **Examples** and **Translations** for the evidence behind them. **Knowledge** links back to the project's pages and inspection tools.
+- **Inbox** counts errors and warnings. Open it to see all findings, including informational notes. Filter by severity or search for a file or symbol. **Open page** selects the reported line when a local source and line number are available. Check the text before editing if the file has changed since the run.
+- **Coverage**, **Examples** and **Translations** group related findings. **Knowledge** links back to the project's pages and inspection tools.
 - **Changes** shows checks and file diffs. For a ready review, choose **Apply changes**, then **Write files**. **Runs** reopens an earlier review. Use **Revert changes** while its inputs still match.
 - **Insights** shows reviewed feedback when you supplied a [batch](/agent/insights/). Download the proposed regression questions and review them before adding them to your evaluation.
 
