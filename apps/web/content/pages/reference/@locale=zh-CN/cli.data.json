@@ -651,6 +651,16 @@
       "value": "查看已保存的审核记录，包括本地文件内容、修改、待确认问题和检查结果。"
     },
     {
+      "path": ["summaries", "autopilot.references"],
+      "from": "Locate current references for a saved review and show local no-change decisions.",
+      "value": "定位已保存的审阅结果在当前文档中的引用，并列出本地已确认无需修改的项目。"
+    },
+    {
+      "path": ["summaries", "autopilot.acknowledge"],
+      "from": "Confirm a current reference needs no edit or undo that local decision.",
+      "value": "确认当前引用无需修改，或撤销这条本地确认记录。"
+    },
+    {
       "path": ["summaries", "autopilot.apply"],
       "from": "Apply a verified review to unchanged files. Run docs build to publish.",
       "value": "将验证过的修改应用到未发生变化的源文件。运行 docs build 发布。"

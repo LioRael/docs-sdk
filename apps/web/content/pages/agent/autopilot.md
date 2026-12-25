@@ -33,6 +33,18 @@ Only `ready` can be applied. `review` has findings without a patch, `clear` has 
 
 To undo the write while the files still match, run `docs autopilot revert "$review"`. Repeating a completed write reports `already_current`. Run `docs build` to publish the result locally in a Docs SDK project. Keep `.docs-sdk/` private and out of version control. Reviews and recovery journals can contain full source text.
 
+## Confirm a reference is still correct [#references]
+
+After comparing tracked code, open [Review in page](/site/studio/#in-page) or run `docs autopilot references "$review" --json`. Check each entry’s `locations` against the declaration. A call can still be correct when it omits a new optional argument.
+
+If the page needs no change, set `finding` and `fingerprint` to the values from that same entry. The finding is a zero-based index in the saved report. Source lines and columns start at one.
+
+```sh
+docs autopilot acknowledge "$review" "$finding" "$fingerprint"
+```
+
+Add `--undo` to withdraw the decision. The command updates only `.docs-sdk/autopilot/decisions.json`. A later review can reuse a confirmation for the same file, code change and passages even if line numbers move. Each translation has its own decision. If a finding appears in `outdated`, check the current files and run the comparison again.
+
 ## Choose the inputs [#inputs]
 
 Use `sdk` for a Docs SDK project. It checks the compiled pages, contracts and [derived editions](/site/editions/) and can repair links with verified redirects. A project with access rules disables automatic edits and agent requests. For a [semantic comparison](/agent/maintenance/), pass `--against <publication> --baseline-pin <inventory-digest>`. A Git comparison alone can skip this check if no unique publication is available.

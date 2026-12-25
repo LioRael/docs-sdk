@@ -32,6 +32,18 @@ git diff
 
 文件仍与写入结果一致时，可以用 `docs autopilot revert "$review"` 撤销。重复已完成的操作会返回 `already_current`。在 Docs SDK 项目中，运行 `docs build` 将修改构建为本地发布物。请勿公开或提交 `.docs-sdk/`，审阅记录和恢复日志可能含有完整源码。
 
+## 确认引用仍然准确 [#references]
+
+比较已跟踪的代码后，打开[原位审阅](/zh-CN/site/studio/#in-page)，或运行 `docs autopilot references "$review" --json`。对照声明，逐处核对 `locations` 列出的引用。例如，函数新增可选参数后，省略该参数的调用示例可能仍然正确。
+
+确认页面无需修改后，把同一条记录的 `finding` 和 `fingerprint` 分别赋给同名变量。保存的报告中，`finding` 从 0 开始计数。源码行号和列号从 1 开始。
+
+```sh
+docs autopilot acknowledge "$review" "$finding" "$fingerprint"
+```
+
+加上 `--undo` 可以撤销确认。命令只更新本机的 `.docs-sdk/autopilot/decisions.json`。同一文件中的引用段落和相关代码变更仍然一致时，下次审阅会沿用确认结果，行号变化不影响判断。每个语言版本单独确认。如果某个编号出现在 `outdated` 中，请核对当前文件后重新比较。
+
 ## 选择输入 [#inputs]
 
 Docs SDK 项目使用 `sdk` 模式。它检查编译结果、契约和[派生版本](/zh-CN/site/editions/)，也能根据已验证的重定向修复链接。配置了访问策略的项目会禁用自动编辑和 Agent 请求。要[对比语义变化](/zh-CN/agent/maintenance/)，传入 `--against <publication> --baseline-pin <inventory-digest>`。仅传 Git 基准时，如果找不到唯一匹配的发布物，可能跳过语义比较。

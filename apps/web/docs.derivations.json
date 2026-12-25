@@ -6,7 +6,7 @@
         "variant": "document:agent/autopilot@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "6e1d0cffcddd905402d5c384d772009fa5a98883d445ffa1bc5f2df1f2e51def"
+        "revision": "4a2946d20b0c3a729d64111e95c74f8b5f3fbe242cad3013253bd0f45f78fc15"
       }
     },
     "document:agent/documentation@locale=zh-CN": {
@@ -1222,7 +1222,7 @@
         "variant": "document:site/studio@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "0be8b9a12f7981283f5939c8dd4348c802e027c5d8a1d50f4dce05ee10a18302"
+        "revision": "c7d350eb06063f674e2583ee22c58df59038e6e23b91fb84e1d1c87468f14c68"
       }
     },
     "document:site/tokens/reference@locale=zh-CN": {
