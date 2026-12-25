@@ -1,0 +1,63 @@
+tests/commands.test.ts
+  s_056384d32fc3cd::t_f417af08e32528 18-19
+packages/core/src/page-source.ts
+  s_056384d32fc3cd::t_59f188a9032189 9,15-27,29-62,66-67,71,87-90
+  s_056384d32fc3cd::t_00298362ac3643 10,28,63-64,70,72-77,86
+  s_056384d32fc3cd::t_b1cf34dbc91490 14
+  s_056384d32fc3cd::t_07cba12c8fe2da 65,68-69,78-85
+packages/cli/src/commands.ts
+  s_056384d32fc3cd::t_f417af08e32528 627-640
+tests/agent-discovery.test.ts
+  s_056384d32fc3cd::t_8f0e3b1d3eef51 77,90
+  s_056384d32fc3cd::t_07cba12c8fe2da 91-92
+  s_056384d32fc3cd::t_26effff49b3f96 93-94
+packages/node/src/autopilot.ts
+  s_056384d32fc3cd::t_687a449753fc14 19-47,68
+packages/node/src/declaration-facts.ts
+  s_056384d32fc3cd::t_07cba12c8fe2da 5-7,12-16,18-19,23-30,39-40,57-60
+  s_056384d32fc3cd::t_8437d5ec0b4644 2-4,8-11,17,20-22,31-38,41-56,61-66
+packages/cli/src/guide-topics.ts
+  s_056384d32fc3cd::t_f417af08e32528 84-85
+packages/cli/src/autopilot-analysis.ts
+  s_056384d32fc3cd::t_54b5b10de38383 7,144,147,152-154,156-157,195-196
+tests/operations.test.ts
+  s_056384d32fc3cd::t_8f0e3b1d3eef51 221
+tests/autopilot.test.ts
+  s_056384d32fc3cd::t_8a241cf3868414 97,100
+  s_056384d32fc3cd::t_07cba12c8fe2da 44-66,77-79,81-88,90-93,95-96,106-111,113-118,146-150,155-160
+  s_056384d32fc3cd::t_485f283e39e5fd 15-16,41-43,67-76,80,89,94,98-99,101-105,112,119-145,151-154,161-162
+  s_056384d32fc3cd::t_bd2b7a7ad45974 163
+packages/cli/src/operations-autopilot.ts
+  s_056384d32fc3cd::t_f417af08e32528 21-32,86,223-236,250,253-269,279-280,283-284,289-291
+  s_056384d32fc3cd::t_07cba12c8fe2da 237-249,251-252,270-278,281-282,285-288
+packages/cli/src/autopilot-decisions.ts
+  s_056384d32fc3cd::t_07cba12c8fe2da 5-11,14-21,42-47,59-60,75-78,93-95,99-102,104-105,111-116,137-141
+  s_056384d32fc3cd::t_767f4407f76d77 1-4,12-13,22-41,48-58,61-74,79-92,96-98,103,106-110,117-136,142-155
+packages/cli/src/autopilot-git.ts
+  s_056384d32fc3cd::t_2782c192315434 23,75,86-97,152
+packages/cli/src/autopilot-references.ts
+  s_056384d32fc3cd::t_6f031e92a312df 1,7-17,28-42,50-57,61-63,69-71,74,89,95-115
+  s_056384d32fc3cd::t_00298362ac3643 43-49,58-60,64-68,72-73,75-88
+  s_056384d32fc3cd::t_07cba12c8fe2da 2-6,18-27,90-94
+packages/node/src/host-authoring.ts
+  s_056384d32fc3cd::t_687a449753fc14 34,36-38
+  s_056384d32fc3cd::t_2782c192315434 24
+packages/cli/src/studio.ts
+  s_056384d32fc3cd::t_f417af08e32528 11-12,77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1ad68c31364edcd6a2f4d8b8c82fc7d8f2119259",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
