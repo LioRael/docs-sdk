@@ -106,7 +106,7 @@ function note(hit: AutopilotLocation, parameter?: AutopilotParameter) {
 
 // Borrow the outline's space and leave the article and the navigation tree
 // mounted. Sites without a visible rail get the same controls in a short tray.
-function place(panel: HTMLElement, reposition: () => void) {
+function place(panel: HTMLElement, setOverlay: (over: boolean) => void, reposition: () => void) {
   const article = document.getElementById("main")
   const outline = document.querySelector<HTMLElement>(
     '[data-docs-page-region="outline"] [data-slot="docs-outline"], aside[data-docs-page-region="outline"]',
@@ -117,8 +117,17 @@ function place(panel: HTMLElement, reposition: () => void) {
     const rect = outline?.getBoundingClientRect()
     const rail =
       rect && rect.width >= 232 && rect.height >= 320 && rect.left >= 0 && rect.right <= innerWidth
+    // A tablet can still have its navigation rail open. Use the space left
+    // after that rail, not the width of the whole screen, to fit a third column.
+    const start = !rail && article ? Math.max(0, article.getBoundingClientRect().left) : 0
+    const available = innerWidth - start
+    const wide =
+      !rail && innerHeight >= 600 && innerWidth >= 560 && available >= 512 && available < 720
     outline?.toggleAttribute("data-docs-review-covered", !!rail)
     panel.toggleAttribute("data-compact", !rail)
+    panel.toggleAttribute("data-wide", wide)
+    if (wide) panel.style.setProperty("--review-start", start + "px")
+    setOverlay(!rail && (wide || innerWidth < 560))
     if (rect && rail) {
       panel.style.setProperty("--review-width", rect.width + "px")
       panel.style.setProperty("--review-left", rect.left + "px")
@@ -208,7 +217,7 @@ function ReviewRail(props: { session: PageReview; back(page?: Page): void; close
     session.position && locations[session.position] ? session.position : 0,
   )
   const [preview, setPreview] = createSignal(false)
-  const [compactPhone, setCompactPhone] = createSignal(innerWidth < 560)
+  const [overlay, setOverlay] = createSignal(false)
   const [manual, setCollapsed] = createSignal<boolean>()
   const [confirmed, setConfirmed] = createSignal(reference.confirmed)
   const [pending, setPending] = createSignal(false)
@@ -219,7 +228,7 @@ function ReviewRail(props: { session: PageReview; back(page?: Page): void; close
   const [reveal, setReveal] = createSignal(0)
   const [applied, setApplied] = createSignal(false)
   const dirty = createMemo(() => inlineDraft()?.dirty)
-  const collapsed = () => manual() ?? (compactPhone() && !!dirty())
+  const collapsed = () => manual() ?? (overlay() && !!dirty())
   createEffect(dirty, () => {
     setCollapsed(undefined)
   })
@@ -472,8 +481,7 @@ function ReviewRail(props: { session: PageReview; back(page?: Page): void; close
       data-collapsed={collapsed() || undefined}
       ref={(element) => {
         panel = element
-        place(element, () => {
-          setCompactPhone(innerWidth < 560)
+        place(element, setOverlay, () => {
           if (!dirty() && !collapsed()) setReveal((value) => value + 1)
         })
         requestAnimationFrame(() => {

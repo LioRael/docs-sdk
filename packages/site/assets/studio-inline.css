@@ -140,6 +140,7 @@ html:has(.docs-review-tray[data-compact]):not(:has(.docs-studio-preview[data-spl
     }
     code {
       white-space: pre-wrap;
+      text-wrap: balance;
       font:
         12px/1.6 var(--docs-typography-code, ui-monospace),
         monospace;
@@ -294,9 +295,9 @@ html:has(.docs-review-tray[data-compact]):not(:has(.docs-studio-preview[data-spl
 /* When the default layout hides the outline on tablets and landscape
    phones, reserve a right column instead of obscuring the selected line. */
 @media (width >= 560px) {
-  html:has(.layout > #main):has(.docs-review-tray[data-compact]:not([data-collapsed])):not(
-      :has(.docs-studio-preview[data-split="page"])
-    ) {
+  html:has(.layout > #main):has(
+      .docs-review-tray[data-compact]:not([data-collapsed], [data-wide])
+    ):not(:has(.docs-studio-preview[data-split="page"])) {
     --review-compact-width: clamp(250px, 31vw, 330px);
     .layout:has(> #main) {
       inline-size: calc(100% - var(--review-compact-width) - 6px);
@@ -304,7 +305,7 @@ html:has(.docs-review-tray[data-compact]):not(:has(.docs-studio-preview[data-spl
         padding-inline: min(4vw, 24px);
       }
     }
-    .docs-review-tray[data-compact]:not([data-collapsed]) {
+    .docs-review-tray[data-compact]:not([data-collapsed], [data-wide]) {
       left: auto;
       right: 6px;
       translate: none;
@@ -315,6 +316,36 @@ html:has(.docs-review-tray[data-compact]):not(:has(.docs-studio-preview[data-spl
       &[data-above] {
         top: calc(76px + env(safe-area-inset-top));
       }
+    }
+  }
+}
+/* With room below the passage, put the evidence and locations side by side
+   without covering navigation or narrowing the article. */
+.docs-review-tray[data-compact][data-wide]:not([data-collapsed]) {
+  left: calc(var(--review-start) + 12px);
+  right: 18px;
+  width: auto;
+  translate: none;
+  max-height: min(44dvh, 340px);
+  .docs-review-body {
+    grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+    align-items: start;
+    gap: 14px;
+  }
+  .docs-review-evidence {
+    padding-block-start: 4px;
+  }
+  .docs-review-places {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--dev-divider);
+    padding-block-start: 0;
+    padding-inline-start: 14px;
+  }
+  .docs-review-actions {
+    justify-content: flex-end;
+    > button {
+      flex: 0 1 auto;
+      padding-inline: 22px;
     }
   }
 }

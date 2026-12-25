@@ -1113,10 +1113,11 @@ const referencePage = [
 async function inPageReview(
   page: Page,
   start: (options?: ProjectOptions) => Promise<Project>,
-  markdown = referencePage,
+  { markdown = referencePage, sidebar = false }: { markdown?: string; sidebar?: boolean } = {},
 ) {
   const project = await start({
     markdown,
+    second: sidebar,
     api: {
       before: "export function selectFruit(basket: string) {}",
       after: "export function selectFruit(basket: string, filters: string[] = []) {}",
@@ -1125,7 +1126,8 @@ async function inPageReview(
       await writeFile(
         join(root, "docs.config.ts"),
         `export default {
-        site: {title: "Orchard"}, editions: {defaultLocale:"en", locales:["en","zh-CN"]},
+        site: {title: "Orchard", ${sidebar ? 'theme: {navigationPreset:"sidebar"}' : ""}},
+        editions: {defaultLocale:"en", locales:["en","zh-CN"]},
         urls: {editions:"values",omitDefaults:true},
       }`,
       )
@@ -1281,6 +1283,44 @@ test("in-page review makes room for editing on a short phone and expands again o
   expect(await readFile(file, "utf8")).toBe(referencePage)
 })
 
+test("in-page review keeps tablet navigation and reading width when the outline disappears", async ({
+  page,
+  startStudio,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await inPageReview(page, startStudio, { sidebar: true })
+  const panel = page.getByRole("region", { name: "In-page review" })
+  const article = page.locator("#main")
+  const sidebar = page.locator(".layout > .ui-sidebar-rail")
+  await expect(sidebar).toBeVisible()
+  await expect(panel).toBeVisible()
+  await expect.poll(async () => (await article.boundingBox())!.width).toBeGreaterThan(500)
+  const bounds = (await panel.boundingBox())!
+  const nav = (await sidebar.boundingBox())!
+  expect(bounds.x).toBeGreaterThan(nav.x + nav.width)
+  expect(bounds.y).toBeGreaterThan(600)
+  const change = (await panel.getByRole("heading", { name: "selectFruit" }).boundingBox())!
+  const prose = panel.getByRole("button", { name: /Explanation/ })
+  expect((await prose.boundingBox())!.x).toBeGreaterThan(change.x + change.width)
+  await prose.press("ArrowDown")
+  await expect(panel.getByRole("button", { name: /Example call/ })).toBeFocused()
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await expect.poll(async () => (await panel.boundingBox())!.x).toBeGreaterThan(650)
+  const body = (await article.boundingBox())!
+  expect(body.x + body.width).toBeLessThan((await panel.boundingBox())!.x)
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.keyboard.press("ArrowUp")
+  await expect(prose).toBeFocused()
+  await button(page, "Preview note").click()
+  await button(page, "Add to draft").click()
+  await expect(button(page, "Expand review")).toBeVisible()
+  await expect(article).toBeFocused()
+  await page.keyboard.press("ControlOrMeta+z")
+  await expect(button(page, "Preview note")).toBeVisible()
+  await expect(button(page, "Save page")).toBeDisabled()
+})
+
 test("in-page review opens the exact example line for manual editing without copying a suggestion", async ({
   page,
   startStudio,
@@ -1318,7 +1358,7 @@ test("in-page review keeps a linked API and a long example clear of the tray aft
         "selectFruit(basket",
         "const fruit = " + "store.".repeat(12) + "selectFruit(basket",
       ) + "\n[Detailed options](https://example.test/api/selectFruit/)\n"
-  await inPageReview(page, startStudio, markdown)
+  await inPageReview(page, startStudio, { markdown })
   const rail = page.locator(".docs-review-tray")
   async function visible(text: string) {
     await expect
