@@ -15,6 +15,8 @@ const samples: Record<string, string[]> = {
   "autopilot.run": ["run", "--since", "HEAD"],
   "autopilot.history": ["history", "--limit", "4"],
   "autopilot.show": ["show", review],
+  "autopilot.references": ["references", review],
+  "autopilot.acknowledge": ["acknowledge", review, "0", review, "--undo"],
   "autopilot.apply": ["apply", review],
   "autopilot.revert": ["revert", review],
   "docs.connect": ["--adapt"],

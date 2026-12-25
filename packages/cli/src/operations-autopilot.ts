@@ -18,6 +18,18 @@ const rows = (
   items: { type: "object", required, properties },
 })
 const title = { type: "string" } as const
+const locations = rows(
+  {
+    kind: { enum: ["prose", "example", "api"] },
+    line: offset,
+    column: offset,
+    blockLine: offset,
+    occurrence: offset,
+    value: text,
+    arguments: offset,
+  },
+  ["kind", "line", "column", "blockLine", "occurrence", "value"],
+)
 const status = { enum: ["ready", "review", "clear", "fail"] }
 const state = { enum: ["planned", "pending", "applied", "reverted"] }
 const summary = { review: sha256, at: text, status, state, documents: offset, request: text }
@@ -71,6 +83,7 @@ const output: JsonSchema = {
         line: offset,
         target: text,
         change: offset,
+        locations,
         code: text,
       },
       ["kind", "severity", "message"],
@@ -205,6 +218,75 @@ export const autopilotOperations: readonly HostOperation[] = [
     output,
     async run({ review }: { review: string }, { root }: Host) {
       return (await import("./autopilot-store.js")).showRun(root, review)
+    },
+  }),
+  defineOperation({
+    id: "autopilot.references",
+    version: 1,
+    summary: "Locate current references for a saved review and show local no-change decisions.",
+    effect: "read",
+    reads: ["host-state", "sources", "upstream"],
+    changes: [],
+    projectCode: "none",
+    idempotent: true,
+    input: reviewed,
+    output: {
+      type: "object",
+      required: ["references", "outdated"],
+      properties: {
+        references: rows(
+          {
+            finding: offset,
+            line: offset,
+            revision: sha256,
+            fingerprint: sha256,
+            confirmed: { type: "boolean" },
+            locations,
+            parameter: {
+              type: "object",
+              required: ["name", "declaration", "position"],
+              properties: { name: text, declaration: text, position: offset, initial: text },
+            },
+          },
+          ["finding", "line", "revision", "fingerprint", "confirmed", "locations"],
+        ),
+        outdated: { type: "array", items: offset },
+      },
+    },
+    async run({ review }: { review: string }, { root, signal }: Host) {
+      return (await import("./autopilot-decisions.js")).reviewReferences(root, review, signal)
+    },
+  }),
+  defineOperation({
+    id: "autopilot.acknowledge",
+    version: 1,
+    summary: "Confirm a current reference needs no edit or undo that local decision.",
+    effect: "write",
+    reads: ["host-state", "sources", "upstream"],
+    changes: ["host-state"],
+    projectCode: "none",
+    idempotent: true,
+    input: {
+      type: "object",
+      additionalProperties: false,
+      required: ["review", "finding", "fingerprint"],
+      properties: {
+        review: sha256,
+        finding: offset,
+        fingerprint: sha256,
+        undo: { type: "boolean" },
+      },
+    },
+    output: {
+      type: "object",
+      required: ["finding", "confirmed"],
+      properties: { finding: offset, confirmed: { type: "boolean" } },
+    },
+    async run(
+      input: { review: string; finding: number; fingerprint: string; undo?: boolean },
+      { root }: Host,
+    ) {
+      return (await import("./autopilot-decisions.js")).acknowledgeReference(root, input)
     },
   }),
   ...(["apply", "revert"] as const).map((action) =>

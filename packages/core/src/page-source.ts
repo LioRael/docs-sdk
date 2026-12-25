@@ -6,11 +6,88 @@ import {
   literalListLabels,
 } from "./markdown-editorial.js"
 import { isScalar, LineCounter, parseDocument } from "yaml"
-import { parseMdx } from "./markdown-mdx.js"
-import { markdownParser } from "./markdown-parser.js"
+import { maskMdxFrontmatter, parseMdx } from "./markdown-mdx.js"
+import { markdownParser, visibleMarkdownText } from "./markdown-parser.js"
 import { DocsError } from "./model.js"
 
 const pageMarkdownParser = markdownParser()
+export { compileMarkdown } from "./markdown.js"
+
+/** Visible source ranges, paired with the block the editor can actually reveal.
+ * Offsets and lines still include the original frontmatter and line endings. */
+export function pageReferenceSpans(source: string, file: string) {
+  const body = maskMdxFrontmatter(source, file)
+  const tree = file.endsWith(".mdx") ? parseMdx(body) : pageMarkdownParser.parse(body)
+  type Node = (typeof tree.children)[number]
+  type Block = { blockStart: number; blockEnd: number; blockLine: number }
+  const spans: (Block & {
+    start: number
+    end: number
+    kind: "prose" | "example" | "api"
+    language?: string
+    destination?: { label: string; start: number }
+  })[] = []
+  function visit(node: Node, parent?: Block, reference = false) {
+    const position = node.position
+    const start = position?.start.offset
+    const end = position?.end.offset
+    if (!position || start === undefined || end === undefined) return
+    const block =
+      !parent || node.type === "listItem" || node.type === "code"
+        ? { blockStart: start, blockEnd: end, blockLine: position.start.line }
+        : parent
+    if (node.type === "code") {
+      // Fence languages and titles do not appear in the editable code.
+      const raw = source.slice(start, end)
+      const header = /^(?:`{3,}|~{3,})[^\n]*\n/.exec(raw)
+      spans.push({
+        ...block,
+        start: start + (header?.[0].length ?? 0),
+        end,
+        kind: "example",
+        language: node.lang ?? undefined,
+      })
+      return
+    }
+    if (node.type === "text" || node.type === "inlineCode")
+      spans.push({ ...block, start, end, kind: reference ? "api" : "prose" })
+    if (
+      (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
+      ["Reference", "APIReference", "Include"].includes(node.name ?? "")
+    ) {
+      reference = true
+      for (const attribute of node.attributes) {
+        if (attribute.type !== "mdxJsxAttribute" || typeof attribute.value !== "string") continue
+        const from = attribute.position?.start.offset
+        const to = attribute.position?.end.offset
+        if (from === undefined || to === undefined) continue
+        const quote = source.slice(from, to).search(/["']/)
+        if (quote >= 0) spans.push({ ...block, start: from + quote + 1, end: to - 1, kind: "api" })
+      }
+    }
+    const api =
+      node.type === "link" && /(?:^|\/)(?:api|reference|api-reference)(?:[\/#?]|$)/i.test(node.url)
+    if (api) reference = true
+    if ("children" in node) for (const child of node.children) visit(child, block, reference)
+    if (api) {
+      // Keep destinations separate from visible labels so a link such as
+      // [Options](/api/configure) can be located even in the live editor.
+      const offset = node.children.at(-1)?.position?.end.offset ?? start
+      const index = source.slice(offset, end).indexOf(node.url)
+      const label = visibleMarkdownText({ type: "root", children: [node] }, false)
+      if (index >= 0 && label)
+        spans.push({
+          ...block,
+          start: offset + index,
+          end: offset + index + node.url.length,
+          kind: "api",
+          destination: { label, start },
+        })
+    }
+  }
+  for (const node of tree.children) visit(node)
+  return spans
+}
 
 const fail = (message: string, source: string, extra: { line?: number } = {}): never => {
   throw new DocsError("DOCS_PAGE_INVALID", message, { source, ...extra })

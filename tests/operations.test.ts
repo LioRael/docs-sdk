@@ -218,6 +218,7 @@ test("the host registry is a complete, discoverable contract", () => {
       "content.fix.apply",
       "autopilot.init",
       "autopilot.run",
+      "autopilot.acknowledge",
       "autopilot.apply",
       "autopilot.revert",
       "content.scaffold.apply",

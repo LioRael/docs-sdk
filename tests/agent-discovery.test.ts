@@ -74,6 +74,7 @@ test("focused MCP discovery is bounded and does not grant permissions", () => {
   const maintenance = mcpTools("--topic", "autopilot", "--no-project-code")
   assert.deepEqual(maintenance.result.tools.map((tool) => tool.name).sort(), [
     "autopilot_history",
+    "autopilot_references",
     "autopilot_show",
   ])
   assert.ok(maintenance.result.tools.every((tool) => tool.annotations.readOnlyHint))
@@ -84,6 +85,11 @@ test("focused MCP discovery is bounded and does not grant permissions", () => {
   )
   assert.equal(
     writing.result.tools.find((tool) => tool.name === "autopilot_run")?.annotations.readOnlyHint,
+    false,
+  )
+  assert.equal(
+    writing.result.tools.find((tool) => tool.name === "autopilot_acknowledge")?.annotations
+      .readOnlyHint,
     false,
   )
   const content = mcpTools("--topic", "content", "--no-project-code")

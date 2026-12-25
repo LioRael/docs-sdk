@@ -4,6 +4,7 @@ import { projectRedirects, type Snapshot } from "@docs-sdk-dev/node/internal/pro
 import { diagnoseSnapshot } from "./diagnostics.js"
 import { redirectRepairs } from "./workflow.js"
 import type { CodeChange } from "./autopilot-git.js"
+import { escaped, mentionPattern, referenceIndex } from "./autopilot-references.js"
 import { pagesFor, type AutopilotConfig } from "./autopilot-config.js"
 
 import type {
@@ -135,39 +136,25 @@ export async function analyzePages(
   return { pages, draft, findings, documents, agentAllowed }
 }
 
-const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 export function matchChanges(
   changes: CodeChange[],
   analysis: Awaited<ReturnType<typeof analyzePages>>,
 ) {
   const { pages, draft, findings } = analysis
+  const indexes = new Map<string, ReturnType<typeof referenceIndex>>()
   for (const [index, change] of changes.entries()) {
     const { kind, name, before, after } = change
-    const search =
-      kind === "declaration"
-        ? name.split(".").at(-1)!
-        : kind === "endpoint"
-          ? name.slice(name.indexOf(" ") + 1)
-          : name
-    const member = kind === "declaration" && name.includes(".")
-    // Common property names (from, to, color) occur in prose. Count code-like uses.
-    const mention = member
-      ? "(?:" +
-        escaped(name) +
-        "|(?<=[.`'\"])" +
-        escaped(search) +
-        "|" +
-        escaped(search) +
-        "(?=\\s*[=:(?]))"
-      : escaped(search)
-    const pattern = new RegExp("(?<![a-zA-Z0-9_$])" + mention + "(?![a-zA-Z0-9_$])")
+    const pattern = mentionPattern(change)
     let matched = false
     for (const [file, text] of pages) {
       const at = text.search(pattern)
       if (at < 0) continue
+      if (kind !== "version" && !indexes.has(file)) indexes.set(file, referenceIndex(file, text))
+      const locations = indexes.get(file)?.(pattern).locations
+      if (kind !== "version" && locations && !locations.length) continue
       matched = true
-      if (before === undefined) continue
-      const evidence = { file, change: index, line: text.slice(0, at).split("\n").length }
+      if (before === undefined) break
+      const evidence = { file, change: index }
       if (kind === "version" && after) {
         // Restrict mechanical upgrades to exact installer arguments; never rewrite release history or ranges.
         const command = new RegExp(
@@ -205,6 +192,8 @@ export function matchChanges(
       } else if (kind !== "version") {
         findings.push({
           ...evidence,
+          line: locations?.[0]?.line ?? text.slice(0, at).split("\n").length,
+          ...(locations && { locations }),
           kind: "reference",
           severity: "warning",
           message:

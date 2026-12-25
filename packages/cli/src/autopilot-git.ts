@@ -20,7 +20,7 @@ const excluded =
   /(^|\/)(?:node_modules|dist|__tests__|tests|fixtures|coverage|build|\.git|\.docs-sdk)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$/
 const supported = /(^|\/)package\.json$|\.[cm]?[jt]sx?$|(?:openapi|swagger)\.json$/i
 
-function facts(file: string, source: string) {
+export function facts(file: string, source: string) {
   const result = new Map<
     string,
     { kind: CodeChange["kind"]; name: string; line: number; value: string }
@@ -72,14 +72,7 @@ function facts(file: string, source: string) {
   return result
 }
 
-/** Diff tracked content without checking out or importing the historical tree. */
-export async function compareCode(
-  root: string,
-  repository: string,
-  since: string | undefined,
-  config: AutopilotConfig,
-  signal?: AbortSignal,
-) {
+export async function codeRoot(root: string, repository: string, config: AutopilotConfig) {
   if (
     repository !== "." &&
     !isSourceAssetPath(repository) &&
@@ -90,6 +83,18 @@ export async function compareCode(
   const cwd = config.repositories?.includes(repository)
     ? await realpath(resolve(root, repository))
     : await localPath(baseDirectory, repository)
+  return { cwd, relativePath: relative(baseDirectory, cwd) || "." }
+}
+
+/** Diff tracked content without checking out or importing the historical tree. */
+export async function compareCode(
+  root: string,
+  repository: string,
+  since: string | undefined,
+  config: AutopilotConfig,
+  signal?: AbortSignal,
+) {
+  const { cwd, relativePath } = await codeRoot(root, repository, config)
   const git = async (...args: string[]) =>
     (
       await run("git", ["--no-replace-objects", ...args], {
@@ -144,7 +149,7 @@ export async function compareCode(
       if (old?.value === next?.value) continue
       const { name, line, kind } = next ?? old!
       changes.push({
-        repository: relative(baseDirectory, cwd) || ".",
+        repository: relativePath,
         file,
         name,
         line,

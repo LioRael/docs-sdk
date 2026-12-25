@@ -81,6 +81,8 @@ export const guideTopics = {
     operations: [
       "autopilot.history",
       "autopilot.show",
+      "autopilot.references",
+      "autopilot.acknowledge",
       "autopilot.init",
       "autopilot.run",
       "autopilot.apply",

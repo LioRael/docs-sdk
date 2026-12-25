@@ -16,6 +16,35 @@ export interface AutopilotComparison {
   files: string[]
 }
 
+export interface AutopilotLocation {
+  kind: "prose" | "example" | "api"
+  /** One-based source coordinates and the enclosing rendered block. */
+  line: number
+  column: number
+  blockLine: number
+  value: string
+  /** Zero-based occurrence of this text within the block, including imports. */
+  occurrence: number
+  arguments?: number
+}
+
+export interface AutopilotParameter {
+  name: string
+  declaration: string
+  position: number
+  initial?: string
+}
+
+export interface AutopilotReference {
+  finding: number
+  line: number
+  revision: string
+  fingerprint: string
+  confirmed: boolean
+  locations: AutopilotLocation[]
+  parameter?: AutopilotParameter
+}
+
 export interface AutopilotFinding {
   kind:
     | "contract"
@@ -36,6 +65,7 @@ export interface AutopilotFinding {
   target?: string
   code?: string
   change?: number
+  locations?: AutopilotLocation[]
 }
 
 export interface AutopilotCandidate {

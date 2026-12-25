@@ -1,4 +1,69 @@
 import ts from "typescript"
+import type { AutopilotCodeChange, AutopilotParameter } from "./autopilot.js"
+
+/** Offer a literal supplement only for a single, otherwise identical signature. */
+export function addedOptionalParameter(
+  change: AutopilotCodeChange,
+): AutopilotParameter | undefined {
+  if (change.kind !== "declaration" || !change.before || !change.after) return
+  const file = ts.createSourceFile("change.ts", change.after, ts.ScriptTarget.Latest, true)
+  const next = file.statements[0]
+  if (
+    file.statements.length !== 1 ||
+    !next ||
+    !ts.isFunctionDeclaration(next) ||
+    next.name?.text !== change.name ||
+    next.getText(file) !== change.after ||
+    next.parameters.some((param) => param.name.getText(file) === "this")
+  )
+    return
+  const added = next.parameters.at(-1)
+  if (!added || !ts.isIdentifier(added.name) || (!added.questionToken && !added.initializer)) return
+  const prior = ts.factory.updateFunctionDeclaration(
+    next,
+    next.modifiers,
+    next.asteriskToken,
+    next.name,
+    next.typeParameters,
+    next.parameters.slice(0, -1),
+    next.type,
+    undefined,
+  )
+  const printer = ts.createPrinter({ removeComments: true })
+  if (printer.printNode(ts.EmitHint.Unspecified, prior, file) !== change.before) return
+  const initial = added.initializer?.getText(file)
+  return {
+    name: added.name.text,
+    declaration: added.getText(file),
+    position: next.parameters.length,
+    ...(initial &&
+      /^(?:\[\]|\{\}|true|false|null|\d+(?:\.\d+)?|""|'')$/.test(initial) && { initial }),
+  }
+}
+
+/** Do not treat an import as another use or guess arity by splitting on commas. */
+export function exampleReferences(source: string, language: string) {
+  const file = ts.createSourceFile("example." + language, source, ts.ScriptTarget.Latest, true)
+  const imports: [number, number][] = []
+  const calls = new Map<number, number>()
+  function visit(node: ts.Node) {
+    if (ts.isImportDeclaration(node)) {
+      imports.push([node.getStart(file), node.end])
+      return
+    }
+    if (ts.isCallExpression(node) && !node.arguments.some(ts.isSpreadElement)) {
+      const callee = node.expression
+      if (ts.isIdentifier(callee) || ts.isPropertyAccessExpression(callee))
+        calls.set(
+          (ts.isIdentifier(callee) ? callee : callee.name).getStart(file),
+          node.arguments.length,
+        )
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return { imports, calls }
+}
 
 /**
  * File-local evidence for maintenance reviews, including files outside a project.

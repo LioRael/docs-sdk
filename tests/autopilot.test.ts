@@ -12,6 +12,8 @@ import { runAutopilot } from "../packages/cli/src/autopilot.ts"
 import { applyRun, runHistory, showRun } from "../packages/cli/src/autopilot-store.ts"
 import { formatRun } from "../packages/cli/src/autopilot-format.ts"
 import { initializeAutopilot } from "../packages/cli/src/autopilot-config.ts"
+import { acknowledgeReference, reviewReferences } from "../packages/cli/src/autopilot-decisions.ts"
+import { addedOptionalParameter } from "@docs-sdk-dev/node/internal/authoring"
 
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), "docs-auto-"))
@@ -35,6 +37,129 @@ async function fixture(t: TestContext) {
   await mkdir(join(root, "docs"))
   return { root, write, read, git }
 }
+
+test("review positions follow visible prose, calls and API links without counting imports twice", async (t) => {
+  const { root, write, read, git } = await fixture(t)
+  const page = [
+    "---",
+    "title: infer",
+    "---",
+    "",
+    "# Guide",
+    "",
+    "Use `infer`, then `infer`.",
+    "",
+    "<!-- infer -->",
+    "",
+    "```ts",
+    'import { infer } from "kit"',
+    "",
+    "infer(nested(a, b), [])",
+    "infer(data)",
+    "```",
+    "",
+    "[infer](/api/kit/)",
+    "",
+    "[Options](/api/infer/) and `infer`.",
+    "",
+    "[infer](/api/infer/)",
+    "",
+  ].join("\r\n")
+  await write("docs/guide.md", page)
+  await write("docs/other.mdx", '<APIReference entity="infer" />\n')
+  await write("api.ts", "export function infer(data: unknown) {}")
+  git("init", "-q")
+  git("add", ".")
+  git("commit", "-qm", "base")
+  const code = "export function infer(data: unknown, extra: string[] = []) {}"
+  await write("api.ts", code)
+  const run = await runAutopilot(root, { since: "HEAD" })
+  const finding = run.findings.findIndex(
+    (f) => f.file === "docs/guide.md" && f.kind === "reference",
+  )
+  assert.deepEqual(
+    run.findings[finding]!.locations?.map((hit) => [
+      hit.kind,
+      hit.line,
+      hit.column,
+      hit.blockLine,
+      hit.occurrence,
+      hit.arguments,
+    ]),
+    [
+      ["prose", 7, 6, 7, 0, undefined],
+      ["prose", 7, 20, 7, 1, undefined],
+      ["example", 14, 1, 11, 1, 2],
+      ["example", 15, 1, 11, 2, 1],
+      ["api", 18, 2, 18, 0, undefined],
+      ["api", 20, 16, 20, 0, undefined],
+      ["prose", 20, 29, 20, 0, undefined],
+      ["api", 22, 2, 22, 0, undefined],
+    ],
+  )
+  assert.equal(run.findings[finding]!.locations?.find((hit) => hit.line === 20)?.value, "Options")
+  const refs = () => reviewReferences(root, run.review)
+  const { references } = await refs()
+  assert.equal(references.length, 2)
+  assert.equal(references.find((ref) => ref.finding !== finding)?.locations[0]?.kind, "api")
+  const reference = references.find((item) => item.finding === finding)!
+  assert.deepEqual(reference.parameter, {
+    name: "extra",
+    declaration: "extra: string[] = []",
+    position: 2,
+    initial: "[]",
+  })
+  const input = { review: run.review, finding, fingerprint: reference.fingerprint }
+  const command = parseCommand("autopilot", [
+    "acknowledge",
+    run.review,
+    String(finding),
+    input.fingerprint,
+  ])!
+  assert.equal((await execute(root, command, ["read"])).status, "denied")
+  assert.equal((await execute(root, command)).status, "ok")
+  assert.equal((await acknowledgeReference(root, input)).confirmed, true)
+  assert.equal((await refs()).references.filter((ref) => ref.confirmed).length, 1)
+  assert.equal(await read("docs/guide.md"), page)
+  assert.deepEqual(await showRun(root, run.review), run)
+  await write("docs/guide.md", page.replace("# Guide", "# New\r\n\r\nOther text."))
+  await write("api.ts", "// new line\n" + code)
+  const next = await runAutopilot(root, { since: "HEAD" })
+  const fresh = (await reviewReferences(root, next.review)).references.find((ref) => ref.confirmed)!
+  assert.equal(fresh.fingerprint, input.fingerprint)
+  assert.equal(fresh.locations[0]!.line, 9)
+  assert.equal(fresh.line, 2)
+  assert.equal((await acknowledgeReference(root, { ...input, undo: true })).confirmed, false)
+  assert.ok((await refs()).references.every((ref) => !ref.confirmed))
+  await acknowledgeReference(root, input)
+  await write("docs/guide.md", page.replace("Use", "Check"))
+  assert.ok((await refs()).references.every((ref) => !ref.confirmed))
+  await assert.rejects(acknowledgeReference(root, input), /passage changed/)
+  await write("api.ts", code.replace("extra", "labels"))
+  assert.equal((await refs()).outdated.length, 2)
+  await assert.rejects(acknowledgeReference(root, input), /passage changed/)
+  await assert.rejects(acknowledgeReference(root, { ...input, finding: 999 }), /passage changed/)
+})
+
+test("optional parameter hints exclude required additions, overloads and other signature changes", () => {
+  const change = {
+    kind: "declaration",
+    name: "get",
+    repository: ".",
+    file: "read.ts",
+    line: 1,
+    before: "export function get(key: string): number;",
+  } as const
+  const after = "export function get(key: string, extra?: boolean): number;"
+  assert.equal(addedOptionalParameter({ ...change, after })?.name, "extra")
+  for (const value of [
+    after.replace("?", ""),
+    after.replace("number", "string"),
+    after + "\n" + after,
+    undefined,
+  ])
+    assert.equal(addedOptionalParameter({ ...change, after: value }), undefined)
+})
 
 const before =
   "# Install\r\n\r\n```sh\r\nnpm install @kit/ui@1.0.0\r\n```\r\n\r\nUse `variant`.\r\n"

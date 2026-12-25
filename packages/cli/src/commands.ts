@@ -624,7 +624,20 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     },
     "history",
   ),
-  ...["show", "apply", "revert"].map((action) =>
+  bind(
+    "autopilot",
+    "acknowledge <review> <finding> <fingerprint> [--undo]",
+    "autopilot.acknowledge",
+    (args) => {
+      const { positional, input } = workflowArgs(args.slice(1), {}, { undo: "undo" })
+      const [review, finding, fingerprint] = positional
+      if (positional.length !== 3 || !finding || !/^\d+$/.test(finding))
+        throw new Error("Expected autopilot acknowledge <review> <finding> <fingerprint> [--undo].")
+      return { input: { review, finding: Number(finding), fingerprint, ...input } }
+    },
+    "acknowledge",
+  ),
+  ...["show", "references", "apply", "revert"].map((action) =>
     bind(
       "autopilot",
       action + " <review>",

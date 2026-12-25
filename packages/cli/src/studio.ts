@@ -8,6 +8,8 @@ const operations = new Map([
   ["run", "autopilot.run"],
   ["history", "autopilot.history"],
   ["show", "autopilot.show"],
+  ["references", "autopilot.references"],
+  ["acknowledge", "autopilot.acknowledge"],
   ["apply", "autopilot.apply"],
   ["revert", "autopilot.revert"],
   ["init", "autopilot.init"],
@@ -72,7 +74,7 @@ export async function studioHost(root: string, options: Options) {
         invalid("Select an enrolled repository.")
     }
     if (action.startsWith("move-") && input.kind !== "document") invalid("Studio moves pages only.")
-    const write = !["history", "show"].includes(action)
+    const write = !["history", "show", "references"].includes(action)
     if (write && writing) invalid("Wait for the current Studio operation to finish.")
     if (write) writing = true
     try {
