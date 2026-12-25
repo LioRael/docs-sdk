@@ -21,6 +21,10 @@ import {
 } from "./studio-controls.tsx"
 import { Changes, Checks, Findings, RunDialog, Runs, time } from "./studio-review.tsx"
 import { Pages } from "./studio-pages.tsx"
+import { setInlineDraft } from "./studio-draft.ts"
+import { DockPreview } from "./studio-preview.tsx"
+import { InlineReview, openEdition, setPageReview, resumeReview } from "./studio-inline.tsx"
+import { firstEdition, reviewTasks, type References, type ReviewTask } from "./studio-tasks.ts"
 
 type History = { runs: AutopilotSummary[]; total: number }
 type Tab = "page" | "review" | "history" | "project"
@@ -70,7 +74,7 @@ const Studio: StudioPanel = (props) => {
   const [settings, setSettings] = createSignal<Settings>()
   const [pages, setPages] = createSignal<Page[]>([])
   const current = createMemo(() => pages().find((page) => page.route === location.pathname))
-  const [source, setSource] = createSignal<{ page: Page; from: Tab; trigger: HTMLElement }>()
+  const [source, setSource] = createSignal<{ page: Page; from: Tab; trigger?: HTMLElement }>()
   const [visitedReview, setVisitedReview] = createSignal(lastTab === "review")
   const list = { query: "", filter: "all", limit: 30, scroll: 0 }
   const [history, setHistory] = createSignal<History>({ runs: [], total: 0 })
@@ -83,7 +87,30 @@ const Studio: StudioPanel = (props) => {
   const [reviewIssue, setReviewIssue] = createSignal("")
   const reads = new AbortController()
   const busy = () => !!progress()
-  const issues = createMemo(() => run()?.findings.filter((item) => item.severity !== "info").length)
+  const [references, setReferences] = createSignal<References>()
+  const [referenceIssue, setReferenceIssue] = createSignal(false)
+  const tasks = createMemo(() => {
+    const current = run()
+    return current ? reviewTasks(current, pages(), references()) : []
+  })
+  const issues = createMemo(
+    () => tasks().filter((task) => task.item.severity !== "info" && !task.confirmed).length,
+  )
+  createEffect(run, (current) => {
+    setReferences(undefined)
+    setReferenceIssue(false)
+    if (!current?.findings.some((item) => item.kind === "reference" && item.severity === "warning"))
+      return
+    const controller = new AbortController()
+    void call<References>("references", { review: current.review }, controller.signal)
+      .then((state) => {
+        if (!controller.signal.aborted) setReferences(state)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setReferenceIssue(true)
+      })
+    return () => controller.abort()
+  })
   const [blocked, setBlocked] = createSignal<string>()
   let checkDraft: (() => string | undefined) | undefined
   let reserved = false
@@ -175,7 +202,7 @@ const Studio: StudioPanel = (props) => {
     setView(next)
     navigate("review")
   }
-  function openSource(page: Page, trigger: HTMLElement, line?: number) {
+  function openSource(page: Page, trigger?: HTMLElement, line = page.line) {
     if (!canLeave() || !reserve()) return
     setSource({ page: { ...page, line }, from: tab(), trigger })
     setTab("page")
@@ -187,10 +214,14 @@ const Studio: StudioPanel = (props) => {
     if (!previous || !canLeave()) return
     navigate(previous.from)
     requestAnimationFrame(() => {
-      if (previous.trigger.isConnected) previous.trigger.focus({ preventScroll: true })
+      if (previous.trigger?.isConnected) previous.trigger.focus({ preventScroll: true })
       else
         document
-          .querySelector<HTMLElement>(".docs-studio-page-tools [data-source]")
+          .querySelector<HTMLElement>(
+            previous.from === "review"
+              ? ".docs-studio-finding button[data-primary]"
+              : ".docs-studio-page-tools [data-source]",
+          )
           ?.focus({ preventScroll: true })
     })
   }
@@ -211,6 +242,25 @@ const Studio: StudioPanel = (props) => {
     if (settings()?.editor && page.file?.match(/\.mdx?$/) && !props.editing)
       void props.edit().then(() => reveal(line))
     else reveal(line)
+  }
+  function reviewInPage(task: ReviewTask) {
+    const id = run()?.review
+    const target = firstEdition(task.editions)
+    if (!id || !target || !task.change || !canLeave() || !writable()) return
+    const session = {
+      review: id,
+      change: task.change,
+      editions: task.editions,
+      editor: !!settings()?.editor,
+    }
+    if (target.page.route !== location.pathname || stale) {
+      navigating = true
+      openEdition(session, target)
+      return
+    }
+    props.close()
+    if (session.editor && !props.editing) void props.edit().then(() => setPageReview(session))
+    else setPageReview(session)
   }
 
   let controller: AbortController | undefined
@@ -256,7 +306,13 @@ const Studio: StudioPanel = (props) => {
     setError("")
     setOpening(true)
     try {
-      await refresh()
+      const items = await refresh()
+      const target = props.source
+      if (target && !reads.signal.aborted) {
+        if (items.some((page) => page.key === target.key && page.file === target.file))
+          openSource(target)
+        else setError(text("This page has changed. Check it again.", "页面已变化，请重新核对。"))
+      }
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
     } finally {
@@ -291,7 +347,7 @@ const Studio: StudioPanel = (props) => {
       </div>
     )
   }
-  void load()
+  void untrack(load)
   void loadReviews()
   function start(params: unknown) {
     if (!canLeave()) return
@@ -387,7 +443,7 @@ const Studio: StudioPanel = (props) => {
           value="review"
           aria-label={text("Review", "审阅") + (issues() ? " · " + issues() : "")}
           aria-description={
-            issues() ? text("Count includes errors and warnings", "只统计错误和警告") : undefined
+            issues() ? text("Unresolved errors and warnings", "未处理的错误和警告") : undefined
           }
         >
           {text("Review", "审阅")}
@@ -450,6 +506,7 @@ const Studio: StudioPanel = (props) => {
                   fallback={
                     <Pages
                       list={list}
+                      dismissPanel={props.close}
                       pages={pages()}
                       page={current()}
                       settings={project()}
@@ -579,10 +636,19 @@ const Studio: StudioPanel = (props) => {
                         when={view() === "changes"}
                         fallback={
                           <>
+                            <Show when={referenceIssue()}>
+                              <small role="alert">
+                                {text(
+                                  "Couldn’t check current references. Reopen Studio to retry.",
+                                  "暂时无法核对引用，请重新打开 Studio 重试。",
+                                )}
+                              </small>
+                            </Show>
                             <Findings
                               view={view()}
                               run={current()}
-                              pages={pages()}
+                              tasks={tasks()}
+                              review={reviewInPage}
                               edit={edit}
                               source={openSource}
                             />
@@ -767,10 +833,30 @@ if (window === window.top) {
   const location = new URL(window.location.href)
   const enterEditMode = location.searchParams.get("__docs_edit") === "1"
   const line = Number(location.searchParams.get("__docs_line"))
-  if (enterEditMode) {
+  const review = location.searchParams.get("__docs_review")
+  const finding = location.searchParams.get("__docs_finding")
+  const position = Number(location.searchParams.get("__docs_location"))
+  if (enterEditMode || review) {
     location.searchParams.delete("__docs_edit")
     location.searchParams.delete("__docs_line")
+    location.searchParams.delete("__docs_review")
+    location.searchParams.delete("__docs_finding")
+    location.searchParams.delete("__docs_location")
     window.history.replaceState(window.history.state, "", location.href)
   }
-  mountDevToolbar({ panel: Studio, labels: studioLabels, enterEditMode, ready: () => reveal(line) })
+  mountDevToolbar({
+    panel: Studio,
+    labels: studioLabels,
+    enterEditMode,
+    ready: () => {
+      if (review && /^[a-f0-9]{64}$/.test(review) && finding && /^\d+$/.test(finding)) {
+        lastTab = "review"
+        lastReview = review
+        void resumeReview(review, Number(finding), enterEditMode, position)
+      } else if (enterEditMode) reveal(line)
+    },
+    draft: setInlineDraft,
+    overlay: InlineReview,
+    preview: DockPreview,
+  })
 }

@@ -19,6 +19,7 @@ type ProjectOptions = {
   ssr?: boolean
   custom?: boolean
   mixedBaseline?: boolean
+  api?: { before: string; after: string }
   prepare?(root: string): Promise<void>
 }
 
@@ -59,7 +60,10 @@ export default { collections: [{ id: "auto",
           : config,
   )
   await writeFile(join(root, "package.json"), '{"name":"orchard","version":"1.0.0"}')
-  await writeFile(join(root, "api.ts"), "export interface Query { from:string }")
+  await writeFile(
+    join(root, "api.ts"),
+    options.api?.before ?? "export interface Query { from:string }",
+  )
   await options.prepare?.(root)
   git("init", "-q")
   git("add", ".")
@@ -74,7 +78,10 @@ export default { collections: [{ id: "auto",
     )
   }
   await writeFile(join(root, "package.json"), '{"name":"orchard","version":"1.1.0"}')
-  await writeFile(join(root, "api.ts"), "export interface Query { collection:string }")
+  await writeFile(
+    join(root, "api.ts"),
+    options.api?.after ?? "export interface Query { collection:string }",
+  )
   if (permissions) {
     const command = [process.execPath, "-e", "process.exit(17)"]
     await writeFile(
@@ -980,9 +987,30 @@ test("Studio opens the affected document and never links a coverage gap to a gen
   await savedPage(page, "Start")
 })
 
+// Hold a real composition open past the preview debounce. Only committed
+// characters belong in a draft request, even if conversion takes longer.
+async function composeInPreview(page: Page) {
+  const ime = await page.context().newCDPSession(page)
+  try {
+    await ime.send("Input.imeSetComposition", {
+      text: "caogao",
+      selectionStart: 6,
+      selectionEnd: 6,
+    })
+    await expect(
+      page.waitForRequest("**/__docs/workbench/draft-preview", { timeout: 420 }),
+    ).rejects.toThrow(/Timeout/)
+    await ime.send("Input.insertText", { text: "草稿" })
+    await expect(page.frameLocator("iframe").locator("#main")).toContainText("草稿")
+  } finally {
+    await ime.detach()
+  }
+}
+
 test("Studio edits a template on a narrow page and keeps the form and JSON in sync", async ({
   page,
   startStudio,
+  browserName,
 }) => {
   await page.setViewportSize({ width: 320, height: 656 })
   const { root, url } = await startStudio({
@@ -1036,6 +1064,21 @@ test("Studio edits a template on a narrow page and keeps the form and JSON in sy
   const field = panel.getByLabel("summary", { exact: true })
   await field.fill("Updated text")
   await button(page, "Move footer earlier").click()
+  await button(page, "Preview sizes").click()
+  const live = page.frameLocator("iframe").locator("#main")
+  await expect(live).toContainText("Updated text", { timeout: 15000 })
+  await expect(live.locator(":scope > section[id]")).toHaveCount(3)
+  await expect(live.locator(":scope > section[id]").nth(1)).toHaveId("footer")
+  if (browserName === "chromium") {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await button(page, "Preview beside editor").click()
+    await field.focus()
+    await field.press("End")
+    await composeInPreview(page)
+    await field.fill("Updated text")
+    await page.setViewportSize({ width: 320, height: 656 })
+  }
+  await button(page, "Done").click()
   const draft = await sourceEditor(page).inputValue()
   expect(JSON.parse(draft)).toMatchObject({
     data: { summary: "Updated text" },
@@ -1053,6 +1096,310 @@ test("Studio edits a template on a narrow page and keeps the form and JSON in sy
   expect(await readFile(join(root, "content/pages/guide/topic.doc.json"), "utf8")).toContain(
     "Original",
   )
+})
+
+const referencePage = [
+  "# Start",
+  "",
+  "Call `selectFruit` to choose fruit.",
+  "",
+  "```ts",
+  'import { selectFruit } from "fruit"',
+  "selectFruit(basket, [])",
+  "```",
+  "",
+].join("\n")
+
+async function inPageReview(
+  page: Page,
+  start: (options?: ProjectOptions) => Promise<Project>,
+  markdown = referencePage,
+) {
+  const project = await start({
+    markdown,
+    api: {
+      before: "export function selectFruit(basket: string) {}",
+      after: "export function selectFruit(basket: string, filters: string[] = []) {}",
+    },
+    async prepare(root) {
+      await writeFile(
+        join(root, "docs.config.ts"),
+        `export default {
+        site: {title: "Orchard"}, editions: {defaultLocale:"en", locales:["en","zh-CN"]},
+        urls: {editions:"values",omitDefaults:true},
+      }`,
+      )
+      const directory = join(root, "content/pages/guide/@locale=zh-CN")
+      await mkdir(directory)
+      await writeFile(
+        join(directory, "start.md"),
+        markdown
+          .replace("Start", "简介")
+          .replace("Call", "调用")
+          .replace(" to choose fruit.", " 选择水果。"),
+      )
+    },
+  })
+  const dialog = await review(page, new URL("/guide/start/?__docs_edit=1", project.url).href)
+  await dialog.getByRole("textbox", { name: "Git baseline" }).fill("HEAD")
+  await dialog.getByRole("button", { name: "Start review" }).click()
+  await expect(button(page, "Review in page")).toBeVisible({ timeout: 20_000 })
+  await expect(tab(page, "Review · 1")).toBeVisible()
+  await expect(tools(page).locator(".docs-studio-finding")).toHaveCount(1)
+  await button(page, "Review in page").click()
+  await expect(tools(page)).toHaveCount(0)
+  return project
+}
+
+test("in-page review tracks exact calls, previews an optional parameter and keeps native undo and save", async ({
+  page,
+  startStudio,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" })
+  const { file } = await inPageReview(page, startStudio)
+  const rail = page.getByRole("region", { name: "In-page review" })
+  const target = page.locator("#main p").filter({ hasText: "selectFruit" })
+  await expect(rail).toContainText("0/2 checked")
+  const example = rail.getByRole("button", { name: /Example call/ })
+  await expect(example).toContainText("L7")
+  await example.click()
+  await expect(example).toHaveAttribute("aria-current", "location")
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const range = Array.from(CSS.highlights.get("docs-studio-reference") ?? [])[0]
+        if (!range) return
+        return [
+          String(range),
+          range.startContainer.parentElement?.closest("pre")?.textContent?.includes("import"),
+          getSelection()?.toString(),
+        ]
+      }),
+    )
+    .toEqual(["selectFruit", true, ""])
+  const related = await page.evaluate(() => {
+    const range = Array.from(CSS.highlights.get("docs-studio-related") ?? [])[0] as Range
+    const box = range.getBoundingClientRect()
+    return { text: String(range), x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  })
+  expect(related.text).toBe("selectFruit")
+  await page.mouse.click(related.x, related.y)
+  await expect(rail.getByRole("button", { name: /Explanation/ })).toHaveAttribute(
+    "aria-current",
+    "location",
+  )
+  await expect(page.locator("#main")).toBeFocused()
+  await button(page, "Preview note").click()
+  await expect(target).toHaveAttribute("data-docs-review-addition", /filters parameter is optional/)
+  await expect(button(page, "Dismiss")).toBeFocused()
+  await expect(button(page, "Save page")).toBeDisabled()
+  await page.keyboard.press("Escape")
+  await expect(target).not.toHaveAttribute("data-docs-review-addition")
+  await expect(button(page, "Preview note")).toBeFocused()
+  await button(page, "Preview note").click()
+  await button(page, "Add to draft").click()
+  await expect(target).toContainText("filters parameter is optional")
+  await expect(button(page, "Save page")).toBeEnabled()
+  await expect(rail.getByRole("radio", { name: "简中" })).toBeDisabled()
+  expect(await readFile(file, "utf8")).toBe(referencePage)
+  await button(page, "Live preview").click()
+  const frame = page.frameLocator("iframe")
+  await expect(frame.locator("#main p")).toContainText("filters parameter is optional")
+  const inheritsTheme = () =>
+    target.evaluate((node) =>
+      [...node.querySelectorAll(":scope > span[style]")].every(
+        (span) => getComputedStyle(span).color === getComputedStyle(node).color,
+      ),
+    )
+  const light = await target.evaluate((node) => getComputedStyle(node).color)
+  await page.emulateMedia({ colorScheme: "dark" })
+  await expect(target).not.toHaveCSS("color", light)
+  await expect.poll(inheritsTheme).toBe(true)
+  await button(page, "Show saved page").click()
+  await expect(frame.locator("#main")).not.toContainText("filters")
+  await button(page, "Done").click()
+  await expect(rail).toBeVisible()
+  await target.click()
+  await page.keyboard.press("ControlOrMeta+z")
+  await expect(target).not.toContainText("filters")
+  await expect(button(page, "Save page")).toBeDisabled()
+  await button(page, "Preview note").click()
+  await button(page, "Add to draft").click()
+  await page.keyboard.press("ControlOrMeta+z")
+  await expect(button(page, "Save page")).toBeDisabled()
+  await page.keyboard.press("ControlOrMeta+Shift+z")
+  await expect(target).toContainText("filters parameter is optional")
+  await expect(button(page, "Save page")).toBeEnabled()
+  await expect.poll(inheritsTheme).toBe(true)
+  await expect(target.locator("code[style]")).toHaveCount(0)
+  await button(page, "Save page").click()
+  await expect
+    .poll(() => readFile(file, "utf8"), { timeout: 15000 })
+    .toBe(
+      referencePage.replace(
+        "fruit.",
+        "fruit. The `filters` parameter is optional and defaults to `[]`.",
+      ),
+    )
+})
+
+test("in-page review makes room for editing on a short phone and expands again on undo", async ({
+  page,
+  startStudio,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const { file } = await inPageReview(page, startStudio)
+  const rail = page.getByRole("region", { name: "In-page review" })
+  await expect(rail.getByRole("heading", { name: "selectFruit" })).toBeInViewport({ ratio: 1 })
+  await expect(rail.getByRole("button", { name: /Example call/ })).toBeInViewport({ ratio: 1 })
+  if (browserName === "chromium") {
+    await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" })
+    await button(page, "Preview note").focus()
+    await expect(button(page, "Preview note")).toHaveCSS("border-top-style", "solid")
+    const current = rail.locator('[aria-current="location"]')
+    await expect(current).toHaveCSS("border-inline-start-style", "solid")
+    await expect(current).toHaveCSS("outline-style", "none")
+    await expect(rail).toHaveCSS("animation-name", "none")
+  }
+  await expect
+    .poll(async () => (await page.locator(".docs-dev-dock").boundingBox())!.height)
+    .toBeLessThan(55)
+  await rail.getByRole("button", { name: /api\.ts/ }).click()
+  await expect(page.getByRole("dialog", { name: "Code evidence" })).toContainText("selectFruit")
+  await page.keyboard.press("Escape")
+  await page.setViewportSize({ width: 390, height: 480 })
+  await button(page, "Preview note").click()
+  await button(page, "Add to draft").click()
+  await expect(button(page, "Expand review")).toBeVisible()
+  await expect(rail).toContainText("Added to draft")
+  expect((await rail.boundingBox())!.height).toBeLessThan(60)
+  await expect(page.locator("#main")).toBeFocused()
+  await page.keyboard.press("ControlOrMeta+z")
+  await expect(button(page, "Preview note")).toBeVisible()
+  await expect(button(page, "Save page")).toBeDisabled()
+  expect(await readFile(file, "utf8")).toBe(referencePage)
+})
+
+test("in-page review opens the exact example line for manual editing without copying a suggestion", async ({
+  page,
+  startStudio,
+}) => {
+  const { file } = await inPageReview(page, startStudio)
+  const rail = page.getByRole("region", { name: "In-page review" })
+  await rail.getByRole("button", { name: /Example call/ }).click()
+  await expect(rail).toContainText("Includes the new argument")
+  await expect(button(page, "Preview note")).toHaveCount(0)
+  await button(page, "Edit source").click()
+  const editor = sourceEditor(page)
+  await expect(editor).toHaveValue(referencePage)
+  await expect(editor).toBeFocused()
+  expect(
+    await editor.evaluate((node: HTMLTextAreaElement) =>
+      node.value.slice(node.selectionStart, node.selectionEnd),
+    ),
+  ).toBe("selectFruit(basket, [])")
+  await expect(rail).toHaveCount(0)
+  await expect(page.locator("[data-docs-review-covered]")).toHaveCount(0)
+  expect(await readFile(file, "utf8")).toBe(referencePage)
+})
+
+test("in-page review keeps a linked API and a long example clear of the tray after switching languages and rotating", async ({
+  page,
+  startStudio,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const middle = "Choose a piece of fruit. ".repeat(9) + "\n\n"
+  const markdown =
+    referencePage
+      .replace("Call", middle.repeat(12) + "Call")
+      .replace(
+        "selectFruit(basket",
+        "const fruit = " + "store.".repeat(12) + "selectFruit(basket",
+      ) + "\n[Detailed options](https://example.test/api/selectFruit/)\n"
+  await inPageReview(page, startStudio, markdown)
+  const rail = page.locator(".docs-review-tray")
+  async function visible(text: string) {
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const range = Array.from(CSS.highlights.get("docs-studio-reference") ?? [])[0]
+          if (!(range instanceof Range)) return
+          const box = range.getBoundingClientRect()
+          const main = document.getElementById("main")!.getBoundingClientRect()
+          const tray = document.querySelector(".docs-review-tray")!.getBoundingClientRect()
+          const element = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+          if (
+            box.top >= main.top &&
+            box.left >= main.left &&
+            box.right <= main.right &&
+            (box.bottom <= tray.top || box.right <= tray.left) &&
+            element?.closest("#main")
+          )
+            return String(range)
+        }),
+      )
+      .toBe(text)
+  }
+  await visible("selectFruit")
+  await rail.getByRole("button", { name: /Explanation/ }).press("End")
+  await expect(rail.getByRole("button", { name: /API reference/ })).toBeFocused()
+  await visible("Detailed options")
+  await page.keyboard.press("ArrowUp")
+  await visible("selectFruit")
+  await rail.getByRole("radio", { name: "简中" }).click()
+  await expect(rail.getByRole("button", { name: /调用示例/ })).toHaveAttribute(
+    "aria-current",
+    "location",
+  )
+  expect(new URL(page.url()).search).toBe("")
+  await visible("selectFruit")
+  await page.setViewportSize({ width: 844, height: 390 })
+  await visible("selectFruit")
+  await rail.getByRole("button", { name: /API 引用/ }).click()
+  await visible("Detailed options")
+  await page.setViewportSize({ width: 320, height: 680 })
+  await visible("Detailed options")
+  await button(page, "关闭审阅").click()
+  await expect(page.locator("#main")).not.toHaveCSS("--docs-review-clearance", /px/)
+  expect(await page.evaluate(() => CSS.highlights.has("docs-studio-related"))).toBe(false)
+})
+
+test("in-page review groups editions, confirms independently, reopens and restores the outline", async ({
+  page,
+  startStudio,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const { file } = await inPageReview(page, startStudio)
+  const tray = page.locator(".docs-review-tray")
+  await expect(tray).toHaveAttribute("data-compact", "")
+  await button(page, "Minimize review").click()
+  await expect(button(page, "No change needed")).toBeHidden()
+  await button(page, "Expand review").click()
+  await expect(tray).toBeInViewport({ ratio: 1 })
+  await button(page, "No change needed").click()
+  await expect(tray).toContainText("已核对 1/2", { timeout: 15000 })
+  expect(new URL(page.url()).pathname).toBe("/zh-CN/guide/start/")
+  expect(new URL(page.url()).search).toBe("")
+  await button(page, "无需修改").click()
+  await expect(tray).toContainText("已核对 2/2")
+  await button(page, "返回审阅").click()
+  await expect(tab(page, "审阅")).toBeVisible()
+  await expect(tools(page).getByText(/查看已核对的项目/)).toBeVisible()
+  await tools(page)
+    .getByText(/查看已核对的项目/)
+    .click()
+  await button(page, "原位审阅").click()
+  await button(page, "撤销确认").click()
+  await expect(tray).toContainText("已核对 1/2")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await button(page, "关闭审阅").click()
+  await expect(tray).toHaveCount(0)
+  await expect(page.locator("[data-docs-review-covered]")).toHaveCount(0)
+  expect(await page.evaluate(() => CSS.highlights.has("docs-studio-reference"))).toBe(false)
+  expect(await readFile(file, "utf8")).toBe(referencePage)
 })
 
 test("opening a finding reveals its wrapped source line in a long page", async ({
@@ -1162,6 +1509,374 @@ test("Studio saves reviewed source, creates and moves a page, then builds native
   expect(html).toContain("Set up the SDK.")
   expect(html).not.toContain("/__docs/studio")
   expect(html).not.toContain("/__docs/workbench")
+})
+
+test("draft preview requires the right origin, publication route, source file and revision and never issues a write token", async ({
+  page,
+  startStudio,
+}) => {
+  const { file, server } = await startStudio({ basePath: "/docs", second: true })
+  const origin = new URL(server.url).origin
+  const api = origin + "/__docs/workbench/"
+  const path = "content/pages/guide/start.md"
+  const saved = await page.request.post(api + "source", {
+    headers: { origin },
+    data: { file: path },
+  })
+  expect(saved.status()).toBe(200)
+  const { revision } = (await saved.json()) as { revision: string }
+  const request = {
+    file: path,
+    route: "/docs/guide/start/",
+    expected: revision,
+    candidate: source.replace("Install the SDK.", "**Unsaved preview**."),
+  }
+  const preview = (changes: Partial<typeof request>, from = origin) =>
+    page.request.post(api + "draft-preview", {
+      headers: { origin: from },
+      data: { ...request, ...changes },
+    })
+  expect((await preview({}, "https://untrusted.example")).status()).toBe(403)
+  for (const invalid of [
+    { route: "/guide/start/" },
+    { route: "/docs/guide/next/" },
+    { file: "docs.config.ts" },
+    { file: "../content/pages/guide/start.md" },
+    { expected: "stale" },
+  ])
+    expect((await preview(invalid)).status()).toBe(400)
+  const response = await preview({})
+  expect(response.status()).toBe(200)
+  const rendered = (await response.json()) as { sections: { html: string }[] }
+  expect(rendered).not.toHaveProperty("review")
+  expect(rendered.sections[0]?.html).toContain("<strong>Unsaved preview</strong>")
+  const published = await page.request.get(origin + request.route)
+  expect(published.status()).toBe(200)
+  expect(await published.text()).not.toContain("Unsaved preview")
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
+test("live preview follows inline edits and history across three widths without applying or publishing", async ({
+  page,
+  startStudio,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 860 })
+  const { url, file } = await startStudio({ basePath: "/docs", ssr: true })
+  await page.goto(url)
+  await savedPage(page, "Start")
+  const errors: string[] = []
+  page.on("console", (message) => {
+    if (message.type() === "error" && /sandboxed|base-uri/.test(message.text()))
+      errors.push(message.text())
+  })
+  const calls: string[] = []
+  page.on("request", (request) => {
+    if (request.method() === "POST") calls.push(new URL(request.url()).pathname.split("/").at(-1)!)
+  })
+  await button(page, "Live preview").click()
+  const frame = page.frameLocator("iframe")
+  const preview = page.locator(".docs-studio-preview")
+  await expect(preview).toHaveAttribute("data-split", "page")
+  await expect(frame.locator("#main h1")).toHaveText("Start")
+  const paragraph = page.locator("#main p").filter({ hasText: "Install the SDK." })
+  await paragraph.click()
+  await page.keyboard.press("End")
+  await page.keyboard.type(" Read on.")
+  await expect(page.locator("#main")).toBeFocused()
+  await expect(frame.locator("#main")).toContainText("Install the SDK. Read on.")
+  await expect(frame.locator("[contenteditable=true], #docs-dev-toolbar, script")).toHaveCount(0)
+  await expect(frame.locator("a[href], area[href], form")).toHaveCount(0)
+  await expect(page.getByRole("dialog", { name: "Draft preview" })).toBeVisible()
+  await button(page, "Show saved page").click()
+  await expect(frame.locator("#main")).not.toContainText("Read on.")
+  await button(page, "Show draft").click()
+  await expect(frame.locator("#main")).toContainText("Read on.")
+  await paragraph.click()
+  await page.keyboard.press("Escape")
+  await expect(preview).toBeHidden()
+  await expect(page.locator("#main")).toBeFocused()
+  await button(page, "Live preview").click()
+  await expect(frame.locator("#main")).toContainText("Read on.")
+  for (const [label, width] of [
+    ["Desktop", 1280],
+    ["Tablet", 820],
+    ["Phone", 390],
+  ] as const) {
+    await preview.getByRole("radio", { name: label }).click()
+    await expect
+      .poll(() =>
+        frame.locator("body").evaluate((node) => node.ownerDocument.defaultView!.innerWidth),
+      )
+      .toBe(width)
+    await expect(frame.locator("#main")).toContainText("Read on.")
+  }
+  await button(page, "Expand preview").click()
+  await expect(preview).not.toHaveAttribute("data-split")
+  await button(page, "Preview beside editor").click()
+  await expect(preview).toHaveAttribute("data-split", "page")
+  for (const width of [1121, 1120, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 748 })
+    await expect
+      .poll(async () => {
+        const boxes = await Promise.all(
+          [page.locator("#main"), page.locator(".docs-dev-dock"), preview].map((node) =>
+            node.boundingBox(),
+          ),
+        )
+        const [main, toolbar, panel] = boxes
+        return !!(
+          main &&
+          toolbar &&
+          panel &&
+          main.width >= 390 &&
+          main.x + main.width <= panel.x &&
+          toolbar.x + toolbar.width <= panel.x
+        )
+      })
+      .toBe(true)
+  }
+  await paragraph.click()
+  await expect(page.locator("#main")).toBeFocused()
+  await page.keyboard.press("ControlOrMeta+z")
+  await expect(paragraph).not.toContainText("Read on.")
+  await expect(frame.locator("#main")).not.toContainText("Read on.")
+  await expect(button(page, "Save page")).toBeDisabled()
+  await button(page, "Done").click()
+  await expect(page.locator("iframe")).toBeHidden()
+  await expect(frame.locator("#main")).toHaveCount(0)
+  expect(errors).toEqual([])
+  expect(calls).toContain("draft-preview")
+  expect(calls).not.toContain("preview")
+  expect(calls).not.toContain("apply")
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
+test("live preview keeps a long document on the same passage while pinning and resizing", async ({
+  page,
+  startStudio,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 860 })
+  const paragraphs = Array.from(
+    { length: 32 },
+    (_, i) =>
+      "Part " +
+      i +
+      ". " +
+      "Use the current edition to select a guide that supports your project. ".repeat(7),
+  )
+  const { url } = await startStudio({ markdown: "# Start\n\n" + paragraphs.join("\n\n") + "\n" })
+  await page.goto(url)
+  await savedPage(page, "Start")
+  const passage = page.locator("#main p").filter({ hasText: "Part 20." })
+  await passage.evaluate((p) => p.scrollIntoView({ block: "center", behavior: "instant" }))
+  await button(page, "Live preview").click()
+  const frame = page.frameLocator("iframe")
+  await expect(frame.locator("#main")).toBeVisible()
+  expect(
+    await frame.locator("html").evaluate((el) => el.ownerDocument.styleSheets.length),
+  ).toBeGreaterThan(0)
+  const centered = () =>
+    expect
+      .poll(() =>
+        passage.evaluate((node) => {
+          const box = node.getBoundingClientRect()
+          const host = document.getElementById("main")!.getBoundingClientRect()
+          return Math.abs((box.top + box.bottom - host.top - host.bottom) / 2)
+        }),
+      )
+      .toBeLessThan(80)
+  await centered()
+  await page.setViewportSize({ width: 1024, height: 680 })
+  await centered()
+  await button(page, "Done").click()
+  await centered()
+})
+
+test("live preview retries a missing layout, keeps native history and ignores a superseded draft", async ({
+  page,
+  startStudio,
+}) => {
+  await page.setViewportSize({ width: 1320, height: 820 })
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  await savedPage(page, "Start")
+  const paragraph = page.locator("#main p").first()
+  await paragraph.click()
+  await page.keyboard.press("End")
+  await page.keyboard.type(" Local.")
+  await studio(page)
+  await page.route("**/guide/start/", (route) => route.fulfill({ status: 503, body: "Offline" }), {
+    times: 1,
+  })
+  await button(page, "Preview sizes").click()
+  const preview = page.locator(".docs-studio-preview")
+  await expect(tools(page)).toHaveCount(0)
+  await expect(preview).toHaveAttribute("data-split", "page")
+  await expect(preview.getByRole("alert")).toContainText("Unable to load the page layout")
+  await button(page, "Retry").click()
+  const content = page.frameLocator("iframe").locator("#main")
+  await expect(content).toBeVisible()
+  await expect(content).toContainText("Local.")
+
+  const endpoint = "**/__docs/workbench/draft-preview"
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let settled!: () => void
+  const completed = new Promise<void>((resolve) => {
+    settled = resolve
+  })
+  try {
+    await page.route(
+      endpoint,
+      async (route) => {
+        try {
+          const response = await route.fetch()
+          await pending
+          await route.fulfill({ response })
+        } finally {
+          settled()
+        }
+      },
+      { times: 1 },
+    )
+    const first = page.waitForRequest(endpoint)
+    await paragraph.click()
+    await page.keyboard.press("End")
+    await page.keyboard.insertText(" Pending.")
+    await first
+    await expect(preview.getByRole("status")).toHaveText("Updating preview…")
+    await expect(content).toContainText("Local.")
+    await expect(content).not.toContainText("Pending.")
+    await page.keyboard.insertText(" Latest.")
+    await expect(content).toContainText("Pending. Latest.")
+    release()
+    await completed
+    await expect(content).toContainText("Pending. Latest.")
+    await expect(preview.getByRole("status")).toHaveCount(0)
+    await expect(page.locator("#main")).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(preview).toBeHidden()
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(paragraph).not.toContainText("Latest.")
+    expect(await readFile(file, "utf8")).toBe(source)
+  } finally {
+    release()
+  }
+})
+
+test("source draft preview recovers from incomplete input and never runs draft markup", async ({
+  page,
+  startStudio,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  await studio(page)
+  await button(page, "View source").click()
+  const editor = sourceEditor(page)
+  const candidate = source.replace("Install the SDK.", "**First draft**.")
+  await editor.fill(candidate)
+  await button(page, "Preview sizes").click()
+  const frame = page.frameLocator("iframe")
+  const preview = page.locator(".docs-studio-preview")
+  await expect(frame.locator("#main strong")).toHaveText("First draft")
+  await button(page, "Preview beside editor").click()
+  await expect(preview).toHaveAttribute("data-split", "source")
+  await expect
+    .poll(async () => {
+      const left = (await editor.boundingBox())!
+      return left.x + left.width < (await preview.boundingBox())!.x
+    })
+    .toBe(true)
+  if (browserName === "chromium") {
+    await editor.focus()
+    await editor.evaluate((node: HTMLTextAreaElement) => {
+      const start = node.value.indexOf("First draft")
+      node.setSelectionRange(start, start + "First draft".length)
+    })
+    await composeInPreview(page)
+    await editor.fill(candidate)
+    await expect(frame.locator("#main strong")).toHaveText("First draft")
+  }
+  await editor.click()
+  await editor.fill("---\ntitle: [")
+  await expect(preview.getByRole("alert")).toContainText("Showing the last valid draft")
+  await expect(frame.locator("#main strong")).toHaveText("First draft")
+  await button(page, "Done").click()
+  await button(page, "Preview sizes").click()
+  await expect(preview.getByRole("alert")).toContainText("Showing the saved page")
+  await expect(frame.locator("#main")).toBeVisible()
+  await expect(frame.locator("#main")).toContainText("Install the SDK.")
+  await button(page, "Preview beside editor").click()
+  const current =
+    candidate.replace("First", "Second") + "\n<script>document.title='should not run'</script>\n"
+  await editor.fill(current)
+  await expect(frame.locator("#main strong")).toHaveText("Second draft")
+  await expect(preview.getByRole("alert")).toHaveCount(0)
+  await expect(frame.locator("script")).toHaveCount(0)
+  await expect(editor).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(preview).toBeHidden()
+  await expect(editor).toBeFocused()
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+  const code =
+    current.replace("```sh\nnpm install orchard@1.0.0", "```ts\nconst orchard = 1") +
+    "\n## More\n\n| Fruit | Stock |\n| --- | --- |\n| Apple | 4 |\n"
+  await editor.fill(code)
+  await button(page, "Preview sizes").click()
+  await button(page, "Preview beside editor").click()
+  await expect(frame.locator("#main strong")).toHaveText("Second draft")
+  const token = frame.locator("[data-docs-code-frame] code span").first()
+  await expect(token).toBeVisible()
+  await expect(frame.locator(".table-scroll table")).toContainText("Apple")
+  const heading = frame.locator("#main h2").filter({ hasText: "More" })
+  await expect(heading).toBeVisible()
+  expect(
+    await heading.evaluate(
+      (node) => getComputedStyle(node.querySelector("a") ?? node).textDecorationLine,
+    ),
+  ).toBe("none")
+  const original = await token.elementHandle()
+  await editor.fill(code.replace("Apple", "Pear"))
+  await expect(frame.locator(".table-scroll table")).toContainText("Pear")
+  expect(await original.evaluate((node) => node.isConnected)).toBe(true)
+  await page.setViewportSize({ width: 360, height: 690 })
+  await expect(preview).not.toHaveAttribute("data-split")
+  await expect(preview.getByRole("radio", { name: "Phone" })).toBeInViewport({ ratio: 1 })
+  await button(page, "Done").click()
+  await expect(editor).toHaveValue(code.replace("Apple", "Pear"))
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
+test("draft preview keeps the desktop and compact outlines in sync with inserted and removed headings", async ({
+  page,
+  startStudio,
+}) => {
+  const markdown = source + "\n## Plant\n\nFirst.\n\n## Water\n\nSecond.\n"
+  const { url, file } = await startStudio({ markdown })
+  await page.goto(url)
+  await studio(page)
+  await button(page, "View source").click()
+  const editor = sourceEditor(page)
+  const edited = markdown.replace("## Plant", "## Sow\n\n### Nested\n\n## Grow")
+  await editor.fill(edited)
+  await button(page, "Preview sizes").click()
+  await button(page, "Preview beside editor").click()
+  const frame = page.frameLocator("iframe")
+  const desktop = frame.locator(".outline nav[data-docs-toc] > a")
+  const compact = frame.locator("[data-docs-compact-outline] [data-docs-toc] > a")
+  for (const links of [desktop, compact]) await expect(links).toHaveText(["Sow", "Grow", "Water"])
+  await editor.fill(edited.replace("## Water", "Water"))
+  for (const links of [desktop, compact]) await expect(links).toHaveText(["Sow", "Grow"])
+  await button(page, "Show saved page").click()
+  for (const links of [desktop, compact]) await expect(links).toHaveText(["Plant", "Water"])
+  await button(page, "Show draft").click()
+  await expect(desktop).toHaveText(["Sow", "Grow"])
+  await expect(frame.locator("a[href]")).toHaveCount(0)
+  expect(await readFile(file, "utf8")).toBe(markdown)
 })
 
 test("Studio drives the existing live theme and layout tools on three viewport widths", async ({

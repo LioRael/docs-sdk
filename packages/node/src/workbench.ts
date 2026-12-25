@@ -2,14 +2,18 @@ import { prepareProjectAnalysis } from "./project-analysis.js"
 import { sourceReview, sourceReviewId } from "./source-review.js"
 import { readdir, readFile } from "node:fs/promises"
 import { extname, join } from "node:path"
+import type { OutlineView } from "@docs-sdk-dev/reader"
 import {
   createProjectionCache,
   canonicalJson,
   documentMarkdown,
   DocsError,
   pageBodyOffset,
+  pageOutline,
+  readPage,
 } from "@docs-sdk-dev/core"
 import {
+  compileMarkdown,
   inspectPageFrontmatter,
   markdownPageTitleSpan,
   pageEditorialSpans,
@@ -164,6 +168,71 @@ export interface WorkbenchEdit {
   file: string
   expected: string
   candidate: string
+}
+
+/** A transient rendering for the local viewport. It never issues an apply
+ * token, commits source caches or publishes any part of the candidate. */
+export async function renderWorkbenchDraft(
+  root: string,
+  edit: WorkbenchEdit,
+  target: { key: string; route: string; section?: string; outlineView?: OutlineView },
+  signal: AbortSignal,
+) {
+  const { file, expected, candidate } = edit
+  const outline = (document: Parameters<typeof pageOutline>[0]) =>
+    pageOutline(document, target.outlineView).map(({ anchor, text, level, hidden }) => ({
+      anchor,
+      text,
+      level,
+      hidden,
+    }))
+  const conflict = () =>
+    new DocsError("DOCS_PLAN_STALE", "The source changed. Reload it before editing.", {
+      source: file,
+    })
+  signal.throwIfAborted()
+  if (/\.mdx?$/.test(file) && target.section) {
+    // This is a published, single-source Markdown page. Use the same grammar
+    // and sanitized projection as the site without compiling unrelated pages.
+    if (!(await publishedMarkdownInput(root, file, expected))) throw conflict()
+    signal.throwIfAborted()
+    const page = readPage(file.replace(/^content\/pages\//, ""), candidate, file)
+    const body = compileMarkdown(page.text, file, target.section)
+    return {
+      title: page.title,
+      description: page.description,
+      outline: outline({ sections: [{ id: target.section, artifacts: [body] }] }),
+      sections: [{ id: target.section, html: body.html }],
+      reduced: body.losses.some((loss) => loss.severity === "warning"),
+    }
+  }
+  // Native template pages and composed sources need their owning project.
+  // Only compile the requested route, retaining its published identity.
+  const cache = comparisonCache()
+  const { input, snapshot } = await sourceContext(root, file, cache)
+  if (input.revision !== expected) throw conflict()
+  signal.throwIfAborted()
+  const draft = replaceSnapshotInput(snapshot, file, candidate)
+  const { model } = await prepareProjectAnalysis(root, draft, { ...cache, includeDrafts: true })
+  signal.throwIfAborted()
+  const documents = await model.compile({ previewRoute: target.route })
+  const page = documents.find((document) => document.key === target.key)
+  if (!page || page.route !== target.route) throw conflict()
+  return {
+    title: page.title,
+    description: page.description,
+    outline: outline(page),
+    sections: page.sections.map(({ id, title, artifacts }) => ({
+      id,
+      title,
+      html: artifacts.map((artifact) => artifact.html).join("\n"),
+    })),
+    reduced: page.sections.some(({ artifacts }) =>
+      artifacts.some(
+        (item) => item.losses?.some((loss) => loss.severity === "warning") || item.islands?.length,
+      ),
+    ),
+  }
 }
 
 export async function sidebarWorkbenchDraft(

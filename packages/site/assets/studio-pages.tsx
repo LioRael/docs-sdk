@@ -26,6 +26,7 @@ type Preview = {
 }
 
 export function Pages(props: {
+  dismissPanel(): void
   list: { query: string; filter: string; limit: number; scroll: number }
   pages: Page[]
   page?: Page
@@ -331,7 +332,10 @@ export function Pages(props: {
                   </>
                 )}
               </Show>
-              <DevicePreview route={location.pathname + location.search} />
+              <DevicePreview
+                route={location.pathname + location.search}
+                dismissPanel={props.dismissPanel}
+              />
               <Button disabled={busy()} onClick={() => change("new")}>
                 <Icon name="add" /> {text("New page", "新建页面")}
               </Button>

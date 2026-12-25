@@ -10,6 +10,8 @@ const icons = {
   page: "M6 3h8l5 5v13H5V3zM14 3v6h5M9 13h6M9 17h4",
   source: "m7 6-5 6 5 6m10-12 5 6-5 6M14 4l-4 16",
   preview: "M12 17H3V4h17v4M8 17v3m-3 0h7m3-9h6v10h-6z",
+  split: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM13 4v16",
+  expand: "M4 10V4h6M14 4h6v6M4 14v6h6M14 20h6v-6",
   back: "M20 12H4m6 6-6-6 6-6",
   checks: "M3 6l1.6 1.6L8 4M11 6h10M3 13l1.6 1.6L8 11M11 13h10M11 20h10M4 20h1",
   check: "m4 12 5 5L20 6",

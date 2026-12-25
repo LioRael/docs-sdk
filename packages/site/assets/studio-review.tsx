@@ -33,6 +33,7 @@ import {
   type View,
 } from "./studio-controls.tsx"
 import type { Page } from "./workbench-editor.tsx"
+import { editionName, firstEdition, type ReviewTask } from "./studio-tasks.ts"
 
 export const time = (stamp: string) =>
   new Date(stamp).toLocaleString(document.documentElement.lang || undefined, {
@@ -354,7 +355,7 @@ export function Checks(props: { run: AutopilotReview }) {
   )
 }
 
-function Evidence(props: { change: AutopilotCodeChange }) {
+export function Evidence(props: { change: AutopilotCodeChange }) {
   return (
     <section class="docs-studio-evidence">
       <strong>{props.change.name}</strong>
@@ -414,7 +415,8 @@ const batch = 50
 export function Findings(props: {
   view: View
   run: AutopilotReview
-  pages: Page[]
+  tasks: ReviewTask[]
+  review(task: ReviewTask): void
   edit(page: Page, line?: number): void
   source(page: Page, trigger: HTMLElement, line?: number): void
 }) {
@@ -422,51 +424,49 @@ export function Findings(props: {
   const [severity, setSeverity] = createSignal("all")
   const [limit, setLimit] = createSignal(batch)
   let results: HTMLDivElement | undefined
-  const destinations = createMemo(() => {
-    const targets = new Map<string, Page>()
-    const files = new Map<string, Page | undefined>()
-    for (const page of props.pages) {
-      targets.set(page.key, page)
-      for (const [id, query] of Object.entries(page.reviewQueries ?? {})) {
-        targets.set(id, query ? { ...page, route: page.route + query } : page)
-      }
-      // Generated pages and coverage gaps can both lack a source. Only
-      // fall back to a file when it identifies one page unambiguously.
-      if (page.file) files.set(page.file, files.has(page.file) ? undefined : page)
-    }
-    return (item: AutopilotFinding) =>
-      (item.target && targets.get(item.target)) || (item.file ? files.get(item.file) : undefined)
-  })
   const matches = createMemo(() => {
     const query = term().trim().toLowerCase()
     const kinds = filteredKinds[props.view]
     const order = { error: 0, warning: 1, info: 2 }
-    return props.run.findings
+    return props.tasks
       .filter(
-        (item) =>
+        ({ item, change, editions }) =>
           (!kinds || kinds.includes(item.kind)) &&
           (!query ||
             [
               item.message,
+              message(item, change),
               item.file,
               item.target,
               item.code,
               item.kind,
               findingKinds[item.kind],
-              item.change === undefined ? undefined : props.run.changes[item.change]?.file,
+              change?.file,
+              change?.name,
+              ...editions.flatMap(({ page }) => [
+                page.file,
+                page.title,
+                page.identity.dimensions.locale,
+              ]),
             ]
               .join(" ")
               .toLowerCase()
               .includes(query)),
       )
-      .sort((a, b) => order[a.severity] - order[b.severity])
+      .sort(
+        (a, b) =>
+          Number(a.confirmed) - Number(b.confirmed) ||
+          order[a.item.severity] - order[b.item.severity],
+      )
   })
   const items = createMemo(() =>
-    severity() === "all" ? matches() : matches().filter((item) => item.severity === severity()),
+    matches().filter(({ item, confirmed }) =>
+      confirmed ? severity() === "confirmed" : severity() === "all" || item.severity === severity(),
+    ),
   )
   const counts = createMemo(() => {
-    const result = { error: 0, warning: 0, info: 0 }
-    for (const item of matches()) result[item.severity]++
+    const result = { error: 0, warning: 0, info: 0, confirmed: 0 }
+    for (const task of matches()) result[task.confirmed ? "confirmed" : task.item.severity]++
     return result
   })
   // Stop the first batch at the end of actionable results in a long mixed report.
@@ -596,13 +596,39 @@ export function Findings(props: {
             setLimit(batch)
           }}
           items={[
-            { value: "all", label: text("All", "全部") + " (" + matches().length + ")" },
+            {
+              value: "all",
+              label: text("All", "全部") + " (" + (matches().length - counts().confirmed) + ")",
+            },
             { value: "error", label: text("Errors", "错误") + " (" + counts().error + ")" },
             { value: "warning", label: text("Warnings", "警告") + " (" + counts().warning + ")" },
             { value: "info", label: text("Info", "提示") + " (" + counts().info + ")" },
+            ...(counts().confirmed || severity() === "confirmed"
+              ? [
+                  {
+                    value: "confirmed",
+                    label: text("Confirmed", "已核对") + " (" + counts().confirmed + ")",
+                  },
+                ]
+              : []),
           ]}
         />
       </div>
+      <Show when={counts().confirmed && severity() === "all"}>
+        <Button
+          class="docs-studio-confirmed"
+          onClick={() => {
+            setSeverity("confirmed")
+            setLimit(batch)
+          }}
+        >
+          <Icon name="check" />{" "}
+          {text(
+            `View confirmed (${counts().confirmed})`,
+            `查看已核对的项目（${counts().confirmed}）`,
+          )}
+        </Button>
+      </Show>
       <div
         class="docs-studio-item-list docs-studio-results"
         ref={(element) => {
@@ -637,25 +663,35 @@ export function Findings(props: {
             </div>
           }
         >
-          {(item) => {
-            const page = () => destinations()(item)
+          {(task) => {
+            const item = task.item
+            const page = () => task.page
+            const first = firstEdition(task.editions)
             const line = (target: Page) =>
-              item.file && item.file === target.file ? item.line : undefined
+              item.file && item.file === target.file
+                ? (task.editions.find((entry) => entry.page === target)?.reference?.locations[0]
+                    ?.line ?? item.line)
+                : undefined
             const change = () =>
               item.change !== undefined ? props.run.changes[item.change] : undefined
             return (
               <div
                 class="docs-studio-item docs-studio-finding"
-                data-severity={item.severity}
+                data-severity={task.confirmed ? "confirmed" : item.severity}
                 tabindex={-1}
               >
                 <div class="docs-studio-inline">
-                  <span class="docs-studio-status" data-status={item.severity}>
-                    <Icon name={item.severity} />
-                    {text(
-                      { error: "Error", warning: "Warning", info: "Info" }[item.severity],
-                      { error: "错误", warning: "警告", info: "提示" }[item.severity],
-                    )}
+                  <span
+                    class="docs-studio-status"
+                    data-status={task.confirmed ? "pass" : item.severity}
+                  >
+                    <Icon name={task.confirmed ? "check" : item.severity} />
+                    {task.confirmed
+                      ? text("Confirmed", "已核对")
+                      : text(
+                          { error: "Error", warning: "Warning", info: "Info" }[item.severity],
+                          { error: "错误", warning: "警告", info: "提示" }[item.severity],
+                        )}
                   </span>
                   <span>
                     {text(
@@ -663,7 +699,17 @@ export function Findings(props: {
                       findingKinds[item.kind],
                     )}
                   </span>
-                  <Show when={page()?.identity.dimensions.locale}>
+                  <Show when={task.editions.length > 1}>
+                    <For each={task.editions}>
+                      {(edition) => (
+                        <span class="docs-studio-locale">
+                          {edition.reference?.confirmed ? "✓ " : ""}
+                          {editionName(edition)}
+                        </span>
+                      )}
+                    </For>
+                  </Show>
+                  <Show when={task.editions.length <= 1 && page()?.identity.dimensions.locale}>
                     {(locale) => <span class="docs-studio-locale">{locale()}</span>}
                   </Show>
                   <Show when={item.code}>
@@ -673,9 +719,17 @@ export function Findings(props: {
                 <p>{message(item, change())}</p>
                 <Show when={item.file || item.target}>
                   <small>
-                    {item.file}
-                    {item.line ? ":" + item.line : ""}
+                    {task.editions.length > 1 ? page()?.title : item.file}
+                    {task.editions.length > 1 ? "" : item.line ? ":" + item.line : ""}
                     {item.target ? (item.file ? " · " : "") + item.target : ""}
+                  </small>
+                </Show>
+                <Show when={task.editions.some((edition) => edition.outdated)}>
+                  <small>
+                    {text(
+                      "Some references changed. Run the check again.",
+                      "部分引用已变化，请重新检查。",
+                    )}
                   </small>
                 </Show>
                 <Show when={change()}>
@@ -699,6 +753,11 @@ export function Findings(props: {
                 <Show when={page()}>
                   {(target) => (
                     <div class="docs-studio-actions">
+                      <Show when={first}>
+                        <Button data-primary="" onClick={() => props.review(task)}>
+                          <Icon name="checks" /> {text("Review in page", "原位审阅")}
+                        </Button>
+                      </Show>
                       <Button onClick={() => props.edit(target(), line(target()))}>
                         {text("Open page", "打开页面")} <Icon name="arrow" />
                       </Button>

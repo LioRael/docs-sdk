@@ -81,9 +81,17 @@ html:not([data-docs-theme]) .docs-dev-tools:has(.docs-dev-studio-trigger) {
   }
 }
 
-@media (width < 318px), (width < 368px) and (pointer: fine) {
+@media (width < 346px), (width < 368px) and (pointer: fine) {
   .docs-dev-editor-host:has(.docs-dev-studio-trigger) .docs-dev-mode-label {
     display: none;
+  }
+}
+@media (width < 328px) {
+  .docs-dev-dock
+    .docs-dev-editor-host
+    button:is(.docs-dev-studio-trigger, .docs-studio-preview-trigger) {
+    inline-size: 27px;
+    padding-inline: 0;
   }
 }
 
@@ -746,6 +754,9 @@ html:not([data-docs-theme]) .docs-dev-tools:has(.docs-dev-studio-trigger) {
   .docs-studio-locale {
     font-variant-numeric: tabular-nums;
     margin-inline-start: auto;
+    & + .docs-studio-locale {
+      margin-inline-start: 0;
+    }
   }
   .docs-studio-more {
     inline-size: 100%;
@@ -884,6 +895,11 @@ html:not([data-docs-theme]) .docs-dev-tools:has(.docs-dev-studio-trigger) {
     flex: 1 0 auto;
     block-size: 160px;
     padding: 9px 10px;
+    font:
+      13px/1.65 var(--docs-typography-code, ui-monospace),
+      monospace;
+    tab-size: 2;
+    scroll-padding-block: 12px;
     resize: vertical;
   }
   .docs-studio-source [role="status"]:empty,
@@ -1019,6 +1035,9 @@ html:not([data-docs-theme]) .docs-dev-tools:has(.docs-dev-studio-trigger) {
   }
 }
 .docs-studio.docs-studio-preview {
+  &[hidden] {
+    display: none;
+  }
   padding: 12px;
   inline-size: min(1340px, 100dvw - 24px);
   block-size: calc(100dvh - 24px);
@@ -1046,6 +1065,7 @@ html:not([data-docs-theme]) .docs-dev-tools:has(.docs-dev-studio-trigger) {
     min-block-size: var(--studio-control-height);
   }
   .docs-studio-stage {
+    position: relative;
     display: flex;
     flex: 1;
     min-block-size: 0;
@@ -1068,6 +1088,172 @@ html:not([data-docs-theme]) .docs-dev-tools:has(.docs-dev-studio-trigger) {
     max-inline-size: none;
     border: 0;
     transform-origin: top left;
+  }
+  .docs-preview-state {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 12px;
+    inset-block-end: 12px;
+    margin-inline: auto;
+    inline-size: fit-content;
+    max-inline-size: calc(100% - 24px);
+    max-block-size: 70%;
+    box-sizing: border-box;
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    overflow: auto;
+    font-size: 12px;
+    border-radius: var(--dev-control-radius);
+    background: var(--dev-surface);
+    color: var(--studio-secondary);
+    box-shadow: var(--dev-shadow);
+    padding: 8px 12px;
+    &[role="alert"] strong {
+      color: var(--studio-danger);
+    }
+  }
+  .docs-studio-actions button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+  }
+  &[data-split] {
+    z-index: 67;
+    position: fixed;
+    inset: 10px;
+    inset-inline-start: auto;
+    inline-size: var(--studio-preview-size);
+    margin: 0;
+    block-size: auto;
+    padding: 10px;
+    gap: 10px;
+    border: 1px solid var(--dev-divider);
+    box-shadow: var(--dev-shadow);
+    &[data-split="source"] {
+      inset-inline: calc(var(--studio-source-width) + 20px) 10px;
+      inline-size: auto;
+    }
+    .docs-studio-viewport {
+      padding: 0;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .docs-studio-actions {
+      gap: 3px;
+      button {
+        padding-inline: 7px;
+        min-block-size: 32px;
+        background: transparent;
+        &:hover {
+          background: var(--dev-hover);
+        }
+        &:focus-visible {
+          outline-offset: 0;
+        }
+      }
+    }
+    [data-slot="dialog-title"] {
+      font-size: 14px;
+    }
+    [data-docs-segmented-control] {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      inline-size: 100%;
+      > [data-slot="segmented-control-item"] {
+        padding-inline: 5px;
+        font-size: 12px;
+      }
+    }
+  }
+}
+html:has(.docs-studio-preview[data-split]) {
+  --studio-preview-size: clamp(330px, 32vw, 440px);
+  --studio-source-width: clamp(390px, 36vw, 600px);
+}
+html:has(.docs-studio-preview[data-split="source"]) {
+  --studio-split-top: 10px;
+  --studio-split-bottom: 78px;
+  .layout:has(> #main) {
+    opacity: 0.18;
+  }
+  &:has(.docs-dev-dialog[data-dock-row="top"]) {
+    --studio-split-top: 78px;
+    --studio-split-bottom: 10px;
+  }
+  .docs-dev-dialog[data-studio] {
+    inset-inline: 10px auto;
+    inset-block: var(--studio-split-top) var(--studio-split-bottom);
+    transform: none;
+    inline-size: var(--studio-source-width);
+    max-block-size: none;
+    block-size: auto;
+  }
+  .docs-studio-preview[data-split="source"] {
+    inset-block: var(--studio-split-top) var(--studio-split-bottom);
+    .docs-studio-viewport {
+      grid-template-columns: 1fr auto 1fr;
+      [data-docs-segmented-control] {
+        grid-column: auto;
+        grid-row: auto;
+      }
+    }
+  }
+}
+html:has(.docs-studio-preview[data-split="page"]) {
+  .layout:has(> #main) {
+    --studio-sidebar: ;
+    grid-template-columns: var(--studio-sidebar) minmax(0, 1fr) calc(
+        var(--studio-preview-size) + 8px
+      );
+    &:has(> :is(.ui-sidebar-rail, [data-docs-page-region="navigation"])) {
+      --studio-sidebar: min(22vw, var(--islands-rail-width, 280px));
+    }
+    > [data-docs-page-region="outline"] {
+      visibility: hidden;
+    }
+    /* The compact outline normally shares the last track with the article.
+       The pinned preview now occupies that track. Keep both in the middle. */
+    > #main,
+    > .ui-outline-rail > .islands-compact-outline {
+      grid-column: -3;
+      visibility: visible;
+    }
+    > #main {
+      min-inline-size: 0;
+      @media (width <= 1260px) {
+        padding-inline: 24px;
+      }
+    }
+  }
+  .docs-dev-dock[data-editing]:is([data-dock="1"], [data-dock="4"]):not([data-dragging]) {
+    left: min(0px, calc(50dvw - var(--studio-preview-size) - 20px - var(--dev-editor-width) / 2));
+  }
+  .docs-review-tray {
+    visibility: hidden;
+  }
+}
+html:has(.docs-dev-dock[data-dock="2"]) .docs-studio-preview[data-split="page"] {
+  inset-block-start: 80px;
+}
+html:has(.docs-dev-dock[data-dock="5"]) .docs-studio-preview[data-split="page"] {
+  inset-block-end: 80px;
+}
+@media (width < 440px) {
+  .docs-dev-dock:has(.docs-dev-studio-trigger) .docs-dev-page-edit-actions {
+    > button[aria-pressed],
+    > .docs-dev-editor-format button {
+      inline-size: clamp(26px, 9vw, 32px);
+    }
+  }
+}
+@media (width < 980px) {
+  .docs-studio.docs-studio-preview:not([data-split]) .docs-studio-viewport {
+    grid-template-columns: minmax(0, 1fr) auto;
+    [data-docs-segmented-control] {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
   }
 }
 @media (width < 780px) {

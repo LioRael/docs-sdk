@@ -24,6 +24,16 @@ export function proseBlock(node: Node | null) {
 const stopAttribute = "data-docs-editor-stop"
 export const inlineAnchor = "\u200b"
 
+// Blink copies computed colors and the editor's caret paint into insertHTML,
+// then replays them on Redo. Keep its spans intact for native history, but
+// let the theme style the text and the source-backed code marks again.
+export function restoreParagraphPaint(line: Element) {
+  for (const code of line.querySelectorAll("code[style]")) code.removeAttribute("style")
+  for (const span of line.querySelectorAll<HTMLElement>(":scope > span[style]")) {
+    if (span.attributes.length === 1) span.style.cssText = "color: inherit"
+  }
+}
+
 export function mountInlineHistory(article: HTMLElement, signal: AbortSignal) {
   const doc = article.ownerDocument
   let stop: HTMLElement | undefined
@@ -87,6 +97,7 @@ export function mountInlineHistory(article: HTMLElement, signal: AbortSignal) {
           : range.startContainer.parentElement
       const line = parent?.closest("p, li, blockquote, h2, h3, h4, h5, h6")
       if (!line) return
+      if (line.matches('p[data-docs-editor-field="paragraph"]')) restoreParagraphPaint(line)
       if (
         event.inputType === "historyUndo" &&
         !range.collapsed &&

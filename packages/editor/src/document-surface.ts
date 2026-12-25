@@ -1351,11 +1351,19 @@ export function mountDocumentSurface(
     }
   }
 
-  function report() {
+  function report(history = false) {
     for (const update of bookmarks) update()
-    // Do not walk/serialize the entire article on each keystroke. The draft is
-    // serialized only on save, never while native typing or IME is active.
-    options.change(true)
+    // Native undo can restore the exact saved document. Check only at a
+    // history boundary, never during ordinary keystrokes or composition.
+    let dirty = true
+    if (history) {
+      try {
+        dirty = draft() !== source.source
+      } catch {
+        // Keep a partially restored or invalid draft protected.
+      }
+    }
+    options.change(dirty)
     options.notice("")
     updateFormat()
   }
@@ -1642,7 +1650,8 @@ export function mountDocumentSurface(
   article.addEventListener(
     "input",
     (event) => {
-      if (event instanceof InputEvent && /^history(?:Undo|Redo)$/.test(event.inputType)) {
+      const history = event instanceof InputEvent && /^history(?:Undo|Redo)$/.test(event.inputType)
+      if (history) {
         for (const region of tables)
           region.node
             .querySelector(":scope > table[contenteditable=false]")
@@ -1650,7 +1659,7 @@ export function mountDocumentSurface(
       }
       restoreSelection?.()
       restoreSelection = undefined
-      if (!composing && !(event instanceof InputEvent && event.isComposing)) report()
+      if (!composing && !(event instanceof InputEvent && event.isComposing)) report(history)
     },
     { signal },
   )

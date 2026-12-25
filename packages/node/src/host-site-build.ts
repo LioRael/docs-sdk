@@ -48,6 +48,7 @@ export {
   previewArchive,
   applyWorkbench,
   previewWorkbench,
+  renderWorkbenchDraft,
   scaffoldWorkbenchSource,
   workbenchSource,
   inlineWorkbenchSource,

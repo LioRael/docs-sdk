@@ -20,10 +20,22 @@ import { mountCodeHighlights } from "./code-highlights.ts"
 import { mountIslandsCaret } from "./caret-presentation.ts"
 import { mountDocumentSurface, type EditSource, type FormatState } from "./headless.ts"
 import { mountEditingHeadingDecoration } from "./heading-decoration.ts"
+import { restoreParagraphPaint } from "./markdown-input.ts"
 
 type Request = <T>(operation: string, payload: unknown) => Promise<T>
 
-type Studio = { text(english: string, chinese: string): string }
+type Studio = {
+  text(english: string, chinese: string): string
+  draft?(value?: {
+    dirty: boolean
+    editor: {
+      file: string
+      revision: string
+      read(): string | undefined
+      append(node: HTMLElement, parts: (string | { code: string })[]): boolean
+    }
+  }): void
+}
 
 export function openPageEditor(
   request: Request,
@@ -149,8 +161,59 @@ function PageEditor(props: {
   let disposeCodeHighlights: (() => void) | undefined
   let toolbar: ReturnType<typeof selectionToolbar> | undefined
   let closed = false
+  const publish = untrack(() => props.studio?.draft)
+  function changed(dirty: boolean, current = source()) {
+    setDirty(dirty)
+    if (!current || !surface || !publish) return
+    publish({
+      dirty,
+      editor: {
+        file: current.file,
+        revision: current.revision,
+        read: () => (surface?.composing ? undefined : surface?.draft()),
+        append(node, parts) {
+          if (
+            closed ||
+            isDirty() ||
+            busy() ||
+            surface?.composing ||
+            !props.article.contains(node) ||
+            !node.matches('p[data-docs-editor-field="paragraph"]')
+          )
+            return false
+          // One native edit keeps Undo and Redo in the same history as typing.
+          // Source-derived identifiers enter the DOM as text only.
+          const fragment = document.createElement("span")
+          for (const part of parts) {
+            // Preserve leading separation through insertHTML whitespace folding.
+            // The editor normalizes nonbreaking spaces back to source spaces.
+            if (typeof part === "string")
+              fragment.append(fragment.firstChild ? part : part.replace(/^ /, "\u00a0"))
+            else {
+              const code = document.createElement("code")
+              code.textContent = part.code
+              fragment.append(code)
+            }
+          }
+          props.article.focus({ preventScroll: true })
+          document.getSelection()?.collapse(node, node.childNodes.length)
+          const inserted = document.execCommand("insertHTML", false, fragment.innerHTML)
+          if (!inserted) return false
+          restoreParagraphPaint(node)
+          try {
+            if (surface && surface.draft() !== current.source) return true
+          } catch {
+            // Roll back an unsupported browser insertion, keeping the original draft.
+          }
+          document.execCommand("undo")
+          return false
+        },
+      },
+    })
+  }
   onCleanup(() => {
     closed = true
+    publish?.()
     props.article.removeAttribute("data-docs-editor-cjk")
     toolbar?.dispose()
     disposeCodeHighlights?.()
@@ -182,7 +245,7 @@ function PageEditor(props: {
       media = mountMediaFields(props.article, current, busy)
       surface = mountDocumentSurface(props.article, current, {
         mediaChanges: media?.changes,
-        change: setDirty,
+        change: changed,
         notice: setStatus,
         busy,
         formatState(state) {
@@ -200,6 +263,7 @@ function PageEditor(props: {
       }
       setEditable(!!surface)
       setSource(current)
+      changed(false, current)
       setStatus("")
     })
     .catch(failure)
@@ -242,7 +306,7 @@ function PageEditor(props: {
     }
     if (candidate === undefined) return
     if (candidate === current.source) {
-      setDirty(false)
+      changed(false)
       setStatus("")
       return
     }

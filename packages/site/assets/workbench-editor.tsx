@@ -9,6 +9,7 @@ import { Input } from "@ui-sdk/solid/input"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu"
 import { text, Icon, ActionLabel, FilePath } from "./studio-elements.tsx"
 import { PreviewDiff } from "./preview-diff.tsx"
+import { Preview as DevicePreview } from "./studio-preview.tsx"
 import { Textarea } from "@ui-sdk/solid/textarea"
 
 export type Page = {
@@ -19,6 +20,7 @@ export type Page = {
   file?: string
   /** One-based source line when opening a Studio finding. */
   line?: number
+  note?: { revision: string; offset: number; markdown: string }
   identity: { scope: string; id: string; dimensions: Record<string, string> }
   origin?: { kind: string; source: string }
   template?: { id: string }
@@ -308,6 +310,10 @@ export function Workbench(props: {
   const [page, setPage] = createSignal<Page>()
   const [source, setSource] = createSignal<Source>()
   const [draft, setDraft] = createSignal("")
+  // Keep the last committed string in the preview while an IME updates the
+  // source or a template field. The controls still receive every input.
+  const [beforeComposition, setBeforeComposition] = createSignal<string>()
+  const previewSource = createMemo(() => beforeComposition() ?? draft())
   const [review, setReview] = createSignal<Review>()
   // A local comparison can be read while the host checks the whole project. Only
   // a successful response supplies the review token required by save().
@@ -329,7 +335,7 @@ export function Workbench(props: {
   const [busy, setBusy] = createSignal(true)
   const tree = createMemo(() => groupDocuments(pages()))
   const dirty = () => source() && source()!.source !== draft()
-  async function run(operation: () => Promise<void>) {
+  async function run(operation: () => Promise<unknown>) {
     if (busy()) return
     setBusy(true)
     setFailed(false)
@@ -349,10 +355,12 @@ export function Workbench(props: {
       : undefined
     setPage(selected)
     setSource(loaded)
+    setBeforeComposition(undefined)
     setDraft(loaded?.source ?? "")
     setDiscarded(undefined)
     setReview(undefined)
     setPrevious(undefined)
+    return loaded
   }
   function focusDraft(line?: number) {
     requestAnimationFrame(() => {
@@ -386,7 +394,22 @@ export function Workbench(props: {
       const initial = props.studio?.initial
       const list = initial ? [initial] : await request<Page[]>("pages", {}, reading.signal)
       setPages(list)
-      if (list[0]) await open(list[0])
+      const loaded = list[0] && (await open(list[0]))
+      if (initial?.note) {
+        const { revision, offset, markdown } = initial.note
+        if (loaded && loaded.revision === revision && offset <= loaded.source.length) {
+          edit(loaded.source.slice(0, offset) + markdown + loaded.source.slice(offset))
+          setStatus(
+            text(
+              "Note added to the draft. Preview changes before saving.",
+              "补充已加入草稿，保存前请预览修改。",
+            ),
+          )
+        } else {
+          setFailed(true)
+          setStatus(text("The passage changed. Check it again.", "段落已变化，请重新核对。"))
+        }
+      }
       if (initial) focusDraft(initial.line)
     } catch (error) {
       setFailed(true)
@@ -533,6 +556,8 @@ export function Workbench(props: {
                   form = node
                 }}
                 tabindex={props.studio ? -1 : undefined}
+                onCompositionStart={() => setBeforeComposition(draft())}
+                onCompositionEnd={() => setBeforeComposition(undefined)}
                 onFocusIn={(event) => {
                   if (
                     event.target instanceof HTMLElement &&
@@ -778,6 +803,25 @@ export function Workbench(props: {
               action={reloadSource}
             />
             <div class="docs-studio-actions docs-studio-source-actions">
+              <Show when={source() && page()}>
+                {(target) => (
+                  <DevicePreview
+                    route={target().route}
+                    source={() => {
+                      const file = source()
+                      // Pin the candidate to this file and revision for the request.
+                      const initialCandidate = previewSource()
+                      if (file)
+                        return {
+                          dirty: file.source !== initialCandidate,
+                          file: file.file,
+                          expected: file.revision,
+                          read: () => initialCandidate,
+                        }
+                    }}
+                  />
+                )}
+              </Show>
               <Show when={source()}>
                 {(loaded) => (
                   <Menu

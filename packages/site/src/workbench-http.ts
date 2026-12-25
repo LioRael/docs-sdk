@@ -23,6 +23,7 @@ import {
   saveDevConfig,
   saveDevLayout,
   previewWorkbench,
+  renderWorkbenchDraft,
   sidebarWorkbenchDraft,
   scaffoldWorkbenchSource,
   workbenchSource,
@@ -170,6 +171,9 @@ export function workbenchHandler(
   let codeTokens: Promise<string> | undefined
   let controls: Promise<string> | undefined
   let studioBundle: Promise<string> | undefined
+  // The dev publication directory changes atomically. Avoid parsing its
+  // full manifest on each typed character in a pinned preview.
+  let previewManifest: { directory: string; manifest: Manifest } | undefined
   return async (
     request: IncomingMessage,
     response: ServerResponse,
@@ -203,8 +207,9 @@ export function workbenchHandler(
           "/editor.js",
           "/editor.css",
           "/math.js",
-          "/code-tokens.js",
-          "/inline-source",
+          // The public Studio source panel uses these read-only helpers for
+          // syntax highlighting and matching a reviewed paragraph.
+          ...(!studio ? ["/code-tokens.js", "/inline-source"] : []),
           "/sidebar-create-preview",
           "/sidebar-create-apply",
           "/sidebar-edit-draft",
@@ -308,7 +313,11 @@ export function workbenchHandler(
         send(200, "text/javascript", await math)
         return
       }
-      if (editor && request.method === "GET" && url.pathname === path + "/code-tokens.js") {
+      if (
+        (editor || studio) &&
+        request.method === "GET" &&
+        url.pathname === path + "/code-tokens.js"
+      ) {
         const entry = fileURLToPath(new URL("../assets/editor-code-tokens.ts", import.meta.url))
         codeTokens ??= buildClient(entry, root, { editor, preserveExports: true }).catch(
           (error) => {
@@ -336,6 +345,7 @@ export function workbenchHandler(
           styles.push(
             new URL(import.meta.resolve("@docs-sdk-dev/web/segmented-control.css")),
             new URL("../assets/studio.css", import.meta.url),
+            new URL("../assets/studio-inline.css", import.meta.url),
           )
         send(
           200,
@@ -671,6 +681,50 @@ export function workbenchHandler(
               .map(({ id }) => id)
             result = { ...source, bodySections }
           } else result = pages
+          break
+        }
+        case "/draft-preview": {
+          if (!studio) {
+            send(404, "text/plain", "Start docs studio to preview drafts.")
+            return
+          }
+          const controller = new AbortController()
+          response.once("close", () => controller.abort())
+          const { edit } = sourceEdit(input)
+          const route = fieldsOf(input).route
+          if (previewManifest?.directory !== directory)
+            previewManifest = {
+              directory,
+              manifest: JSON.parse(
+                await readFile(join(directory, "manifest.json"), "utf8"),
+              ) as Manifest,
+            }
+          const { manifest } = previewManifest
+          const page = manifest.documents.find(
+            (doc) => (manifest.basePath ?? "") + doc.route === route,
+          )
+          if (
+            !page ||
+            !page.provenance.some(
+              (item) => item.layer === "entry" && item.source === edit.file && !item.git,
+            )
+          )
+            throw fileError()
+          const { sections } = publishedMarkdown(page, edit.file, revisions)
+          result = await renderWorkbenchDraft(
+            root,
+            edit,
+            {
+              key: page.key,
+              route: page.route,
+              outlineView:
+                (page.outlineView === undefined ? manifest.outlineView : page.outlineView) ??
+                undefined,
+              section:
+                sections.length === 1 && page.sections.length === 1 ? sections[0]!.id : undefined,
+            },
+            controller.signal,
+          )
           break
         }
         case "/preview": {

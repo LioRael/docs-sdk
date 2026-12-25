@@ -1,5 +1,7 @@
 import { request } from "./workbench-request.ts"
 import { text } from "./studio-elements.tsx"
+import type { StudioDraft } from "./studio-draft.ts"
+import type { Page as StudioPage } from "./workbench-editor.tsx"
 import { syncHeadingPermalinks } from "./heading-permalinks.ts"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import {
@@ -58,6 +60,7 @@ type View = EditorView | "inspection" | "studio"
 
 export type StudioPanel = (props: {
   editing: boolean
+  source?: StudioPage
   guard(check?: () => boolean): void
   edit(): Promise<void>
   close(): void
@@ -69,6 +72,9 @@ type StudioTools = {
   panel: StudioPanel
   enterEditMode: boolean
   ready?(): void
+  draft(value?: { editor: StudioDraft; dirty: boolean }): void
+  overlay(props: { panelOpen: boolean; open(source?: StudioPage): void }): JSX.Element
+  preview(props: { active: boolean }): JSX.Element
 }
 type Inspection = { html: string } | { error: string }
 type Point = { x: number; y: number }
@@ -612,7 +618,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             host: HTMLElement,
             refreshSidebar: (route: string) => void,
             ready: () => void,
-            studio?: { text: typeof text },
+            studio?: { text: typeof text; draft: StudioTools["draft"] },
           ): (() => void) | undefined
         }>,
         stylesheet,
@@ -632,7 +638,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
           editorMount,
           refreshEditedRoute,
           ready,
-          studio ? { text } : undefined,
+          studio ? { text, draft: studio.draft } : undefined,
         )
         if (!disposePageEditor) return
         await settled
@@ -994,11 +1000,13 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
   function closeStudio() {
     if (view() === "studio") setView(undefined)
   }
-  function openStudio(trigger: HTMLElement) {
+  let studioSource: StudioPage | undefined
+  function openStudio(trigger: HTMLElement, source?: StudioPage) {
     if (view() === "studio") {
       if (canLeaveStudio()) closeStudio()
       return
     }
+    studioSource = source
     returnFocus = trigger
     setView("studio")
     placeFor("studio")
@@ -1032,7 +1040,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
     untrack(() => {
       if (disposed) return
       if (frame && expandedPanel) disposeDock = observeDock()
-      if (!props.canEditPage) return
+      if (!props.canEditPage) return studio?.ready?.()
       let route: string | null = null
       try {
         route = sessionStorage.getItem(resumeEditorKey)
@@ -1043,7 +1051,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
         void editPage(!studio).then(() => {
           if (!toolbarDisposed && page === editorPage) studio?.ready?.()
         })
-      }
+      } else studio?.ready?.()
     }),
   )
   onCleanup(() => {
@@ -1581,6 +1589,22 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
   )
   return (
     <div class="docs-dev-tools">
+      <Show when={studio}>
+        {(tools) => {
+          const Overlay = tools().overlay
+          return (
+            <Overlay
+              panelOpen={view() !== undefined}
+              open={(source) => {
+                const button = (
+                  editingPage() ? editorHost : expandedPanel
+                ).querySelector<HTMLElement>(".docs-dev-studio-trigger")
+                if (button) openStudio(button, source)
+              }}
+            />
+          )
+        }}
+      </Show>
       <div
         ref={(node) => {
           docking = node
@@ -1862,7 +1886,15 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
             }}
           />
           <Show when={studio}>
-            <StudioTrigger />
+            {(tools) => {
+              const Preview = tools().preview
+              return (
+                <>
+                  <Preview active={editingPage() && !view()} />
+                  <StudioTrigger />
+                </>
+              )
+            }}
           </Show>
         </div>
       </div>
@@ -1988,6 +2020,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
               return (
                 <Panel
                   editing={editingPage()}
+                  source={studioSource}
                   guard={(check) => {
                     studioGuard = check
                   }}
