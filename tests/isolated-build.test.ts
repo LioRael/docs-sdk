@@ -8,6 +8,73 @@ import test from "node:test"
 import { execute, parseCommand } from "@docs-sdk-dev/cli"
 import { serveDev } from "../packages/cli/src/dev.ts"
 
+test(
+  "stopping Studio during a rebuild finishes publication and releases its lock",
+  {
+    skip: process.platform === "win32",
+  },
+  async (t) => {
+    await mkdir(".docs-sdk", { recursive: true })
+    const root = await mkdtemp(resolve(".docs-sdk/studio-stop-"))
+    t.after(() => rm(root, { recursive: true, force: true }))
+    await mkdir(join(root, "content/pages"), { recursive: true })
+    await mkdir(join(root, ".docs-sdk"))
+    const file = join(root, "content/pages/start.md")
+    await writeFile(file, "# Before\n")
+    // Signal the real CLI at exactly the second exclusive lock acquisition.
+    // Polling this short window from the parent would race fast filesystems.
+    const hook = join(root, ".docs-sdk/stop.mjs")
+    await writeFile(
+      hook,
+      `import fs from "node:fs/promises"
+import { syncBuiltinESMExports } from "node:module"
+const open = fs.open
+let publications = 0
+fs.open = async function(path, ...args) {
+  const file = await open.call(this, path, ...args)
+  if (String(path).endsWith("/.docs-sdk/publication.lock") && args[0] === "wx" && ++publications === 2) {
+    process.kill(process.pid, "SIGTERM")
+    await new Promise(done => setImmediate(done))
+  }
+  return file
+}
+syncBuiltinESMExports()`,
+    )
+    const child = spawn(
+      process.execPath,
+      [
+        "--import",
+        hook,
+        resolve("packages/cli/dist/cli.js"),
+        "studio",
+        "--root",
+        root,
+        "--port",
+        "0",
+      ],
+      {
+        stdio: ["ignore", "ignore", "pipe"],
+        timeout: 45_000,
+        killSignal: "SIGKILL",
+      },
+    )
+    const closed = once(child, "close")
+    let log = ""
+    let saved = false
+    for await (const chunk of child.stderr) {
+      log += String(chunk)
+      if (!saved && log.includes("Docs Studio at ")) {
+        saved = true
+        await writeFile(file, "# After\n")
+      }
+    }
+    assert.deepEqual(await closed, [143, null], log)
+    assert.equal(saved, true, log)
+    await assert.rejects(readFile(join(root, ".docs-sdk/publication.lock")), { code: "ENOENT" })
+    assert.match(await readFile(join(root, "dist/site/start/index.html"), "utf8"), /<h1[^>]*>After/)
+  },
+)
+
 test("independent builds and retrieval evaluation keep the active dev publication and baseline stable", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/parallel-check-"))

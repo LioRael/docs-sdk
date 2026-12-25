@@ -40,6 +40,27 @@ async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) 
   }
 }
 
+// A save can queue a second rebuild just as an author closes Studio. Let
+// the dev server release its own publication lock before the CLI exits.
+async function serveUntilStopped(starting: Promise<{ close(): Promise<void> }>) {
+  let stop!: (code: number) => void
+  const stopped = new Promise<number>((resolve) => {
+    stop = resolve
+  })
+  const interrupt = () => stop(130)
+  const terminate = () => stop(143)
+  process.once("SIGINT", interrupt)
+  process.once("SIGTERM", terminate)
+  try {
+    const server = await starting
+    process.exitCode = await stopped
+    await server.close()
+  } finally {
+    process.off("SIGINT", interrupt)
+    process.off("SIGTERM", terminate)
+  }
+}
+
 const terminal = !!process.stdout.isTTY
 const style = styleFor(terminal, process.env)
 let root = process.cwd()
@@ -175,12 +196,14 @@ try {
         "Expected docs studio [--port <0–65535>] [--ssr] [--agent] [--allow-execute].",
       )
     const { serveStudio } = await import("./studio.js")
-    await serveStudio(root, {
-      port,
-      ssr: input.ssr === true,
-      agent: input.agent === true,
-      allowExecute: input["allow-execute"] === true,
-    })
+    await serveUntilStopped(
+      serveStudio(root, {
+        port,
+        ssr: input.ssr === true,
+        agent: input.agent === true,
+        allowExecute: input["allow-execute"] === true,
+      }),
+    )
   } else if (command === "dev") {
     if (args.includes("--no-project-code"))
       throw new Error("docs dev requires permission to execute project code.")
@@ -192,7 +215,9 @@ try {
     )
       throw new Error("Expected docs dev [--port <0–65535>] [--workbench] [--ssr].")
     const { serveDev } = await import("./dev.js")
-    await serveDev(root, { port, workbench: input.workbench === true, ssr: input.ssr === true })
+    await serveUntilStopped(
+      serveDev(root, { port, workbench: input.workbench === true, ssr: input.ssr === true }),
+    )
   } else if (command === "lsp") {
     if (args.length) throw new Error("Expected docs lsp.")
     // Without --root, the editor's workspace folder names the project.
