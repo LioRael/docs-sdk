@@ -1,0 +1,40 @@
+apps/web/docs.derivations.json
+  s_056384d32fc3cd::t_2f7f157d4a8415 9
+  s_056384d32fc3cd::t_7fa7ee61f93b9c 1225
+apps/web/content/pages/agent/autopilot.md
+  s_056384d32fc3cd::t_ddbd0a36e75dab 36-47
+apps/web/content/pages/site/studio.md
+  s_056384d32fc3cd::t_c8884f1c5cdfc0 66-68
+  s_056384d32fc3cd::t_e28da884f28f5f 3,26,40-43,54,60-61,63-65
+  s_056384d32fc3cd::t_c3248b7e471ffa 62
+  s_056384d32fc3cd::t_5e75b920823c8a 44
+  s_056384d32fc3cd::t_7e6e2319c08ad5 69
+apps/web/content/pages/site/@locale=zh-CN/studio.md
+  s_056384d32fc3cd::t_db96cf54a4a0bf 61
+  s_056384d32fc3cd::t_c8884f1c5cdfc0 65-67
+  s_056384d32fc3cd::t_cd4245cbe3ccc2 43
+  s_056384d32fc3cd::t_e28da884f28f5f 2,25,39-42,53,59-60,62-64
+  s_056384d32fc3cd::t_b948386dabd305 68
+apps/web/content/pages/reference/@locale=zh-CN/cli.data.json
+  s_056384d32fc3cd::t_6eb2f58cf53b62 653-662
+apps/web/content/pages/agent/@locale=zh-CN/autopilot.md
+  s_056384d32fc3cd::t_ddbd0a36e75dab 35-46
+.changeset/local-docs-studio.md
+  s_056384d32fc3cd::t_ddbd0a36e75dab 4,9-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "64c75464188e257d41beaf0ef6d2b69524d9ae36",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
