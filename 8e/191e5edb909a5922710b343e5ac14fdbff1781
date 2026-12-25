@@ -1,0 +1,24 @@
+tests/isolated-build.test.ts
+  s_056384d32fc3cd::t_51410d5ca16002 71
+  s_056384d32fc3cd::t_410167667b0f7d 11-29,41-69,72-76
+  s_056384d32fc3cd::t_8f086c7b3c4c8e 30-40,70,77
+packages/cli/src/cli.ts
+  s_056384d32fc3cd::t_761583e85ba4c0 43-46,50-63
+  s_056384d32fc3cd::t_410167667b0f7d 47-49,199-206,218-220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8e191e5edb909a5922710b343e5ac14fdbff1781",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
