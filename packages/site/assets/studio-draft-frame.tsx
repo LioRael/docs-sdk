@@ -27,11 +27,18 @@ export function DraftFrame(props: {
   const [layoutError, setLayoutError] = createSignal("")
   const [draftError, setDraftError] = createSignal("")
   const [waiting, setWaiting] = createSignal(false)
-  const [retry, setRetry] = createSignal(0)
+  const [layoutRetry, setLayoutRetry] = createSignal(0)
+  const [draftRetry, setDraftRetry] = createSignal(0)
+  function retry() {
+    // The layout and draft load independently. Retain a successful result
+    // or an in-flight render while retrying the part that failed.
+    if (layoutError()) setLayoutRetry((v) => v + 1)
+    if (draftError()) setDraftRetry((v) => v + 1)
+  }
   let element!: HTMLIFrameElement
   const failure = (e: unknown) => (e instanceof Error ? e.message : String(e))
   createEffect(
-    () => ({ active: props.open, retry: retry() }),
+    () => ({ active: props.open, retry: layoutRetry() }),
     ({ active }) => {
       if (!active) {
         frame()?.dispose()
@@ -68,7 +75,7 @@ export function DraftFrame(props: {
   )
   onCleanup(() => frame()?.dispose())
   createEffect(
-    () => ({ input: props.input, retry: retry() }),
+    () => ({ input: props.input, retry: draftRetry() }),
     ({ input }, previous) => {
       if (!input?.dirty) {
         setWaiting(false)
@@ -158,7 +165,7 @@ export function DraftFrame(props: {
                 : text("Showing the saved page", "当前显示已保存的页面")}
           </strong>
           <span>{problem()}</span>
-          <Button onClick={() => setRetry((v) => v + 1)}>
+          <Button onClick={retry}>
             <Icon name="refresh" />
             {text("Retry", "重试")}
           </Button>

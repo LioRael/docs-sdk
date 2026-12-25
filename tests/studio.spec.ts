@@ -1748,17 +1748,30 @@ test("live preview retries a missing layout, keeps native history and ignores a 
   await page.route("**/guide/start/", (route) => route.fulfill({ status: 503, body: "Offline" }), {
     times: 1,
   })
+  // Hold the first render until the layout is back. Retrying that layout
+  // must not cancel or submit the same draft a second time.
+  const endpoint = "**/__docs/workbench/draft-preview"
+  const layout = page.waitForResponse(
+    (response) => response.url().endsWith("/guide/start/") && response.ok(),
+  )
+  const original = page.waitForRequest(endpoint)
+  let renders = 0
+  await page.route(endpoint, async (route) => {
+    if (++renders === 1) await layout
+    await route.continue()
+  })
   await button(page, "Preview sizes").click()
   const preview = page.locator(".docs-studio-preview")
   await expect(tools(page)).toHaveCount(0)
   await expect(preview).toHaveAttribute("data-split", "page")
   await expect(preview.getByRole("alert")).toContainText("Unable to load the page layout")
+  await original
   await button(page, "Retry").click()
   const content = page.frameLocator("iframe").locator("#main")
   await expect(content).toBeVisible()
   await expect(content).toContainText("Local.")
+  expect(renders).toBe(1)
 
-  const endpoint = "**/__docs/workbench/draft-preview"
   let release!: () => void
   const pending = new Promise<void>((resolve) => {
     release = resolve
@@ -1785,7 +1798,7 @@ test("live preview retries a missing layout, keeps native history and ignores a 
     await paragraph.click()
     await page.keyboard.press("End")
     await page.keyboard.insertText(" Pending.")
-    await first
+    expect((await first).postData()).toContain(" Pending.")
     await expect(preview.getByRole("status")).toHaveText("Updating preview…")
     await expect(content).toContainText("Local.")
     await expect(content).not.toContainText("Pending.")
@@ -1819,10 +1832,19 @@ test("source draft preview recovers from incomplete input and never runs draft m
   const editor = sourceEditor(page)
   const candidate = source.replace("Install the SDK.", "**First draft**.")
   await editor.fill(candidate)
+  await page.route(
+    "**/__docs/workbench/draft-preview",
+    (route) => route.fulfill({ status: 503, json: { error: "Renderer offline" } }),
+    { times: 1 },
+  )
   await button(page, "Preview sizes").click()
   const frame = page.frameLocator("iframe")
   const preview = page.locator(".docs-studio-preview")
+  await expect(preview.getByRole("alert")).toContainText("Renderer offline")
+  await expect(frame.locator("#main")).toContainText("Install the SDK.")
+  await button(page, "Retry").click()
   await expect(frame.locator("#main strong")).toHaveText("First draft")
+  await expect(preview.getByRole("alert")).toHaveCount(0)
   await button(page, "Preview beside editor").click()
   await expect(preview).toHaveAttribute("data-split", "source")
   await expect
