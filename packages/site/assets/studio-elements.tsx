@@ -27,6 +27,11 @@ const icons = {
   play: "M6 4v16l13-8z",
   add: "M5 12h14M12 5v14",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  settings:
+    "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
+  undo: "M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2",
+  redo: "m15 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v2",
+  eye: "M2 12s3.4-7 10-7 10 7 10 7-3.4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
 }
 
 export function Icon(props: { name: keyof typeof icons }) {

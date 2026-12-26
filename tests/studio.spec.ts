@@ -14,6 +14,7 @@ const config = 'export default {site:{title:"Orchard"}}\n'
 type ProjectOptions = {
   permissions?: boolean
   markdown?: string
+  mdx?: boolean
   second?: boolean
   basePath?: string
   ssr?: boolean
@@ -25,7 +26,7 @@ type ProjectOptions = {
 
 async function createProject(root: string, options: ProjectOptions) {
   const { permissions = false, markdown = source } = options
-  const file = join(root, "content/pages/guide/start.md")
+  const file = join(root, "content/pages/guide/start." + (options.mdx ? "mdx" : "md"))
   const git = (...args: string[]) =>
     execFileSync(
       "git",
@@ -652,8 +653,948 @@ test("Studio keeps local drafts through failed reloads and lets you download bef
   expect(await readFile(file, "utf8")).toBe(source)
 })
 
+async function backups(page: Page) {
+  return page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith("docs-sdk:studio:draft:1:"))
+      .map((key) => JSON.parse(localStorage.getItem(key)!).candidate as string),
+  )
+}
+
+test("draft recovery replays literal prose on the real page with Undo and clears a saved copy", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  await savedPage(page, "Start")
+  const paragraph = page.locator("#main p").first()
+  await paragraph.click()
+  await page.keyboard.press("End")
+  await page.keyboard.insertText(" Restored.")
+  await expect(button(page, "Save page")).toBeEnabled()
+  // Flush even if the user reloads before the idle checkpoint.
+  page.once("dialog", (dialog) => void dialog.accept())
+  await page.reload()
+  await expect(button(page, "Restore draft")).toBeInViewport()
+  await expect(paragraph).toHaveText("Install the SDK.")
+  await button(page, "Restore draft").click()
+  await savedPage(page, "Start")
+  await expect(paragraph).toHaveText("Install the SDK. Restored.")
+  await expect(button(page, "Save page")).toBeEnabled()
+  expect(await readFile(file, "utf8")).toBe(source)
+  await page.keyboard.press("ControlOrMeta+z")
+  await expect(paragraph).toHaveText("Install the SDK.")
+  await expect.poll(() => backups(page)).toEqual([])
+  await page.keyboard.press("ControlOrMeta+Shift+z")
+  await expect(paragraph).toHaveText("Install the SDK. Restored.")
+  await button(page, "Exit Edit mode").click()
+  await button(page, "Keep draft").click()
+  await expect(button(page, "Restore draft")).toBeVisible()
+  await button(page, "Restore draft").click()
+  await expect(paragraph).toHaveText("Install the SDK. Restored.")
+  await Promise.all([
+    page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() }),
+    button(page, "Save page").click(),
+  ])
+  await savedPage(page, "Start")
+  expect(await readFile(file, "utf8")).toBe(source.replace("SDK.", "SDK. Restored."))
+  expect(await backups(page)).toEqual([])
+})
+
+test("draft recovery keeps separate edits from disk, including a second conflict at save", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  await studio(page)
+  await button(page, "View source").click()
+  const mine = source.replace("Install the SDK.", "My work.")
+  await sourceEditor(page).fill(mine)
+  await expect.poll(() => backups(page)).toEqual([mine])
+  await button(page, "Source actions").click()
+  await page.getByRole("menuitem", { name: "Keep draft and return" }).click()
+  await expect(button(page, "Restore")).toBeVisible()
+  const external = source.replace("# Start", "# New title")
+  await writeFile(file, external)
+  await button(page, "Restore").click()
+  const merged = mine.replace("# Start", "# New title")
+  await expect(sourceEditor(page)).toHaveValue(merged)
+  await expect.poll(() => backups(page)).toEqual([merged])
+  await button(page, "Preview changes").click()
+  const save = button(page, "Save reviewed changes")
+  await expect(save).toBeEnabled()
+  const newer = external.replace("Install the SDK.", "On disk.")
+  await writeFile(file, newer)
+  await save.click()
+  const conflict = tools(page).getByRole("region", { name: "Merge changes" })
+  await expect(conflict).toContainText("My work.")
+  await expect(conflict).toContainText("On disk.")
+  await button(page, "Show original").click()
+  await expect(conflict).toContainText("Install the SDK.")
+  await button(page, "Edit manually").click()
+  const resolution = conflict.getByRole("textbox", { name: "Merged text" })
+  await resolution.fill("Final version.")
+  await button(page, "Use merged draft").click()
+  const result = newer.replace("On disk.", "Final version.")
+  await expect(sourceEditor(page)).toHaveValue(result)
+  expect(await readFile(file, "utf8")).toBe(newer)
+  await expect(save).toHaveCount(0)
+  await button(page, "Preview changes").click()
+  await save.click()
+  await expect.poll(() => readFile(file, "utf8")).toBe(result)
+  await expect.poll(() => backups(page)).toEqual([])
+})
+
+test("draft recovery hands a conflicting inline edit to review without replacing either version", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  await savedPage(page, "Start")
+  const paragraph = page.locator("#main p").first()
+  await paragraph.click()
+  await page.keyboard.press("End")
+  await page.keyboard.insertText(" Draft.")
+  const disk = source.replace("Install the SDK.", "Changed externally.")
+  await writeFile(file, disk)
+  await button(page, "Save page").click()
+  await button(page, "Merge changes").click()
+  await expect(button(page, "Use draft")).toBeVisible()
+  await button(page, "Cancel").click()
+  await button(page, "Close Studio").click()
+  await expect(paragraph).toHaveText("Install the SDK. Draft.")
+  await expect(button(page, "Save page")).toBeEnabled()
+  await button(page, "Merge changes").click()
+  await button(page, "Use draft").click()
+  await button(page, "Use merged draft").click()
+  const candidate = source.replace("SDK.", "SDK. Draft.")
+  await expect(sourceEditor(page)).toHaveValue(candidate)
+  expect(await readFile(file, "utf8")).toBe(disk)
+  await expect.poll(() => backups(page)).toEqual([candidate])
+  await button(page, "Preview changes").click()
+  await button(page, "Save reviewed changes").click()
+  await expect.poll(() => readFile(file, "utf8")).toBe(candidate)
+  await expect(tools(page).getByRole("status").filter({ hasText: "Saved content/" })).toBeVisible()
+  await button(page, "Close Studio").click()
+  await savedPage(page, "Start")
+  await expect(paragraph).toHaveText("Install the SDK. Draft.")
+  await expect.poll(() => backups(page)).toEqual([])
+})
+
+const inspector = (page: Page) => page.getByRole("complementary", { name: "Page settings" })
+const settingsField = (page: Page, name: string) =>
+  inspector(page).getByRole("textbox", { name, exact: true })
+async function chooseSetting(page: Page, name: string, option: string) {
+  await inspector(page).getByRole("combobox", { name }).click()
+  await page.getByRole("option", { name: option, exact: true }).click()
+}
+test("page settings keep the live article and navigation, undo changes and write only after review", async ({
+  page,
+  startStudio,
+}) => {
+  const markdown =
+    "# Start\n\nInstall the SDK.\n\n## Options\n\nYour choices.\n\n## Examples\n\nTry one.\n"
+  const { url, file } = await startStudio({
+    markdown,
+    ssr: true,
+    second: true,
+    prepare: (root) =>
+      writeFile(
+        join(root, "docs.config.ts"),
+        'export default {site:{title:"Orchard",theme:{navigationPreset:"sidebar"}}}',
+      ),
+  })
+  await page.goto(new URL("/guide/start/?__docs_edit=1", url).href)
+  await savedPage(page, "Start")
+  const nav = page.locator('a[aria-current="page"]').first()
+  const toc = page.locator(".outline [data-docs-toc]").getByRole("link", { name: "Examples" })
+  await expect(toc).toBeVisible()
+  const original = await nav.elementHandle({ timeout: 2000 })
+  await button(page, "Page settings").click()
+  const panel = inspector(page)
+  await expect(panel).toBeVisible()
+  const heading = page.locator("#main h1")
+  await settingsField(page, "Title").fill("Workspace")
+  await expect(heading).toHaveText("Workspace")
+  await settingsField(page, "Description").fill("A page about workspace setup.")
+  await expect(page.locator("#main .article-lead")).toHaveText("A page about workspace setup.")
+  await button(page, "Undo setting").click()
+  await expect(page.locator("#main .article-lead")).toHaveCount(0)
+  await button(page, "Redo setting").click()
+  await expect(page.locator("#main .article-lead")).toHaveCount(1)
+  await settingsField(page, "Navigation order").fill("3")
+  await chooseSetting(page, "Automatic navigation", "Hide")
+  await expect(nav).toBeHidden()
+  await panel.getByRole("radio", { name: "Layout" }).click()
+  await chooseSetting(page, "Table of contents", "Hide")
+  await button(page, "View page").click()
+  await expect(panel).toHaveCount(0)
+  await expect(page.locator("[data-docs-toc]:visible")).toHaveCount(0)
+  await button(page, "Page settings").click()
+  await button(page, "Close page settings").click()
+  await button(page, "Discard changes").click()
+  await savedPage(page, "Start")
+  await expect(button(page, "Page settings")).toBeFocused()
+  expect(await original!.evaluate((node) => node.isConnected)).toBe(true)
+  await expect(heading).toHaveText("Start")
+  await expect(page.locator("#main .article-lead")).toHaveCount(0)
+  await expect.poll(() => backups(page)).toEqual([])
+  expect(await readFile(file, "utf8")).toBe(markdown)
+
+  await button(page, "Page settings").click()
+  await settingsField(page, "Title").fill("Workspace")
+  await settingsField(page, "Description").fill("A short description.")
+  await settingsField(page, "Navigation order").fill("3")
+  await panel.getByRole("radio", { name: "Layout" }).click()
+  await chooseSetting(page, "Table of contents", "Hide")
+  await button(page, "Preview changes").click()
+  await expect(panel).toContainText("Checks passed")
+  await expect(panel).toContainText("toc: false")
+  expect(await readFile(file, "utf8")).toBe(markdown)
+  await Promise.all([
+    page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() }),
+    button(page, "Save changes").click(),
+  ])
+  await savedPage(page, "Workspace")
+  await expect(toc).toHaveCount(0)
+  expect(await readFile(file, "utf8")).toBe(
+    '---\ndescription: "A short description."\norder: 3\npresentation: { toc: false }\n---\n\n' +
+      markdown.replace("Start", "Workspace"),
+  )
+  expect(await backups(page)).toEqual([])
+  await button(page, "Page settings").click()
+  await panel.getByRole("radio", { name: "Layout" }).click()
+  await chooseSetting(page, "Table of contents", "Inherit")
+  await button(page, "Preview changes").click()
+  await expect(panel).toContainText("Checks passed")
+  await expect(panel).toContainText("toc: false")
+  expect(await readFile(file, "utf8")).toContain("presentation: { toc: false }")
+  await Promise.all([
+    page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() }),
+    button(page, "Save changes").click(),
+  ])
+  await savedPage(page, "Workspace")
+  expect(await readFile(file, "utf8")).toBe(
+    '---\ndescription: "A short description."\norder: 3\n---\n\n' +
+      markdown.replace("Start", "Workspace"),
+  )
+  await expect(toc).toBeVisible()
+})
+
+test("page settings select the exact MDX instance, restore after reload, and leave code samples alone", async ({
+  page,
+  startStudio,
+}) => {
+  const markdown =
+    '# Start\n\n<Callout type="note" title="Example">\n\nFirst.\n\n</Callout>\n\n~~~mdx\n<Callout title="Example" />\n~~~\n\n<Callout type="note" title="Example">\n\nSecond.\n\n</Callout>\n'
+  const { url, file } = await startStudio({ markdown, mdx: true })
+  await page.goto(url)
+  await savedPage(page, "Start")
+  await button(page, "Page settings").click()
+  const panel = inspector(page)
+  await panel.getByRole("radio", { name: "Components" }).click()
+  const callouts = page.locator("#main [data-docs-callout]")
+  const second = callouts.nth(1)
+  await expect(second).toHaveAttribute("data-docs-pick-block", "")
+  const entries = panel.getByRole("button", { name: /Example Callout/ })
+  await entries.first().hover()
+  await expect(callouts.first()).toHaveAttribute("data-docs-pick-hint", "")
+  await entries.first().press("ArrowDown")
+  await expect(entries.last()).toBeFocused()
+  await expect(second).toHaveAttribute("data-docs-pick-hint", "")
+  await entries.last().press("Enter")
+  await expect(second).toHaveAttribute("data-docs-picked", "")
+  await page.keyboard.press("Escape")
+  await expect(entries.last()).toBeFocused()
+  await second.click()
+  await expect(second).toHaveAttribute("data-docs-picked", "")
+  await settingsField(page, "Title").fill('A & "B"')
+  await expect(second).toContainText('A & "B"')
+  await expect(callouts.first()).toContainText("Example")
+  await chooseSetting(page, "Callout type", "Warning")
+  await expect(second).toHaveAttribute("data-docs-callout-type", "warning")
+  const expected = markdown.replace(
+    'type="note" title="Example">\n\nSecond.',
+    'type="warning" title="A &amp; &quot;B&quot;">\n\nSecond.',
+  )
+  await expect.poll(() => backups(page)).toEqual([expected])
+  page.once("dialog", (dialog) => void dialog.accept())
+  await page.reload()
+  await button(page, "Restore draft").click()
+  await expect(panel).toBeVisible()
+  await expect(panel.getByRole("radio", { name: "Components" })).toBeChecked()
+  await expect(settingsField(page, "Title")).toHaveValue('A & "B"')
+  await expect(second).toContainText('A & "B"')
+  await expect(second).toHaveAttribute("data-docs-callout-type", "warning")
+  await button(page, "Preview changes").click()
+  await expect(panel).toContainText("Checks passed")
+  expect(await readFile(file, "utf8")).toBe(markdown)
+  await button(page, "Save changes").click()
+  await expect.poll(() => readFile(file, "utf8")).toBe(expected)
+})
+
+test("the layout panel opens the real chrome menu and edits a site link without moving it", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file, root } = await startStudio({
+    second: true,
+    prepare: (root) =>
+      writeFile(
+        join(root, "docs.config.ts"),
+        'export default {site:{title:"Orchard", theme:{navigationPreset:"sidebar", chrome:{regions:{after:[{href:"/guide/next/",label:"Read next"},{href:"/guide/start/",label:"Home"}]}}}}}',
+      ),
+  })
+  await page.goto(new URL("/guide/start/?__docs_edit=1", url).href)
+  await savedPage(page, "Start")
+  const sidebar = page.locator(".nav-desktop")
+  const link = sidebar.getByRole("link", { name: "Read next", exact: true })
+  await expect(link).toBeVisible()
+  await button(page, "Page settings").click()
+  const panel = inspector(page)
+  await panel.getByRole("radio", { name: "Layout" }).click()
+  await panel
+    .getByRole("button", { name: "Actions for Read next", exact: true })
+    .click({ timeout: 5000 })
+  const edit = page.getByRole("menuitem", { name: "Edit link" })
+  await expect(edit).toBeVisible()
+  await edit.click()
+  const form = page.getByRole("dialog", { name: "Edit link" })
+  const label = form.getByRole("textbox", { name: "Link label" })
+  await expect(label).toHaveValue("Read next")
+  await expect(form.getByRole("button", { name: "Save changes" })).toBeDisabled()
+  await label.fill("Continue")
+  await expect(sidebar.getByRole("link", { name: "Continue", exact: true })).toHaveAttribute(
+    "href",
+    "/guide/next/",
+  )
+  await form.getByRole("button", { name: "Cancel" }).click()
+  await expect(link).toBeVisible()
+  await link.hover()
+  await sidebar.getByRole("button", { name: "Actions for Read next" }).click()
+  await edit.click()
+  await label.fill("Next guide")
+  await form.getByRole("textbox", { name: "Link address" }).fill("/guide/next/#next")
+  await Promise.all([
+    page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() }),
+    form.getByRole("button", { name: "Save changes" }).click(),
+  ])
+  await savedPage(page, "Start")
+  await expect(sidebar.getByRole("link", { name: "Next guide" })).toHaveAttribute(
+    "href",
+    "/guide/next/#next",
+  )
+  expect(await readFile(join(root, "docs.config.ts"), "utf8")).toMatch(/Next guide[\s\S]*Home/)
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
+test("a narrow page can open settings through Studio, keep a draft and return to the article", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
+  await page.goto(url)
+  await studio(page)
+  await tools(page)
+    .getByRole("button", { name: "Page settings", exact: true })
+    .click({ timeout: 5000 })
+  const panel = inspector(page)
+  await expect(panel).toBeInViewport({ ratio: 1 })
+  await expect(tools(page)).toHaveCount(0)
+  await settingsField(page, "Title").fill("A local title")
+  await expect(page.locator("#main h1")).toHaveText("A local title")
+  await expect(panel.getByRole("button", { name: "Preview changes" })).toBeInViewport({ ratio: 1 })
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [768, 1024],
+    [860, 500],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await expect
+      .poll(() =>
+        panel.evaluate((node) => {
+          const box = node.getBoundingClientRect()
+          return (
+            node.clientWidth >= node.scrollWidth - 1 &&
+            box.left >= 0 &&
+            box.right <= innerWidth + 1 &&
+            box.bottom <= innerHeight + 1 &&
+            box.top >= 0
+          )
+        }),
+      )
+      .toBe(true)
+  }
+  await button(page, "Settings actions").click()
+  await page.getByRole("menuitem", { name: "Keep draft and exit" }).click()
+  await expect(panel).toHaveCount(0)
+  await expect(page.locator("#main h1")).toHaveText("Start")
+  await button(page, "Restore draft").click()
+  await expect(settingsField(page, "Title")).toHaveValue("A local title")
+  await button(page, "Close page settings").click()
+  await button(page, "Discard changes").click()
+  await expect.poll(() => backups(page)).toEqual([])
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
+test("two tabs keep independent browser drafts, including explicit deletion and undo", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  const other = await page.context().newPage()
+  try {
+    for (const tab of [page, other]) {
+      await tab.goto(url)
+      await studio(tab)
+      await button(tab, "View source").click()
+      await sourceEditor(tab).fill(source + (tab === page ? "One\n" : "Two\n"))
+    }
+    await expect
+      .poll(async () => (await backups(page)).sort())
+      .toEqual([source + "One\n", source + "Two\n"])
+    await button(other, "Discard edits").click()
+    await expect.poll(() => backups(page)).toEqual([source + "One\n"])
+    await button(other, "Undo discard").click()
+    await expect.poll(() => backups(page)).toHaveLength(2)
+    await button(page, "Source actions").click()
+    await page.getByRole("menuitem", { name: "Keep draft and return" }).click()
+    const one = tools(page)
+      .locator(".docs-studio-copy")
+      .filter({ has: page.getByRole("button", { name: "Restore" }) })
+    await expect(one).toHaveCount(2)
+    await button(other, "Discard edits").click()
+    await expect(one).toHaveCount(1)
+    await button(page, "Draft actions").click()
+    await page.getByRole("menuitem", { name: "Delete draft…" }).click()
+    await expect(page.getByRole("alertdialog")).toBeVisible()
+    await button(page, "Cancel").click()
+    expect(await backups(page)).toEqual([source + "One\n"])
+    await button(page, "Draft actions").click()
+    await page.getByRole("menuitem", { name: "Delete draft…" }).click()
+    await button(page, "Delete draft").click()
+    await expect(one).toHaveCount(0)
+    expect(await backups(page)).toEqual([])
+    expect(await readFile(file, "utf8")).toBe(source)
+  } finally {
+    await other.close()
+  }
+})
+
+async function fillStorage(page: Page) {
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith("docs-sdk:studio:draft:"))
+        throw new DOMException("Full", "QuotaExceededError")
+      write.call(this, key, value)
+    }
+  })
+}
+
+test("a full browser store never closes an unsaved source or discards the previous copy", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  await studio(page)
+  await button(page, "View source").click()
+  const original = source + "Local\n"
+  await sourceEditor(page).fill(original)
+  await expect.poll(() => backups(page)).toEqual([original])
+  await fillStorage(page)
+  await sourceEditor(page).fill(original + "More\n")
+  await expect(tools(page).getByRole("alert")).toContainText("storage is unavailable")
+  await button(page, "Source actions").click()
+  await page.getByRole("menuitem", { name: "Keep draft and return" }).click()
+  await expect(sourceEditor(page)).toHaveValue(original + "More\n")
+  expect(await backups(page)).toEqual([original])
+  await button(page, "Discard edits").click()
+  await expect.poll(() => backups(page)).toEqual([])
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
+test("a restored draft resolves multiple conflicts and rechecks a moving target", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  await studio(page)
+  await button(page, "View source").click()
+  const mine = source
+    .replace("Install the SDK.", "Local instructions.")
+    .replace("choose a collection", "choose a local source")
+  await sourceEditor(page).fill(mine)
+  await expect.poll(() => backups(page)).toEqual([mine])
+  const external = source
+    .replace("Install the SDK.", "External instructions.")
+    .replace("choose a collection", "choose an external source")
+  await writeFile(file, external)
+  page.once("dialog", (dialog) => void dialog.accept())
+  await page.reload()
+  await button(page, "Restore draft").click()
+  const panel = tools(page)
+  await expect(panel.getByRole("heading", { name: "Resolve conflict 1 / 2" })).toBeVisible()
+  await button(page, "Use draft").click()
+  await button(page, "Next unresolved").click()
+  await button(page, "Edit manually").click()
+  const manual = panel.getByRole("textbox", { name: "Merged text" })
+  await manual.fill("My partial merge.")
+  await page.reload()
+  await button(page, "Restore draft").click()
+  await expect(panel.getByRole("heading", { name: "Resolve conflict 2 / 2" })).toBeVisible()
+  await expect(manual).toHaveValue("My partial merge.")
+  await expect.poll(() => backups(page)).toEqual([mine])
+  await button(page, "Use disk").click()
+  await button(page, "Edit manually").click()
+  await expect(manual).toHaveValue("My partial merge.")
+  await button(page, "Use disk").click()
+  await button(page, "Previous conflict").click()
+  await expect(button(page, "Use draft")).toHaveAttribute("aria-pressed", "true")
+  await button(page, "Use merged draft").click()
+  const merged = external.replace("External instructions.", "Local instructions.")
+  await expect(sourceEditor(page)).toHaveValue(merged)
+  const latest = external + "Another disk change.\n"
+  await writeFile(file, latest)
+  await button(page, "Preview changes").click()
+  await expect(sourceEditor(page)).toHaveValue(merged + "Another disk change.\n")
+  await expect(panel).toContainText("Changes merged")
+  expect(await readFile(file, "utf8")).toBe(latest)
+  await expect(button(page, "Save reviewed changes")).toHaveCount(0)
+})
+
+test("page settings stay attached to the visible article during a background rebuild", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.addInitScript(() => {
+    const pending = () => {
+      document.documentElement.dataset.pendingUpdate = "true"
+    }
+    window.addEventListener("docs:dev-update", pending, true)
+    window.addEventListener("docs:before-dev-update-commit", pending, true)
+  })
+  await page.goto(url)
+  await studio(page)
+  await tools(page).getByRole("button", { name: "Page settings", exact: true }).click()
+  await settingsField(page, "Title").fill("My title")
+  const heading = page.locator("#main h1")
+  await expect(heading).toHaveText("My title")
+  const original = await heading.elementHandle()
+  const external = source.replace("# Start", "# Another title")
+  await writeFile(file, external)
+  await expect(page.locator("html")).toHaveAttribute("data-pending-update", "true", {
+    timeout: 15000,
+  })
+  await settingsField(page, "Title").fill("My next title")
+  await expect(heading).toHaveText("My next title")
+  expect(await original.evaluate((node) => node.isConnected)).toBe(true)
+  await button(page, "Preview changes").click()
+  await expect(button(page, "Merge changes")).toBeVisible()
+  await button(page, "Close page settings").click()
+  await button(page, "Keep editing").click()
+  await expect(settingsField(page, "Title")).toHaveValue("My next title")
+  await button(page, "Close page settings").click()
+  await button(page, "Keep draft").click()
+  await expect(heading).toHaveText("Another title")
+  await expect(button(page, "Restore draft")).toBeVisible()
+  await button(page, "Restore draft").click()
+  const conflict = tools(page).getByRole("region", { name: "Merge changes" })
+  await expect(conflict).toContainText("My next title")
+  await expect(conflict).toContainText("Another title")
+  await button(page, "Use draft").click({ timeout: 4000 })
+  await button(page, "Use merged draft").click()
+  await expect(sourceEditor(page)).toHaveValue(source.replace("# Start", "# My next title"))
+  expect(await readFile(file, "utf8")).toBe(external)
+})
+
+test("page settings return keyboard focus to Studio and reveal invalid fields across sections", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  const toolsPanel = await studio(page)
+  await toolsPanel.getByRole("button", { name: "Page settings" }).press("Enter")
+  const panel = inspector(page)
+  const order = settingsField(page, "Navigation order")
+  await order.fill("later")
+  await expect(order).toHaveAttribute("aria-invalid", "true")
+  await panel.getByRole("radio", { name: "Layout" }).click()
+  await page.keyboard.press("Control+s")
+  await expect(order).toBeFocused()
+  await expect(order).toHaveValue("later")
+  await button(page, "View page").focus()
+  await page.keyboard.press("Control+z")
+  await expect(order).toHaveValue("")
+  await page.keyboard.press("Control+Shift+z")
+  await expect(order).toHaveValue("later")
+  await page.keyboard.press("Escape")
+  await button(page, "Discard changes").press("Enter")
+  await expect(button(page, "Studio")).toBeFocused()
+  await expect.poll(() => backups(page)).toEqual([])
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
+test("the layout editor changes existing dimension and navigation view controls in place", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file, root } = await startStudio({
+    second: true,
+    prepare: (root) =>
+      writeFile(
+        join(root, "docs.config.ts"),
+        `import { nav } from "@docs-sdk-dev/core"
+const brand = { palette: "green" }
+export default {
+  dimensions: {platform: {kind: "preference", values: ["Desktop", "Tablet"], default: "Desktop", persistence: "local"}},
+  site: {
+    title: "Orchard",
+    navigation: {views: {shortcuts: [nav.document("guide/start"), nav.document("guide/next")]}},
+    theme: {...brand, navigationPreset:"sidebar", chrome: {regions: {
+      before: [{dimension:"platform",label:"Device",presentation:"segmented"}],
+      after: [{view:"shortcuts", label:"Guide", presentation:"picker", /* Top level */ depth:1}]
+    }}}
+  }
+}`,
+      ),
+  })
+  await page.goto(new URL("/guide/start/?__docs_edit=1", url).href)
+  for (const [name, action, next, presentation] of [
+    ["Device", "Edit dimension selector", "Platform", "Picker"],
+    ["Guide", "Edit navigation view", "Chapters", "List"],
+  ] as const) {
+    await savedPage(page, "Start")
+    await button(page, "Page settings").click()
+    const panel = inspector(page)
+    await panel.getByRole("radio", { name: "Layout" }).click()
+    await panel
+      .getByRole("button", { name: "Actions for " + name, exact: true })
+      .click({ timeout: 5000 })
+    await page.getByRole("menuitem", { name: action }).click()
+    const form = page.getByRole("dialog", { name: action })
+    const label = form.getByRole("textbox", { name: "Label" })
+    await expect(label).toHaveValue(name)
+    const save = form.getByRole("button", { name: "Save changes" })
+    await expect(save).toBeDisabled()
+    await label.fill(next)
+    await form.getByRole("combobox", { name: "Presentation" }).click()
+    await page.getByRole("option", { name: presentation, exact: true }).click()
+    await Promise.all([
+      page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() }),
+      save.click(),
+    ])
+  }
+  await savedPage(page, "Start")
+  const config = await readFile(join(root, "docs.config.ts"), "utf8")
+  expect(config).toMatch(/Platform[\s\S]*picker[\s\S]*Chapters[\s\S]*list/)
+  expect(config).toContain("...brand, navigationPreset:")
+  expect(config).toContain('presentation:"list", /* Top level */ depth:1')
+  expect(await readFile(file, "utf8")).toBe(source)
+  await button(page, "Page settings").click()
+  const panel = inspector(page)
+  await panel.getByRole("radio", { name: "Layout" }).click()
+  for (const item of ["Platform", "Chapters"])
+    await expect(
+      panel.getByRole("button", { name: "Actions for " + item, exact: true }),
+    ).toBeVisible()
+})
+
+test("a full browser store preserves the last inline backup when accepting a manual merge", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  await savedPage(page, "Start")
+  await page.locator("#main p").first().click()
+  await page.keyboard.press("End")
+  await page.keyboard.insertText(" More.")
+  const mine = source.replace("SDK.", "SDK. More.")
+  await expect.poll(() => backups(page)).toEqual([mine])
+  const disk = source.replace("Install the SDK.", "Check the SDK.")
+  await writeFile(file, disk)
+  await button(page, "Save page").click()
+  await button(page, "Merge changes").click()
+  await button(page, "Edit manually").click()
+  const manual = tools(page).getByRole("textbox", { name: "Merged text" })
+  await manual.fill("Install and check the SDK.")
+  await fillStorage(page)
+  await button(page, "Use merged draft").click()
+  await expect(sourceEditor(page)).toHaveValue(source.replace("Install", "Install and check"))
+  await expect(tools(page).getByRole("alert")).toContainText("storage is unavailable")
+  expect(await backups(page)).toEqual([mine])
+  expect(await readFile(file, "utf8")).toBe(disk)
+  await button(page, "Discard edits").click()
+  await expect.poll(() => backups(page)).toEqual([])
+})
+
+test("draft recovery does not reuse stale conflict choices after another disk change", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, file } = await startStudio()
+  await page.goto(url)
+  await studio(page)
+  await button(page, "View source").click()
+  const mine = source.replace("Install", "Download")
+  await sourceEditor(page).fill(mine)
+  await writeFile(file, source.replace("Install", "Check"))
+  await button(page, "Preview changes").click()
+  await button(page, "Use disk").click()
+  await expect(button(page, "Use disk")).toHaveAttribute("aria-pressed", "true")
+  const latest = source.replace("Install", "Update")
+  await writeFile(file, latest)
+  page.once("dialog", (dialog) => void dialog.accept())
+  await page.reload()
+  await button(page, "Restore draft").click()
+  await expect(tools(page)).toContainText("The file changed again")
+  await expect(button(page, "Use disk")).toHaveAttribute("aria-pressed", "false")
+  await expect(button(page, "Use draft")).toHaveAttribute("aria-pressed", "false")
+  await expect(tools(page)).toContainText("Update the SDK.")
+  expect(await readFile(file, "utf8")).toBe(latest)
+  expect(await backups(page)).toEqual([mine])
+})
+
+test("keeping a draft recreates a missing browser copy without losing later edits", async ({
+  page,
+  startStudio,
+}) => {
+  const { url } = await startStudio()
+  await page.goto(url)
+  await studio(page)
+  await button(page, "View source").click()
+  const mine = source + "New paragraph.\n"
+  await sourceEditor(page).fill(mine)
+  await expect.poll(() => backups(page)).toEqual([mine])
+  const other = await page.context().newPage()
+  try {
+    await other.goto(url)
+    await other.evaluate(() => localStorage.clear())
+    await expect.poll(() => backups(other)).toEqual([mine])
+    const latest = mine + "Afterwards.\n"
+    await sourceEditor(page).fill(latest)
+    await expect.poll(() => backups(page)).toEqual([latest])
+    await page.evaluate(() => localStorage.clear())
+    await button(page, "Source actions").click()
+    await page.getByRole("menuitem", { name: "Keep draft and return" }).click()
+    await expect(tools(page).getByRole("button", { name: "Restore", exact: true })).toBeVisible()
+    expect(await backups(page)).toEqual([latest])
+  } finally {
+    await other.close()
+  }
+})
+
+test("Studio keeps a single add button and edits product tabs in the real header", async ({
+  page,
+  startStudio,
+}) => {
+  const initial = `import { nav } from "@docs-sdk-dev/core"
+const brand = { palette: "green" }
+export default {
+  site: {
+    title: "Orchard",
+    navigation: {views: {products: [
+      nav.group("Guide", [
+        nav.group("Learn", [nav.document("guide/start")], { id: "learn", role: "section" }),
+        nav.group("Write", [nav.document("guide/next")], { id: "write", role: "section" }),
+      ], { id: "guide", role: "product" })
+    ]}},
+    theme: {
+      ...brand,
+      chrome: {
+        tree: { view: "products", depth: 2 },
+        regions: {
+          brand: [{ view: "products", presentation: "brand" }],
+          primary: [{ view: "products", /* sections */ depth: 1, presentation: 'tabs' }],
+        },
+      },
+    },
+  },
+}`
+  const { url, file, root } = await startStudio({
+    second: true,
+    prepare: (root) => writeFile(join(root, "docs.config.ts"), initial),
+  })
+  await page.goto(new URL("/guide/start/?__docs_edit=1", url).href)
+  await savedPage(page, "Start")
+  const nav = page.locator(".bar .docs-product-sections")
+  await expect(nav.getByRole("link", { name: "Learn" })).toBeVisible()
+  const plus = page.locator(".docs-dev-layout-add:visible")
+  await expect(plus).toHaveCount(1)
+  await expect(plus).toHaveAccessibleName("Add item")
+  await nav.dispatchEvent("dragstart", {
+    dataTransfer: await page.evaluateHandle(() => new DataTransfer()),
+  })
+  await expect(page.locator('[data-layout-region="article"][data-dragging]')).toBeVisible()
+  await nav.dispatchEvent("dragend")
+  await expect(plus).toHaveCount(1)
+  await button(page, "Page settings").click()
+  const panel = inspector(page)
+  await panel.getByRole("radio", { name: "Layout" }).click()
+  await panel.getByRole("button", { name: "Add item", exact: true }).click()
+  const popover = page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("combobox", { name: "Placement" }) })
+  const link = popover.getByRole("textbox", { name: "Link label" })
+  await link.fill("Start here")
+  await popover.getByRole("textbox", { name: "Link address" }).fill("/guide/start/")
+  await popover.getByRole("combobox", { name: "Placement" }).click()
+  await page.getByRole("option", { name: "Article header" }).click()
+  await expect(link).toHaveValue("Start here")
+  await expect(popover.getByRole("textbox", { name: "Link address" })).toHaveValue("/guide/start/")
+  await popover.getByRole("button", { name: "Cancel" }).click()
+  await expect(plus).toBeFocused()
+  await nav.hover()
+  await nav.getByRole("button", { name: "Actions for products" }).click()
+  await page.getByRole("menuitem", { name: "Edit navigation view" }).click()
+  const form = page.getByRole("dialog", { name: "Edit navigation view" })
+  await form.getByRole("combobox", { name: "Presentation" }).click()
+  await page.getByRole("option", { name: "Links", exact: true }).click()
+  await Promise.all([
+    page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() }),
+    form.getByRole("button", { name: "Save changes" }).click(),
+  ])
+  await savedPage(page, "Start")
+  await expect(page.locator('.bar .docs-composition[data-region="primary"]')).toBeVisible()
+  expect(await readFile(join(root, "docs.config.ts"), "utf8")).toBe(
+    initial.replace("'tabs'", "'links'"),
+  )
+  expect(await readFile(file, "utf8")).toBe(source)
+})
+
 test.describe("Studio on touch screens", () => {
   test.use({ hasTouch: true })
+  test("adding a control shows the full placement and keeps its selection through rotation", async ({
+    page,
+    startStudio,
+  }) => {
+    const initial = `export default {
+      dimensions: {platform: {kind: "preference", values: ["Desktop", "Tablet"], default: "Desktop", persistence: "local"}},
+      site: {title: "Orchard"}
+    }`
+    const { url, root } = await startStudio({
+      prepare: (root) => writeFile(join(root, "docs.config.ts"), initial),
+    })
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto(new URL("/guide/start/?__docs_edit=1", url).href)
+    await savedPage(page, "Start")
+    const add = button(page, "Add item")
+    await expect(add).toBeVisible()
+    await add.tap()
+    const form = page.getByRole("dialog", { name: "Add item", exact: true })
+    const placement = form.getByRole("combobox", { name: "Placement" })
+    await placement.tap()
+    await page.getByRole("option", { name: "Above sidebar navigation" }).tap()
+    const value = placement.locator('[data-slot="select-value"]')
+    await expect(value).toHaveText("Above sidebar navigation")
+    await expect.poll(() => value.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await form.getByRole("combobox", { name: "Item type" }).tap()
+    await page.getByRole("option", { name: "Dimension selector" }).tap()
+    const dimension = form.getByRole("combobox", { name: "Dimension", exact: true })
+    await expect(dimension).toHaveText("Choose…")
+    const apply = form.getByRole("button", { name: "Add item", exact: true })
+    await expect(apply).toBeDisabled()
+    await dimension.tap()
+    await page.getByRole("option", { name: "platform", exact: true }).tap()
+    await expect(dimension).toHaveText("platform")
+    await page.setViewportSize({ width: 568, height: 320 })
+    await expect(apply).toBeEnabled()
+    await expect(form).toBeInViewport({ ratio: 0.99 })
+    await expect(dimension).toHaveText("platform")
+    await form.getByRole("button", { name: "Cancel" }).tap()
+    await expect(form).toHaveCount(0)
+    expect(await readFile(join(root, "docs.config.ts"), "utf8")).toBe(initial)
+  })
+
+  for (const dock of [4, 1])
+    test(
+      "the selected card stays visible with dock " + dock + " through rotation",
+      async ({ page, startStudio }) => {
+        const markdown =
+          "# Start\n\n" +
+          "A longer introduction.\n\n".repeat(15) +
+          '<Cards>\n  <Card title="Read later" description="An example" href="/guide/start/" />\n</Cards>\n'
+        const { url, file } = await startStudio({ markdown, mdx: true })
+        await page.setViewportSize({ width: 375, height: 706 })
+        await page.addInitScript(
+          (dock) => localStorage.setItem("docs-sdk:dev-toolbar", JSON.stringify({ dock })),
+          dock,
+        )
+        await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
+        await page.goto(url)
+        await studio(page)
+        await tools(page).getByRole("button", { name: "Page settings", exact: true }).tap()
+        const panel = inspector(page)
+        await panel.getByRole("radio", { name: "Components" }).tap()
+        await panel.getByRole("button", { name: /Read later/ }).tap()
+        await settingsField(page, "Title").fill("Read the guide")
+        const selected = page.locator("#main [data-docs-picked]")
+        await expect(selected).toContainText("Read the guide")
+        for (const [width, height] of [
+          [375, 706],
+          [844, 390],
+          [568, 320],
+          [320, 568],
+          [768, 1024],
+          [390, 844],
+        ] as const) {
+          await page.setViewportSize({ width, height })
+          await expect
+            .poll(
+              () =>
+                selected.evaluate((card) => {
+                  const rect = card.getBoundingClientRect()
+                  const main = card.closest("main")!.getBoundingClientRect()
+                  const panel = document.querySelector(".docs-arrange")!
+                  const dock = document.querySelector(".docs-arrange-dock")!
+                  const tray = panel.getBoundingClientRect()
+                  const tools = dock.getBoundingClientRect()
+                  return {
+                    visible:
+                      rect.top >= Math.max(0, main.top) - 1 &&
+                      rect.bottom <= Math.min(innerHeight, main.bottom) + 1,
+                    unobstructed: rect.bottom <= tray.top || rect.right <= tray.left,
+                    fit:
+                      tray.left >= 0 &&
+                      tray.top >= 0 &&
+                      tray.right <= innerWidth + 1 &&
+                      (tray.bottom <= tools.top || tools.bottom <= tray.top) &&
+                      tools.bottom <= innerHeight + 1,
+                    overflow:
+                      panel.scrollWidth > panel.clientWidth + 1 ||
+                      dock.scrollWidth > dock.clientWidth + 1,
+                  }
+                }),
+              { message: width + "x" + height },
+            )
+            .toEqual({ visible: true, unobstructed: true, fit: true, overflow: false })
+        }
+        await button(page, "View page").tap()
+        await expect(panel).toHaveCount(0)
+        await expect(
+          page.locator("#main").getByText("Read the guide", { exact: true }),
+        ).toBeVisible()
+        await button(page, "Page settings").tap()
+        await expect(settingsField(page, "Title")).toHaveValue("Read the guide")
+        await button(page, "Close page settings").tap()
+        await button(page, "Discard changes").tap()
+        await expect(page.locator("#main").getByText("Read later", { exact: true })).toBeVisible()
+        expect(await readFile(file, "utf8")).toBe(markdown)
+      },
+    )
+
   test("the edit switch protects unsaved work without moving Save to another row", async ({
     page,
     startStudio,
@@ -2120,4 +3061,133 @@ test("Studio keeps a narrow custom layout intact and protects source drafts on e
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(await readFile(file, "utf8")).toBe(source)
   expect(failures).toEqual([])
+})
+
+test("page settings pick hydrated widgets and restore their live text and behavior on cancel", async ({
+  page,
+  startStudio,
+}) => {
+  const markdown = [
+    "# Start",
+    '<Tabs>\n<Tab value="npm">\n\nFirst command.\n\n</Tab>\n<Tab value="bun" title="Bun">\n\nOther command.\n\n</Tab>\n</Tabs>',
+    '<Tabs items={["Install","Run"]}>\n<Tab>\n\nOne\n\n</Tab>\n<Tab>\n\nTwo\n\n</Tab>\n</Tabs>',
+    '<Accordions type="single">\n<Accordion id="options" title="How to use it?">\n\nOptions.\n\n</Accordion>\n</Accordions>',
+    '<Files>\n  <Folder name="app" defaultOpen>\n    <File name="docs.ts" />\n  </Folder>\n</Files>',
+    '<Changelog>\n<Release version="v1.0" date="2026-01-02">\n\n- Added a feature.\n\n</Release>\n</Changelog>\n',
+  ].join("\n\n")
+  const { url, file } = await startStudio({ markdown, mdx: true, ssr: true })
+  await page.goto(url)
+  await savedPage(page, "Start")
+  const main = page.locator("#main")
+  const tab = main.getByRole("tab", { name: "Bun" })
+  const accordion = main.getByRole("button", { name: "How to use it?" })
+  await expect(tab).toBeVisible()
+  await expect(accordion).toBeVisible()
+  await button(page, "Page settings").click()
+  const panel = inspector(page)
+  await panel.getByRole("radio", { name: "Components" }).click()
+  await panel.locator(".docs-arrange-block").filter({ hasText: "Install" }).click({ timeout: 4500 })
+  const inheritedTitle = settingsField(page, "Title")
+  await expect(inheritedTitle).toHaveAttribute("placeholder", "Install")
+  await expect(inheritedTitle).not.toHaveAttribute("aria-invalid", "true")
+  await inheritedTitle.fill("Setup")
+  await expect(main.getByRole("tab", { name: "Setup" })).toBeVisible()
+  await inheritedTitle.fill("")
+  await expect(main.getByRole("tab", { name: "Install" })).toBeVisible()
+  for (const [text, field, value] of [
+    ["Bun", "Title", "Run Bun"],
+    ["How to use it?", "Title", "How does it work?"],
+    ["app/", "Name", "src"],
+    ["docs.ts", "Name", "site.ts"],
+    ["v1.0", "Version", "v1.1"],
+  ] as const) {
+    const block = main.getByText(text, { exact: true })
+    await expect
+      .poll(() => block.evaluate((node) => !!node.closest("[data-docs-pick-block]")))
+      .toBe(true)
+    await block.click()
+    await expect(settingsField(page, field)).toHaveValue(text === "app/" ? "app" : text)
+    await settingsField(page, field).fill(value)
+    await expect(
+      main.getByText(text === "app/" ? value + "/" : value, { exact: true }),
+    ).toBeVisible()
+  }
+  const date = settingsField(page, "Date")
+  await date.fill("2026-02-29")
+  await expect(date).toHaveAttribute("aria-invalid", "true")
+  await button(page, "Check fields").click()
+  await expect(date).toBeFocused()
+  await date.fill("2026-02-28")
+  await expect(main.locator("time")).toHaveAttribute("datetime", "2026-02-28")
+  await button(page, "Preview changes").click()
+  await expect(panel).toContainText("Checks passed")
+  await button(page, "Back").click()
+  await button(page, "Close page settings").click()
+  await button(page, "Discard changes").click()
+  await expect(main.locator("[data-docs-pick-block]")).toHaveCount(0)
+  await expect(main.locator("time")).toHaveAttribute("datetime", "2026-01-02")
+  await expect(main.getByText("docs.ts", { exact: true })).toBeVisible()
+  await expect(tab).toHaveAttribute("aria-selected", "false")
+  await tab.click()
+  await expect(main.getByText("Other command.")).toBeVisible()
+  await accordion.click()
+  await expect(accordion).toHaveAttribute("aria-expanded", "true")
+  await expect.poll(() => backups(page)).toEqual([])
+  expect(await readFile(file, "utf8")).toBe(markdown)
+})
+
+test("draft recovery restores several fields with native undo and sends structural edits to source", async ({
+  page,
+  startStudio,
+}) => {
+  const markdown =
+    '---\ndescription: "Original description"\n---\n\n# Start\n\nFirst paragraph.\n\nSecond paragraph.\n'
+  const { url, file } = await startStudio({ markdown })
+  await page.goto(url)
+  await savedPage(page, "Start")
+  const main = page.locator("#main")
+  const heading = main.locator("h1")
+  const first = main.locator("p").filter({ hasText: "First paragraph." })
+  const second = main.locator("p").filter({ hasText: "Second paragraph." })
+  const lead = main.locator(".article-lead")
+  async function append(block: typeof heading, text: string) {
+    await block.click()
+    await block.evaluate((node) => {
+      const selection = getSelection()!
+      selection.selectAllChildren(node)
+      selection.collapseToEnd()
+    })
+    await page.keyboard.insertText(text)
+  }
+  await append(heading, " here")
+  await append(lead, ' Read "now".')
+  await append(first, " 汉字")
+  await append(second, " Use [brackets].")
+  await expect.poll(async () => (await backups(page)).length).toBe(1)
+  await expect(second).toContainText("[brackets]")
+  await button(page, "Exit Edit mode").click()
+  await button(page, "Keep draft").click()
+  await button(page, "Restore draft").click()
+  await expect(tools(page)).toHaveCount(0)
+  await expect(heading).toHaveText("Start here")
+  await expect(lead).toHaveText('Original description Read "now".')
+  await expect(first).toHaveText("First paragraph. 汉字")
+  await expect(second).toHaveText("Second paragraph. Use [brackets].")
+  for (let step = 0; step < 4; step++) await page.keyboard.press("ControlOrMeta+z")
+  await expect(heading).toHaveText("Start")
+  await expect(lead).toHaveText("Original description")
+  await expect(first).toHaveText("First paragraph.")
+  await expect(second).toHaveText("Second paragraph.")
+  await expect.poll(() => backups(page)).toEqual([])
+  await append(first, " New")
+  await page.keyboard.press("Enter")
+  await page.keyboard.insertText("Third paragraph.")
+  await expect.poll(async () => (await backups(page))[0]).toContain("Third paragraph.")
+  const [stored] = await backups(page)
+  await button(page, "Exit Edit mode").click()
+  await button(page, "Keep draft").click()
+  await button(page, "Restore draft").click()
+  await expect(sourceEditor(page)).toHaveValue(stored!)
+  await expect(first).toHaveText("First paragraph.")
+  expect(await readFile(file, "utf8")).toBe(markdown)
 })

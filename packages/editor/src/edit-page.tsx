@@ -26,15 +26,21 @@ type Request = <T>(operation: string, payload: unknown) => Promise<T>
 
 type Studio = {
   text(english: string, chinese: string): string
-  draft?(value?: {
-    dirty: boolean
-    editor: {
-      file: string
-      revision: string
-      read(): string | undefined
-      append(node: HTMLElement, parts: (string | { code: string })[]): boolean
-    }
-  }): void
+  draft?(
+    value?: {
+      dirty: boolean
+      editor: {
+        file: string
+        revision: string
+        original: string
+        read(): string | undefined
+        restore(candidate: string): boolean
+        transfer(): void
+        append(node: HTMLElement, parts: (string | { code: string })[]): boolean
+      }
+    },
+    action?: "keep" | "clear" | "conflict",
+  ): boolean | void
 }
 
 export function openPageEditor(
@@ -162,54 +168,63 @@ function PageEditor(props: {
   let toolbar: ReturnType<typeof selectionToolbar> | undefined
   let closed = false
   const publish = untrack(() => props.studio?.draft)
+  let latestEditor: object | undefined
   function changed(dirty: boolean, current = source()) {
     setDirty(dirty)
     if (!current || !surface || !publish) return
-    publish({
-      dirty,
-      editor: {
-        file: current.file,
-        revision: current.revision,
-        read: () => (surface?.composing ? undefined : surface?.draft()),
-        append(node, parts) {
-          if (
-            closed ||
-            isDirty() ||
-            busy() ||
-            surface?.composing ||
-            !props.article.contains(node) ||
-            !node.matches('p[data-docs-editor-field="paragraph"]')
-          )
-            return false
-          // One native edit keeps Undo and Redo in the same history as typing.
-          // Source-derived identifiers enter the DOM as text only.
-          const fragment = document.createElement("span")
-          for (const part of parts) {
-            // Preserve leading separation through insertHTML whitespace folding.
-            // The editor normalizes nonbreaking spaces back to source spaces.
-            if (typeof part === "string")
-              fragment.append(fragment.firstChild ? part : part.replace(/^ /, "\u00a0"))
-            else {
-              const code = document.createElement("code")
-              code.textContent = part.code
-              fragment.append(code)
-            }
-          }
-          props.article.focus({ preventScroll: true })
-          document.getSelection()?.collapse(node, node.childNodes.length)
-          const inserted = document.execCommand("insertHTML", false, fragment.innerHTML)
-          if (!inserted) return false
-          restoreParagraphPaint(node)
-          try {
-            if (surface && surface.draft() !== current.source) return true
-          } catch {
-            // Roll back an unsupported browser insertion, keeping the original draft.
-          }
-          document.execCommand("undo")
-          return false
-        },
+    const editor: NonNullable<Parameters<typeof publish>[0]>["editor"] = {
+      file: current.file,
+      revision: current.revision,
+      original: current.source,
+      read: () => (surface?.composing ? undefined : surface?.draft()),
+      restore(candidate) {
+        if (closed || isDirty() || busy() || !surface || surface.composing) return false
+        return surface.restore(candidate)
       },
-    })
+      transfer() {
+        setDirty(false)
+        publish(undefined, "clear")
+      },
+      append(node, parts) {
+        if (
+          closed ||
+          isDirty() ||
+          busy() ||
+          surface?.composing ||
+          !props.article.contains(node) ||
+          !node.matches('p[data-docs-editor-field="paragraph"]')
+        )
+          return false
+        // One native edit keeps Undo and Redo in the same history as typing.
+        // Source-derived identifiers enter the DOM as text only.
+        const fragment = document.createElement("span")
+        for (const part of parts) {
+          // Preserve leading separation through insertHTML whitespace folding.
+          // The editor normalizes nonbreaking spaces back to source spaces.
+          if (typeof part === "string")
+            fragment.append(fragment.firstChild ? part : part.replace(/^ /, "\u00a0"))
+          else {
+            const code = document.createElement("code")
+            code.textContent = part.code
+            fragment.append(code)
+          }
+        }
+        props.article.focus({ preventScroll: true })
+        document.getSelection()?.collapse(node, node.childNodes.length)
+        const inserted = document.execCommand("insertHTML", false, fragment.innerHTML)
+        if (!inserted) return false
+        restoreParagraphPaint(node)
+        try {
+          if (surface && surface.draft() !== current.source) return true
+        } catch {
+          // Roll back an unsupported browser insertion, keeping the original draft.
+        }
+        document.execCommand("undo")
+        return false
+      },
+    }
+    latestEditor = editor
+    publish({ dirty, editor })
   }
   onCleanup(() => {
     closed = true
@@ -317,9 +332,21 @@ function PageEditor(props: {
       const { review } = await props.request<{ review: string }>("preview", edit)
       setStatus(text("Saving and updating the page…", "正在保存并刷新页面…"))
       await props.request("apply", { ...edit, review })
+      publish?.(undefined, "clear")
       props.finish("saved")
     } catch (error) {
       failure(error)
+      if (publish && !closed) {
+        const disk = await props
+          .request<Pick<EditSource, "revision">>("source", {
+            file: current.file,
+          })
+          .catch(() => undefined)
+        if (disk && !closed && disk.revision !== current.revision) {
+          publish(undefined, "conflict")
+          setStatus("")
+        }
+      }
       setBusy(false)
     }
   }
@@ -328,7 +355,9 @@ function PageEditor(props: {
   window.addEventListener(
     "docs:before-layout-write",
     (event) => {
-      if (isDirty() || busy() || surface?.composing) event.preventDefault()
+      const transferring =
+        latestEditor && event instanceof CustomEvent && event.detail === latestEditor
+      if ((isDirty() && !transferring) || busy() || surface?.composing) event.preventDefault()
     },
     { signal: shortcuts.signal },
   )
@@ -564,17 +593,36 @@ function PageEditor(props: {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {text(
-                "You’ll lose the unsaved changes on this page.",
-                "此页面尚未保存的修改将会丢失。",
+                "Keep a draft in this browser to continue later, or discard your edits.",
+                "可以把草稿保留在这个浏览器中，稍后继续编辑。",
               )}
             </AlertDialogDescription>
             <div class="docs-studio-actions">
               <AlertDialogClose>{text("Keep editing", "继续编辑")}</AlertDialogClose>
+              <Show when={publish}>
+                <AlertDialogClose
+                  onClick={() => {
+                    if (publish?.(undefined, "keep")) props.finish("discard")
+                    else
+                      setStatus(
+                        text(
+                          "Couldn't keep a draft. Your edits are still here.",
+                          "草稿未能保留，修改仍在本页。",
+                        ),
+                      )
+                  }}
+                >
+                  {text("Keep draft", "保留草稿")}
+                </AlertDialogClose>
+              </Show>
               <AlertDialogClose
                 value="confirm"
                 data-variant="danger"
                 data-agent-confirm={text("Discard unsaved edits", "放弃未保存的修改")}
-                onClick={() => props.finish("discard")}
+                onClick={() => {
+                  publish?.(undefined, "clear")
+                  props.finish("discard")
+                }}
               >
                 {text("Discard changes", "放弃修改")}
               </AlertDialogClose>

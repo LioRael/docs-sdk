@@ -13,7 +13,7 @@ import {
   MenuTrigger,
 } from "@ui-sdk/solid/menu"
 import { Popover, PopoverContent, PopoverTitle } from "@ui-sdk/solid/popover"
-import { createSignal, For, onCleanup, Show, untrack } from "solid-js"
+import { createEffect, createSignal, For, onCleanup, Show, untrack } from "solid-js"
 import type { ChromeItem, ChromeRegion, SiteThemeChrome } from "@docs-sdk-dev/core/theme"
 import { Select } from "./control-select.ts"
 
@@ -99,6 +99,7 @@ const rowRegions: readonly ChromeRegion[] = [
 ]
 
 export function LayoutEditor(props: {
+  studio?: boolean
   text(english: string, chinese?: string): string
   request: <T>(operation: string, payload: unknown) => Promise<T>
   refresh(): void
@@ -112,6 +113,7 @@ export function LayoutEditor(props: {
   const [layout, setLayout] = createSignal<Layout>()
   const [region, setRegion] = createSignal<ChromeRegion>("actions")
   const [anchor, setAnchor] = createSignal<HTMLElement>()
+  const [editing, setEditing] = createSignal<ItemControl>()
   const [placements, setPlacements] = createSignal<typeof regionOptions>([])
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal("")
@@ -163,6 +165,7 @@ export function LayoutEditor(props: {
   }
 
   function selectRegion(name: ChromeRegion) {
+    setEditing(undefined)
     setRegion(name)
     setKind("link")
     setChoice("")
@@ -172,11 +175,25 @@ export function LayoutEditor(props: {
     setError("")
   }
 
+  function changePlacement(value: string | null) {
+    if (!value || !Object.hasOwn(names, value)) return
+    setRegion(value as ChromeRegion)
+    setError("")
+    // Keep typed links and selector options when only their placement changes.
+    if (!kinds().some((item) => item.value === kind())) {
+      setKind("link")
+      setChoice("")
+    } else if (kind() === "action" && !allowedActions().some((item) => item === choice())) {
+      setChoice("")
+    }
+  }
+
   function open(name: ChromeRegion, trigger: HTMLElement) {
     setPlacements(
       name === "actions"
         ? regionOptions.filter(
             ({ value }) =>
+              props.studio ||
               value === name ||
               !mounts().some(
                 ({ region, node }) => region === value && node.getClientRects().length,
@@ -193,6 +210,46 @@ export function LayoutEditor(props: {
     setAnchor(undefined)
     trigger?.focus({ preventScroll: true })
   }
+
+  function editName(item: ChromeItem) {
+    if ("href" in item) return props.text("Edit link", "编辑链接")
+    if ("view" in item) return props.text("Edit navigation view", "编辑导航视图")
+    return props.text("Edit dimension selector", "编辑维度选择器")
+  }
+  function editItem(control: ItemControl) {
+    const { item, source, mount } = control
+    if (!("href" in item || "dimension" in item || "view" in item)) return
+    setPlacements([])
+    selectRegion(source.region)
+    setEditing(control)
+    setLabel(item.label ?? "")
+    if ("href" in item) setHref(item.href)
+    else {
+      setKind("dimension" in item ? "dimension" : "view")
+      setChoice("dimension" in item ? item.dimension : item.view)
+      setPresentation(item.presentation ?? "default")
+    }
+    setAnchor(mount.querySelector("button") ?? control.anchor)
+  }
+  // Keep the same link, icon and destination while typing its new label.
+  createEffect(
+    () => ({ control: anchor() && editing(), value: label() }),
+    ({ control, value }) => {
+      if (!control || !("href" in control.item)) return
+      const original = control.item.label
+      const link = control.mount.parentElement?.querySelector("a")
+      const node =
+        link &&
+        Array.from(link.childNodes).find(
+          (child) => child.nodeType === Node.TEXT_NODE && child.textContent === original,
+        )
+      if (!node || !value.trim()) return
+      node.textContent = value
+      return () => {
+        node.textContent = original
+      }
+    },
+  )
 
   async function save(changes: Regions, destination?: Destination) {
     const current = layout()
@@ -324,6 +381,8 @@ export function LayoutEditor(props: {
         ? append("actions", header, null, true)
         : append("actions", header.querySelector<HTMLElement>(".ui-header-actions") ?? header)
       : undefined
+    if (props.studio && headerTools && header?.getClientRects().length)
+      headerTools.dataset.layoutPicker = ""
     for (const region of Object.keys(names) as ChromeRegion[]) {
       if (region === "outlineActions") continue
       const selector = `.docs-composition[data-region="${region}"]`
@@ -356,7 +415,21 @@ export function LayoutEditor(props: {
           append(region, outline, outline.firstElementChild)
       } else if (region === "primary") {
         const navigation = header?.querySelector<HTMLElement>("[data-docs-nav=primary]")
-        if (navigation?.parentElement)
+        if (navigation?.matches(".docs-product-sections")) {
+          // A single unlabelled tabs view can render as product sections
+          // instead of a composition. Keep its controls in the same grid row.
+          const anchor = append(region, navigation)
+          const item = regions.primary?.[0]
+          if (
+            regions.primary?.length === 1 &&
+            item &&
+            "view" in item &&
+            item.presentation === "tabs" &&
+            !item.label &&
+            !item.when
+          )
+            register(navigation, { region, index: 0 }, anchor)
+        } else if (navigation?.parentElement)
           append(region, navigation.parentElement, navigation.nextElementSibling)
       }
     }
@@ -396,6 +469,10 @@ export function LayoutEditor(props: {
     }
     setMounts(controls)
     setItemControls(rows)
+    if (props.studio)
+      requestAnimationFrame(() => {
+        if (live) window.dispatchEvent(new Event("docs:layout-ready"))
+      })
   }
 
   function dropTarget(event: DragEvent) {
@@ -538,6 +615,12 @@ export function LayoutEditor(props: {
       ? [{ value: "action", label: props.text("Built-in action", "内置操作") }]
       : []),
   ]
+  function choiceLabel() {
+    if (!props.studio) return props.text("Available items", "可选项目")
+    if (kind() === "view") return props.text("View", "视图")
+    if (kind() === "dimension") return props.text("Dimension", "维度")
+    return props.text("Action", "操作")
+  }
   const choices = () =>
     kind() === "action"
       ? allowedActions().map((action) => ({
@@ -549,6 +632,7 @@ export function LayoutEditor(props: {
           label: value,
         }))
   const presentations = () => [
+    ...(editing() ? [{ value: "default", label: props.text("Default", "默认") }] : []),
     ...(kind() === "view" ? [{ value: "tree", label: props.text("Tree", "树形") }] : []),
     { value: "picker", label: props.text("Picker", "选择器") },
     { value: "links", label: props.text("Links", "链接") },
@@ -556,12 +640,46 @@ export function LayoutEditor(props: {
     { value: "segmented", label: props.text("Segmented control", "分段控件") },
     { value: "list", label: props.text("List", "列表") },
   ]
-  const canAdd = () => Boolean(kind() === "link" ? label().trim() && href().trim() : choice())
+  function canAdd() {
+    const item = editing()?.item
+    if (kind() === "link")
+      return (
+        !!(label().trim() && href().trim()) &&
+        (!item || !("href" in item) || item.href !== href().trim() || item.label !== label().trim())
+      )
+    if (!choice()) return false
+    if (item && ("dimension" in item || "view" in item))
+      return (
+        choice() !== ("dimension" in item ? item.dimension : item.view) ||
+        presentation() !== (item.presentation ?? "default") ||
+        label().trim() !== (item.label ?? "")
+      )
+    return true
+  }
 
   function add(event: SubmitEvent) {
     event.preventDefault()
     const name = region()
     if (!canAdd()) return
+    const current = editing()
+    if (current) {
+      const item = { ...current.item }
+      if ("href" in item) {
+        item.href = href().trim()
+        item.label = label().trim()
+      } else if ("dimension" in item || "view" in item) {
+        if ("dimension" in item) item.dimension = choice()
+        else item.view = choice()
+        if (label().trim()) item.label = label().trim()
+        else delete item.label
+        if (presentation() === "default") delete item.presentation
+        else item.presentation = presentation() as typeof item.presentation
+      } else return
+      const updated = [...items(name)]
+      updated[current.source.index] = item
+      void save({ [name]: updated })
+      return
+    }
     const item = (
       kind() === "link"
         ? { href: href().trim(), label: label().trim() }
@@ -592,7 +710,11 @@ export function LayoutEditor(props: {
           <Portal mount={control.node}>
             <Button
               class="docs-dev-layout-add"
-              aria-label={addTo(control.region)}
+              aria-label={
+                control.node.hasAttribute("data-layout-picker")
+                  ? props.text("Add item", "添加项目")
+                  : addTo(control.region)
+              }
               aria-haspopup="dialog"
               aria-expanded={anchor() === control.node.querySelector("button") ? "true" : "false"}
               disabled={busy()}
@@ -626,6 +748,10 @@ export function LayoutEditor(props: {
               payload={control}
               disabled={busy()}
               class="docs-dev-layout-item-menu"
+              data-layout-item={props.studio ? itemName(control.item, props.text) : undefined}
+              data-layout-placement={
+                props.studio ? props.text(names[control.source.region]) : undefined
+              }
               aria-label={actionsFor(control.item)}
             >
               <svg
@@ -660,6 +786,9 @@ export function LayoutEditor(props: {
               )
               return (
                 <>
+                  <Show when={"href" in item || "view" in item || "dimension" in item}>
+                    <MenuItem onSelect={() => editItem(control)}>{editName(item)}</MenuItem>
+                  </Show>
                   <MenuItem disabled={source.index === 0} onSelect={() => moveWithin(control, -1)}>
                     {props.text("Move earlier", "上移")}
                   </MenuItem>
@@ -728,7 +857,13 @@ export function LayoutEditor(props: {
         >
           <form class="docs-preference-form" aria-busy={busy() ? "true" : undefined} onSubmit={add}>
             <div class="docs-preference-heading">
-              <PopoverTitle class="docs-preference-title">{addTo(region())}</PopoverTitle>
+              <PopoverTitle class="docs-preference-title">
+                {editing()
+                  ? editName(editing()!.item)
+                  : props.studio && placements().length > 1
+                    ? props.text("Add item", "添加项目")
+                    : addTo(region())}
+              </PopoverTitle>
             </div>
             <div class="docs-preference-group">
               <Show when={placements().length > 1}>
@@ -743,43 +878,55 @@ export function LayoutEditor(props: {
                     }))}
                     value={region()}
                     disabled={busy()}
+                    onValueChange={changePlacement}
+                  />
+                </div>
+              </Show>
+              <Show when={!editing()}>
+                <div class="docs-preference-row">
+                  <Select
+                    label={props.text("Item type", "项目类型")}
+                    showLabel
+                    popup={preferencePopup}
+                    items={kinds()}
+                    value={kind()}
+                    disabled={busy()}
                     onValueChange={(value) => {
-                      if (value && Object.hasOwn(names, value)) selectRegion(value as ChromeRegion)
+                      setKind(value ?? "link")
+                      setChoice("")
+                      setPresentation("picker")
                     }}
                   />
                 </div>
               </Show>
-              <div class="docs-preference-row">
-                <Select
-                  label={props.text("Item type", "项目类型")}
-                  showLabel
-                  popup={preferencePopup}
-                  items={kinds()}
-                  value={kind()}
-                  disabled={busy()}
-                  onValueChange={(value) => {
-                    setKind(value ?? "link")
-                    setChoice("")
-                    setPresentation("picker")
-                  }}
-                />
-              </div>
               <Show
                 when={kind() === "link"}
                 fallback={
                   <>
                     <div class="docs-preference-row">
                       <Select
-                        label={props.text("Available items", "可选项目")}
+                        label={choiceLabel()}
                         showLabel
                         popup={preferencePopup}
                         items={choices()}
                         value={choice() || null}
+                        displayValue={choice() ? undefined : props.text("Choose…", "请选择")}
                         disabled={busy()}
                         onValueChange={(value) => setChoice(value ?? "")}
                       />
                     </div>
                     <Show when={kind() === "dimension" || kind() === "view"}>
+                      <Show when={editing()}>
+                        <Field class="docs-preference-row" name="label">
+                          <FieldLabel>{props.text("Label", "显示名称")}</FieldLabel>
+                          <Input
+                            value={label()}
+                            placeholder={choice()}
+                            readonly={busy()}
+                            onValueChange={setLabel}
+                          />
+                        </Field>
+                      </Show>
                       <div class="docs-preference-row">
                         <Select
                           label={props.text("Presentation", "显示方式")}
@@ -833,9 +980,19 @@ export function LayoutEditor(props: {
                 class="docs-preference-action"
                 type="submit"
                 data-primary=""
+                data-agent-confirm={props.text(
+                  "Writes this item to the site layout",
+                  "将此项目写入全站布局",
+                )}
                 disabled={busy() || !canAdd()}
               >
-                {busy() ? props.text("Adding…", "正在添加…") : props.text("Add item", "添加项目")}
+                {editing()
+                  ? busy()
+                    ? props.text("Saving…", "正在保存…")
+                    : props.text("Save changes", "保存修改")
+                  : busy()
+                    ? props.text("Adding…", "正在添加…")
+                    : props.text("Add item", "添加项目")}
               </Button>
             </div>
           </form>

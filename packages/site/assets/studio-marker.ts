@@ -1,4 +1,5 @@
 import type { AutopilotLocation, AutopilotReference } from "@docs-sdk-dev/node/internal/authoring"
+import { articleViewport } from "./studio-rail.ts"
 
 const highlight = "docs-studio-reference"
 
@@ -147,20 +148,7 @@ export function revealReference({ block, range }: Target, panel: HTMLElement) {
     if (area.left < bounds.left + 16 || area.right > bounds.right - 16)
       block.scrollBy({ left: area.left - bounds.left - 32, behavior })
   }
-  const article = document.getElementById("main")!
-  const scroller = /auto|scroll/.test(getComputedStyle(article).overflowY) ? article : window
-  const bounds = article.getBoundingClientRect()
-  let top = Math.max(0, bounds.top)
-  let bottom = Math.min(window.innerHeight, bounds.bottom)
-  if (panel.hasAttribute("data-compact")) {
-    const box = panel.getBoundingClientRect()
-    if (box.left < bounds.right && box.right > bounds.left) bottom = Math.min(bottom, box.top)
-    const dock = document.querySelector(".docs-dev-dock")?.getBoundingClientRect()
-    if (dock && dock.right > bounds.left && dock.left < bounds.right) {
-      if (dock.top > window.innerHeight / 2) bottom = Math.min(bottom, dock.top)
-      else top = Math.max(top, dock.bottom)
-    }
-  }
+  const { scroller, top, bottom } = articleViewport(panel)
   const center = top + Math.max(40, (bottom - top) * 0.44)
   const offset = area.top + area.height / 2 - center
   // When a long paragraph wraps on a phone, keep the proposed sentence in view.

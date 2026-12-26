@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
@@ -421,6 +422,9 @@ export async function serveDev(
   let running: Promise<void> | undefined
   let queued = false
   const liveWorkbench = options.workbench === true || !!options.studio
+  const studioProject = options.studio
+    ? createHash("sha256").update(resolve(root)).digest("hex")
+    : undefined
   const buildLocal = createDevBuilder(root, ssr, liveWorkbench)
   let worker: ReturnType<typeof workerBuilder> | undefined
   let selection: Awaited<ReturnType<typeof snapshotSelection>>
@@ -709,7 +713,7 @@ export async function serveDev(
         )
       }
       const toolbar = workbench
-        ? `<link rel="stylesheet" data-docs-dev-runtime href="/__docs/workbench/toolbar.css"><div id="docs-dev-toolbar" style="display:contents"${status === 200 ? " data-page-inspection" + (canEditPage ? " data-page-editing" : "") : ""}></div><script type="module" data-docs-dev-runtime src="/__docs/workbench/${options.studio ? "studio" : "toolbar"}.js"></script>`
+        ? `<link rel="stylesheet" data-docs-dev-runtime href="/__docs/workbench/toolbar.css"><div id="docs-dev-toolbar" style="display:contents"${studioProject ? ` data-studio-project="${studioProject}"` : ""}${status === 200 ? " data-page-inspection" + (canEditPage ? " data-page-editing" : "") : ""}></div><script type="module" data-docs-dev-runtime src="/__docs/workbench/${options.studio ? "studio" : "toolbar"}.js"></script>`
         : ""
       return html.replace("</body>", toolbar + client(revision) + "</body>")
     }

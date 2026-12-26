@@ -1,8 +1,11 @@
 import { request } from "./workbench-request.ts"
 import { createMemo, createSignal, For, Show, onCleanup, untrack } from "solid-js"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu"
+import { Tooltip, TooltipTrigger, TooltipContent } from "@ui-sdk/solid/tooltip"
 import { text, Icon, ActionLabel, FilePath } from "./studio-elements.tsx"
 import { Preview as DevicePreview } from "./studio-preview.tsx"
+import { LocalDrafts } from "./studio-recovery.tsx"
+import { openSettings } from "./studio-settings.tsx"
 import { Button } from "@ui-sdk/solid/button"
 import { ScrollArea, ScrollAreaContent, ScrollAreaViewport } from "@ui-sdk/solid/scroll-area"
 import {
@@ -309,10 +312,31 @@ export function Pages(props: {
         when={action()}
         fallback={
           <>
+            <LocalDrafts pages={props.pages} source={props.source} close={props.dismissPanel} />
             <div class="docs-studio-actions docs-studio-page-tools">
               <Show when={props.page}>
                 {(page) => (
                   <>
+                    <Show when={page().file?.match(/\.mdx?$/)}>
+                      <Button
+                        onClick={(event) => {
+                          if (openSettings(event.currentTarget, page())) props.dismissPanel()
+                          else
+                            setError(
+                              text(
+                                "Save or keep your page draft first.",
+                                "请先保存或保留正文草稿。",
+                              ),
+                            )
+                        }}
+                      >
+                        <Icon name="settings" />
+                        <ActionLabel
+                          full={text("Page settings", "页面设置")}
+                          short={text("Settings", "设置")}
+                        />
+                      </Button>
+                    </Show>
                     <Button
                       data-source=""
                       onClick={(event) => props.source(page(), event.currentTarget)}
@@ -336,9 +360,6 @@ export function Pages(props: {
                 route={location.pathname + location.search}
                 dismissPanel={props.dismissPanel}
               />
-              <Button disabled={busy()} onClick={() => change("new")}>
-                <Icon name="add" /> {text("New page", "新建页面")}
-              </Button>
             </div>
             <div class="docs-studio-row docs-studio-filters">
               <Search
@@ -362,6 +383,18 @@ export function Pages(props: {
                   { value: "generated", label: text("Generated", "生成页面") },
                 ]}
               />
+              <Tooltip type="description" closeDelay={120}>
+                <Button
+                  class="docs-studio-icon"
+                  aria-label={text("New page", "新建页面")}
+                  render={(trigger) => <TooltipTrigger {...trigger} />}
+                  disabled={busy()}
+                  onClick={() => change("new")}
+                >
+                  <Icon name="add" />
+                </Button>
+                <TooltipContent sideOffset={6}>{text("New page", "新建页面")}</TooltipContent>
+              </Tooltip>
             </div>
             <ScrollArea class="docs-studio-list">
               <ScrollAreaViewport

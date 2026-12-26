@@ -27,6 +27,7 @@ import {
   sidebarWorkbenchDraft,
   scaffoldWorkbenchSource,
   workbenchSource,
+  workbenchSettings,
 } from "@docs-sdk-dev/node/internal/site-build"
 import { buildDevToolbar, buildWorkbench } from "./workbench-bundle.js"
 
@@ -346,6 +347,7 @@ export function workbenchHandler(
             new URL(import.meta.resolve("@docs-sdk-dev/web/segmented-control.css")),
             new URL("../assets/studio.css", import.meta.url),
             new URL("../assets/studio-inline.css", import.meta.url),
+            new URL("../assets/studio-settings.css", import.meta.url),
           )
         send(
           200,
@@ -530,6 +532,7 @@ export function workbenchHandler(
         case "/sidebar-create-apply":
         case "/sidebar-edit-draft":
         case "/inline-source":
+        case "/page-settings":
         case "/source":
         case "/pages": {
           const manifest = JSON.parse(
@@ -660,6 +663,26 @@ export function workbenchHandler(
                 title,
               })
             }
+          } else if (url.pathname === path + "/page-settings") {
+            if (!studio) {
+              send(404, "text/plain", "Start docs studio to edit page settings.")
+              return
+            }
+            const { route, key } = fieldsOf(input)
+            const matches = pages.filter(
+              (page) => page.route === route && (key === undefined || page.key === key),
+            )
+            const page = matches.length === 1 ? matches[0] : undefined
+            if (!page?.file || !/\.mdx?$/.test(page.file)) throw fileError()
+            const document = manifest.documents.find(({ key }) => key === page.key)
+            const { revision } = publishedMarkdown(document, page.file, revisions)
+            const current = await workbenchSource(root, page.file, revision)
+            if (revision && revision !== current.revision)
+              throw new Error("Reload the updated page before editing.")
+            const views = [
+              ...new Set((manifest.navigationViews ?? []).map(({ name }) => name)),
+            ].sort()
+            result = { page, views, ...current, ...workbenchSettings(page.file, current.source) }
           } else if (url.pathname === path + "/inline-source") {
             const requestedRoute = fieldsOf(input).route
             const matches = pages.filter(({ route }) => route === requestedRoute)

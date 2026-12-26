@@ -11,6 +11,11 @@ import { text, Icon, ActionLabel, FilePath } from "./studio-elements.tsx"
 import { PreviewDiff } from "./preview-diff.tsx"
 import { Preview as DevicePreview } from "./studio-preview.tsx"
 import { Textarea } from "@ui-sdk/solid/textarea"
+import { checkpoint, forget, storageIssue } from "./studio-checkpoint.ts"
+import type { Backup, DraftCopy, MergeProgress } from "./studio-backups.ts"
+import { inlineCopy, type StudioDraft } from "./studio-draft.ts"
+import { mergeSource } from "./studio-merge.ts"
+import { Conflicts } from "./studio-conflicts.tsx"
 
 export type Page = {
   key: string
@@ -21,6 +26,8 @@ export type Page = {
   /** One-based source line when opening a Studio finding. */
   line?: number
   note?: { revision: string; offset: number; markdown: string }
+  recover?: DraftCopy | Backup
+  handoff?: StudioDraft
   identity: { scope: string; id: string; dimensions: Record<string, string> }
   origin?: { kind: string; source: string }
   template?: { id: string }
@@ -298,6 +305,7 @@ function revealLine(input: HTMLTextAreaElement, line: number) {
 export function Workbench(props: {
   studio?: {
     initial: Page
+    back(): void
     saved(): void
     download(file: string, source: string): void
     guard(check: () => string | undefined): () => void
@@ -309,6 +317,15 @@ export function Workbench(props: {
   const [pages, setPages] = createSignal<Page[]>([])
   const [page, setPage] = createSignal<Page>()
   const [source, setSource] = createSignal<Source>()
+  const copy = untrack(() => (props.studio ? checkpoint() : undefined))
+  copy?.listen()
+  const [conflicts, setConflicts] = createSignal<{
+    merge: ReturnType<typeof mergeSource>
+    disk: Source
+    recovering?: DraftCopy | Backup
+    progress?: MergeProgress
+    remember(progress: MergeProgress): void
+  }>()
   const [draft, setDraft] = createSignal("")
   // Keep the last committed string in the preview while an IME updates the
   // source or a template field. The controls still receive every input.
@@ -353,6 +370,7 @@ export function Workbench(props: {
     const loaded = selected.file
       ? await request<Source>("source", { file: selected.file }, reading.signal)
       : undefined
+    copy?.clear()
     setPage(selected)
     setSource(loaded)
     setBeforeComposition(undefined)
@@ -395,10 +413,12 @@ export function Workbench(props: {
       const list = initial ? [initial] : await request<Page[]>("pages", {}, reading.signal)
       setPages(list)
       const loaded = list[0] && (await open(list[0]))
-      if (initial?.note) {
+      if (initial?.recover && loaded && initial.recover.file === loaded.file) {
+        reconcile(loaded, initial.recover)
+      } else if (initial?.note) {
         const { revision, offset, markdown } = initial.note
         if (loaded && loaded.revision === revision && offset <= loaded.source.length) {
-          edit(loaded.source.slice(0, offset) + markdown + loaded.source.slice(offset))
+          edit(loaded.source.slice(0, offset) + markdown + loaded.source.slice(offset), loaded)
           setStatus(
             text(
               "Note added to the draft. Preview changes before saving.",
@@ -410,7 +430,7 @@ export function Workbench(props: {
           setStatus(text("The passage changed. Check it again.", "段落已变化，请重新核对。"))
         }
       }
-      if (initial) focusDraft(initial.line)
+      if (initial && !conflicts()) focusDraft(initial.line)
     } catch (error) {
       setFailed(true)
       setStatus(error instanceof Error ? error.message : String(error))
@@ -434,12 +454,111 @@ export function Workbench(props: {
     source()
       ? { file: source()!.file, expected: source()!.revision, candidate: draft() }
       : { identity: page()!.identity, format: format() }
-  function edit(value: string) {
+  function edit(value: string, file = source()) {
     setDraft(value)
     setReview(undefined)
     setDiscarded(undefined)
     setFailed(false)
     setStatus("")
+    if (!copy || !file) return
+    if (value === file.source) copy.clear()
+    else
+      copy.schedule(() =>
+        untrack(beforeComposition) !== undefined
+          ? undefined
+          : {
+              file: file.file,
+              route: untrack(() => props.studio!.initial.route),
+              original: file.source,
+              candidate: value,
+              mode: "source",
+            },
+      )
+  }
+  function accept(disk: Source, candidate: string, recovering?: DraftCopy | Backup) {
+    const rebased = disk.source !== (recovering?.original ?? source()?.source)
+    setConflicts(undefined)
+    setSource(disk)
+    setPrevious(undefined)
+    const handoff = recovering && props.studio?.initial.handoff
+    if (handoff) {
+      // Transfer the existing key. If the merged text exceeds the browser
+      // quota, the last inline snapshot survives the failed replacement.
+      copy?.adopt(inlineCopy.detach())
+      handoff.transfer()
+      props.studio?.saved()
+    }
+    edit(candidate, disk)
+    const clean = disk.source === candidate
+    const stored = clean || copy?.flush()
+    if (recovering && "id" in recovering && stored) forget(recovering)
+    setStatus(
+      clean
+        ? text("Your draft matches the file on disk.", "草稿与磁盘上的文件一致。")
+        : rebased
+          ? text(
+              "Changes merged into your draft. Preview before saving.",
+              "修改已合并到草稿，保存前请预览。",
+            )
+          : text("Draft restored. Preview before saving.", "草稿已恢复，保存前请预览。"),
+    )
+    focusDraft()
+  }
+  function reconcile(disk: Source, recovering?: DraftCopy | Backup) {
+    const original = recovering?.original ?? source()!.source
+    const mine = recovering?.candidate ?? draft()
+    setReview(undefined)
+    setStatus("")
+    setFailed(false)
+    if (original === disk.source) return accept(disk, mine, recovering)
+    const merge = mergeSource(original, mine, disk.source)
+    const result = merge.resolve()
+    if (result !== undefined) accept(disk, result, recovering)
+    else {
+      // Keep the original edits until the entire merge is accepted. A live
+      // inline editor still owns its copy while the conflict view is open.
+      const handoff = recovering && props.studio?.initial.handoff
+      const owner = handoff ? inlineCopy : copy!
+      const route = props.studio!.initial.route
+      let fork = recovering && "id" in recovering ? recovering : undefined
+      setConflicts({
+        disk,
+        merge,
+        recovering,
+        progress: recovering?.progress ?? owner.progress(original, mine),
+        remember(progress) {
+          owner.schedule(() => ({
+            mode: handoff ? "inline" : "source",
+            file: disk.file,
+            route,
+            original,
+            candidate: mine,
+            progress,
+          }))
+          if (fork && owner.flush()) {
+            forget(fork)
+            fork = undefined
+          }
+        },
+      })
+    }
+  }
+  async function fileChanged(loaded: Source | undefined) {
+    if (!copy || !loaded || !dirty()) return false
+    const disk = await request<Source>("source", { file: loaded.file }, reading.signal).catch(
+      () => undefined,
+    )
+    if (!disk || reading.signal.aborted || disk.revision === loaded.revision) return false
+    reconcile(disk)
+    return true
+  }
+  function keep() {
+    if (!copy?.keep()) return
+    setReview(undefined)
+    setDraft(source()!.source)
+    requestAnimationFrame(() => {
+      if (!reading.signal.aborted) props.studio?.back()
+    })
   }
   function focusChanges() {
     requestAnimationFrame(() => {
@@ -470,7 +589,7 @@ export function Workbench(props: {
       setStatus(text("Preview ready.", "预览已就绪。"))
       if (props.studio && !controller) focusChanges()
     } catch (error) {
-      if (!controller?.signal.aborted) throw error
+      if (!controller?.signal.aborted && !(await fileChanged(loaded))) throw error
     } finally {
       setChecking(undefined)
     }
@@ -480,12 +599,20 @@ export function Workbench(props: {
     const loaded = source()
     if (loaded) {
       const candidate = draft()
-      const { revision } = await request<{ revision: string }>("apply", {
-        file: loaded.file,
-        expected: loaded.revision,
-        candidate,
-        review: current.review,
-      })
+      let revision: string
+      try {
+        const applied = await request<{ revision: string }>("apply", {
+          file: loaded.file,
+          expected: loaded.revision,
+          candidate,
+          review: current.review,
+        })
+        revision = applied.revision
+      } catch (error) {
+        if (await fileChanged(loaded)) return
+        throw error
+      }
+      copy?.clear()
       setSource({ ...loaded, revision, source: candidate })
       setPrevious(loaded.source)
       setReview(undefined)
@@ -549,6 +676,27 @@ export function Workbench(props: {
           </nav>
         </Show>
         <div class={props.studio ? "docs-studio-source" : "editor"}>
+          <Show when={props.studio && storageIssue()}>
+            <p role="alert">{storageIssue()}</p>
+          </Show>
+          <Show when={conflicts()} keyed>
+            {(state) => (
+              <Conflicts
+                merge={state.merge}
+                revision={state.disk.revision}
+                progress={state.progress}
+                remember={state.remember}
+                crlf={state.disk.source.includes("\r\n")}
+                busy={busy()}
+                cancel={() => {
+                  setConflicts(undefined)
+                  if (state.recovering) props.studio?.back()
+                  else focusDraft()
+                }}
+                accept={(result) => accept(state.disk, result, state.recovering)}
+              />
+            )}
+          </Show>
           <Show when={page()}>
             {(selected) => (
               <section
@@ -557,7 +705,10 @@ export function Workbench(props: {
                 }}
                 tabindex={props.studio ? -1 : undefined}
                 onCompositionStart={() => setBeforeComposition(draft())}
-                onCompositionEnd={() => setBeforeComposition(undefined)}
+                onCompositionEnd={() => {
+                  setBeforeComposition(undefined)
+                  if (copy) edit(draft())
+                }}
                 onFocusIn={(event) => {
                   if (
                     event.target instanceof HTMLElement &&
@@ -566,7 +717,7 @@ export function Workbench(props: {
                     lastField = event.target
                 }}
                 class={props.studio ? "docs-studio-draft" : undefined}
-                hidden={!!props.studio && !!comparison()}
+                hidden={!!props.studio && !!(comparison() || conflicts())}
               >
                 <Show when={!props.studio}>
                   <nav>
@@ -649,7 +800,7 @@ export function Workbench(props: {
                           }}
                           disabled={busy()}
                           value={draft()}
-                          onValueChange={edit}
+                          onValueChange={(value) => edit(value)}
                           spellcheck={false}
                         />
                       </label>
@@ -788,7 +939,7 @@ export function Workbench(props: {
               </section>
             )}
           </Show>
-          <Show when={props.studio && page()}>
+          <Show when={props.studio && page() && !conflicts()}>
             <Confirm
               open={reloading()}
               onOpenChange={setReloading}
@@ -828,6 +979,7 @@ export function Workbench(props: {
                     onAction={(id) => {
                       if (id === "download") props.studio?.download(loaded().file, draft())
                       if (id === "reload") reload()
+                      if (id === "keep") keep()
                       if (id === "restore" && previous() !== undefined) edit(previous()!)
                     }}
                   >
@@ -844,6 +996,11 @@ export function Workbench(props: {
                       sideOffset={4}
                     >
                       <MenuItem value="download">{text("Download source", "下载源码")}</MenuItem>
+                      <Show when={dirty()}>
+                        <MenuItem value="keep">
+                          {text("Keep draft and return", "保留草稿并返回")}
+                        </MenuItem>
+                      </Show>
                       <MenuItem value="reload">{text("Reload source", "重新加载源码")}</MenuItem>
                       <Show when={previous() !== undefined && !dirty()}>
                         <MenuItem value="restore">

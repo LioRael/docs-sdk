@@ -26,6 +26,7 @@ import { cjkPunctuation, convertPunctuation } from "./cjk-input.ts"
 import { mountPairDeletion, pairedInput } from "./paired-input.ts"
 import { mountSelectionScopes } from "./selection-scopes.ts"
 import { mountDraftOutline } from "./draft-outline.ts"
+import { restoreTextDraft, type TextTarget } from "./draft-restore.ts"
 import {
   editorLink,
   literal,
@@ -1368,6 +1369,25 @@ export function mountDocumentSurface(
     updateFormat()
   }
 
+  function restore(candidate: string) {
+    if (composing || options.busy() || candidate === source.source) return false
+    const targets: TextTarget[] = []
+    for (const region of regions) {
+      if (region.kind === "field") {
+        targets.push({
+          node: region.node,
+          range: region.target.range,
+          syntax: region.target.syntax,
+        })
+      } else if (region.kind === "body") {
+        for (const { node, target } of region.blocks) targets.push({ node, range: target.range })
+      }
+    }
+    const restored = restoreTextDraft(article, source.source, candidate, targets, draft)
+    if (restored) report()
+    return restored
+  }
+
   function formatParagraphs(range: Range | undefined) {
     if (!range || (!range.collapsed && !range.toString().trim())) return
     const paragraph = (node: Node) =>
@@ -1725,6 +1745,7 @@ export function mountDocumentSurface(
     },
     toggleFormat,
     editTable,
+    restore,
     draft() {
       return composing ? undefined : draft()
     },

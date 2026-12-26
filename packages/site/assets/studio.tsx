@@ -21,8 +21,9 @@ import {
 } from "./studio-controls.tsx"
 import { Changes, Checks, Findings, RunDialog, Runs, time } from "./studio-review.tsx"
 import { Pages } from "./studio-pages.tsx"
-import { setInlineDraft } from "./studio-draft.ts"
+import { publishDraft } from "./studio-draft.ts"
 import { DockPreview } from "./studio-preview.tsx"
+import { SettingsTrigger, SettingsOverlay, arranging } from "./studio-settings.tsx"
 import { InlineReview, openEdition, setPageReview, resumeReview } from "./studio-inline.tsx"
 import { firstEdition, reviewTasks, type References, type ReviewTask } from "./studio-tasks.ts"
 
@@ -152,9 +153,13 @@ const Studio: StudioPanel = (props) => {
   }
   // The native editor keeps its revision pinned until it closes. Never let a second
   // writer replace an open draft. Reload once when the reviewed edits are finished.
-  function writable() {
+  function writable(handoff?: Page["handoff"]) {
     if (reserved) return true
-    if (!window.dispatchEvent(new Event("docs:before-layout-write", { cancelable: true }))) {
+    if (
+      !window.dispatchEvent(
+        new CustomEvent("docs:before-layout-write", { cancelable: true, detail: handoff }),
+      )
+    ) {
       setError(
         text("Save or discard your changes on the page first.", "请先保存或放弃正文中的修改。"),
       )
@@ -162,8 +167,8 @@ const Studio: StudioPanel = (props) => {
     }
     return true
   }
-  function reserve() {
-    if (!writable()) return false
+  function reserve(handoff?: Page["handoff"]) {
+    if (!writable(handoff)) return false
     if (!reserved) {
       reserved = true
       window.dispatchEvent(new CustomEvent("docs:layout-writing", { detail: true }))
@@ -203,7 +208,7 @@ const Studio: StudioPanel = (props) => {
     navigate("review")
   }
   function openSource(page: Page, trigger?: HTMLElement, line = page.line) {
-    if (!canLeave() || !reserve()) return
+    if (!canLeave() || !reserve(page.handoff)) return
     setSource({ page: { ...page, line }, from: tab(), trigger })
     setTab("page")
     setNotice("")
@@ -534,6 +539,7 @@ const Studio: StudioPanel = (props) => {
                       <Workbench
                         studio={{
                           initial: selected().page,
+                          back: backToList,
                           guard,
                           download,
                           saved: () => {
@@ -855,8 +861,24 @@ if (window === window.top) {
         void resumeReview(review, Number(finding), enterEditMode, position)
       } else if (enterEditMode) reveal(line)
     },
-    draft: setInlineDraft,
-    overlay: InlineReview,
-    preview: DockPreview,
+    draft: publishDraft,
+    arranging,
+    overlay: (props) => (
+      <>
+        <InlineReview
+          panelOpen={props.panelOpen || arranging()}
+          editing={props.editing}
+          edit={props.edit}
+          open={props.open}
+        />
+        <SettingsOverlay panelOpen={props.panelOpen} open={props.open} refresh={props.refresh} />
+      </>
+    ),
+    preview: (props) => (
+      <>
+        <SettingsTrigger active={props.active} />
+        <DockPreview active={props.active} />
+      </>
+    ),
   })
 }

@@ -710,8 +710,8 @@ html:not([data-docs-theme]) .docs-dev-tools:has(.docs-dev-studio-trigger) {
   .docs-studio-page-tools {
     gap: 6px;
     padding-block-end: 4px;
-    > button:last-child {
-      margin-inline-start: auto;
+    > button {
+      flex: 1 0 auto;
     }
   }
   .docs-studio-list {
@@ -951,6 +951,15 @@ html:not([data-docs-theme]) .docs-dev-tools:has(.docs-dev-studio-trigger) {
   }
   .docs-studio-actions {
     justify-content: end;
+  }
+  @media (width <= 425px) {
+    [data-draft-actions] {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      > [data-variant="danger"] {
+        grid-column: 1 / -1;
+      }
+    }
   }
   :is(input, textarea, [data-slot="select-trigger"]) {
     background: var(--dev-control);
@@ -1299,11 +1308,8 @@ html:has(.docs-dev-dock[data-dock="5"]) .docs-studio-preview[data-split="page"] 
     }
     .docs-studio-page-tools {
       gap: 5px;
-      > button {
-        flex: 1 0 auto;
-        > svg {
-          display: none;
-        }
+      > button > svg {
+        display: none;
       }
     }
   }
@@ -1321,6 +1327,12 @@ html:has(.docs-dev-dock[data-dock="5"]) .docs-studio-preview[data-split="page"] 
     }
     .docs-studio-page-tools > button {
       font-size: 12px;
+    }
+    .docs-studio-filters {
+      gap: 5px;
+      input::placeholder {
+        font-size: 13px;
+      }
     }
     .docs-studio-section {
       gap: 6px;
@@ -1489,6 +1501,118 @@ html:has(.docs-dev-dock[data-dock="5"]) .docs-studio-preview[data-split="page"] 
     }
     button[data-variant="solid"]:not(:disabled):hover {
       background: color-mix(in srgb, var(--dev-accent) 90%, var(--dev-accent-text));
+    }
+  }
+}
+.docs-studio-recall {
+  position: fixed;
+  z-index: 65;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  inset-block-end: calc(76px + env(safe-area-inset-bottom));
+  max-inline-size: min(420px, 100vw - 32px);
+  padding: 10px 8px 10px 14px;
+  border-radius: var(--dev-panel-radius);
+  background: var(--dev-surface);
+  box-shadow: var(--dev-shadow);
+  border: 1px solid var(--dev-divider);
+  > svg {
+    color: var(--studio-secondary);
+  }
+  > div {
+    min-inline-size: 0;
+    flex: auto;
+    margin-inline-end: 6px;
+  }
+  > button {
+    flex: none;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--dev-accent);
+    outline-offset: 2px;
+  }
+}
+@media (width < 440px) {
+  .docs-studio-recall {
+    inset-inline: 10px;
+    max-inline-size: none;
+    gap: 6px;
+    > svg {
+      display: none;
+    }
+    > div {
+      margin: 0;
+    }
+  }
+}
+.docs-studio {
+  .docs-studio-copies {
+    padding-block-end: 8px;
+    border-block-end: 1px solid var(--dev-divider);
+  }
+  .docs-studio-copy {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding-block: 8px;
+    > div {
+      min-inline-size: 0;
+      flex: 1;
+      display: grid;
+      gap: 1px;
+      margin-inline-end: 6px;
+    }
+    > button {
+      flex: none;
+    }
+  }
+  .docs-studio-conflicts {
+    gap: 8px;
+    h2 {
+      font-variant-numeric: tabular-nums;
+    }
+    pre {
+      margin-block: 0;
+      line-height: 1.65;
+      mark {
+        color: inherit;
+        background: color-mix(in srgb, var(--dev-accent) 15%, transparent);
+        text-decoration: underline solid var(--dev-accent);
+        text-underline-offset: 2px;
+        border-radius: 2px;
+      }
+    }
+    .docs-studio-version {
+      display: grid;
+      gap: 6px;
+      &[data-chosen] {
+        pre,
+        small {
+          background: color-mix(in srgb, var(--dev-accent) 8%, transparent);
+          box-shadow: inset 3px 0 var(--dev-accent);
+        }
+        @media (forced-colors: active) {
+          outline: 2px solid Highlight;
+        }
+      }
+      > small {
+        padding: 7px 10px;
+      }
+    }
+    button[aria-pressed="true"] {
+      color: var(--dev-accent);
+      background: color-mix(in srgb, var(--dev-accent) 10%, transparent);
+    }
+    .docs-studio-source-actions {
+      padding-block-end: 10px;
+    }
+    textarea {
+      min-block-size: 84px;
+      block-size: 104px;
+      scroll-margin-block-end: 44px;
     }
   }
 }

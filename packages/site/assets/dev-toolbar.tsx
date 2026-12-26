@@ -1,6 +1,6 @@
 import { request } from "./workbench-request.ts"
 import { text } from "./studio-elements.tsx"
-import type { StudioDraft } from "./studio-draft.ts"
+import type { publishDraft } from "./studio-draft.ts"
 import type { Page as StudioPage } from "./workbench-editor.tsx"
 import { syncHeadingPermalinks } from "./heading-permalinks.ts"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
@@ -72,8 +72,15 @@ type StudioTools = {
   panel: StudioPanel
   enterEditMode: boolean
   ready?(): void
-  draft(value?: { editor: StudioDraft; dirty: boolean }): void
-  overlay(props: { panelOpen: boolean; open(source?: StudioPage): void }): JSX.Element
+  draft: typeof publishDraft
+  arranging(): boolean
+  overlay(props: {
+    panelOpen: boolean
+    editing: boolean
+    edit(): Promise<void>
+    refresh(): void
+    open(source?: StudioPage): void
+  }): JSX.Element
   preview(props: { active: boolean }): JSX.Element
 }
 type Inspection = { html: string } | { error: string }
@@ -1595,6 +1602,11 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
           return (
             <Overlay
               panelOpen={view() !== undefined}
+              editing={editingPage()}
+              edit={() => editPage(false)}
+              refresh={() =>
+                editingPage() ? refreshEditedRoute(location.pathname) : location.reload()
+              }
               open={(source) => {
                 const button = (
                   editingPage() ? editorHost : expandedPanel
@@ -1627,6 +1639,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
       </div>
       <div
         class="docs-dev-dock"
+        inert={studio?.arranging()}
         ref={(node) => {
           frame = node
         }}
@@ -1890,7 +1903,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
               const Preview = tools().preview
               return (
                 <>
-                  <Preview active={editingPage() && !view()} />
+                  <Preview active={editingPage() && !view() && !tools().arranging()} />
                   <StudioTrigger />
                 </>
               )
@@ -1906,6 +1919,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean; studio?:
       >
         <LayoutEditor
           text={label}
+          studio={!!studio}
           request={request}
           refresh={() => refreshEditedRoute(location.pathname)}
         />

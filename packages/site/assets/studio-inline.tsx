@@ -25,7 +25,9 @@ import {
   type References,
 } from "./studio-tasks.ts"
 import { locate, mark, markRelated, revealReference } from "./studio-marker.ts"
-import { inlineDraft } from "./studio-draft.ts"
+import { conflict, inlineDraft } from "./studio-draft.ts"
+import { RecoveryTray } from "./studio-recovery.tsx"
+import { place } from "./studio-rail.ts"
 
 const [pageReview, setPageReview] = createSignal<PageReview>()
 export { setPageReview }
@@ -104,84 +106,12 @@ function note(hit: AutopilotLocation, parameter?: AutopilotParameter) {
     : text("Omits the optional argument", "省略了可选参数")
 }
 
-// Borrow the outline's space and leave the article and the navigation tree
-// mounted. Sites without a visible rail get the same controls in a short tray.
-function place(panel: HTMLElement, setOverlay: (over: boolean) => void, reposition: () => void) {
-  const article = document.getElementById("main")
-  const outline = document.querySelector<HTMLElement>(
-    '[data-docs-page-region="outline"] [data-slot="docs-outline"], aside[data-docs-page-region="outline"]',
-  )
-  const dock = document.querySelector<HTMLElement>(".docs-dev-dock")
-  const viewport = window.visualViewport
-  function update() {
-    const rect = outline?.getBoundingClientRect()
-    const rail =
-      rect && rect.width >= 232 && rect.height >= 320 && rect.left >= 0 && rect.right <= innerWidth
-    // A tablet can still have its navigation rail open. Use the space left
-    // after that rail, not the width of the whole screen, to fit a third column.
-    const start = !rail && article ? Math.max(0, article.getBoundingClientRect().left) : 0
-    const available = innerWidth - start
-    const wide =
-      !rail && innerHeight >= 600 && innerWidth >= 560 && available >= 512 && available < 720
-    outline?.toggleAttribute("data-docs-review-covered", !!rail)
-    panel.toggleAttribute("data-compact", !rail)
-    panel.toggleAttribute("data-wide", wide)
-    if (wide) panel.style.setProperty("--review-start", start + "px")
-    setOverlay(!rail && (wide || innerWidth < 560))
-    if (rect && rail) {
-      panel.style.setProperty("--review-width", rect.width + "px")
-      panel.style.setProperty("--review-left", rect.left + "px")
-      panel.style.setProperty("--review-top", Math.max(0, rect.top) + "px")
-      panel.style.setProperty(
-        "--review-height",
-        Math.min(rect.bottom, innerHeight) - Math.max(0, rect.top) + "px",
-      )
-    }
-    panel.toggleAttribute("data-above", Number(dock?.dataset.dock ?? "4") < 3)
-    if (!rail && article) {
-      const keyboard =
-        viewport?.scale === 1 ? Math.max(0, innerHeight - viewport.height - viewport.offsetTop) : 0
-      panel.style.setProperty("--review-keyboard", keyboard + "px")
-      const box = panel.getBoundingClientRect()
-      const overlaps = box.left < article.getBoundingClientRect().right
-      article.style.setProperty(
-        "--docs-review-clearance",
-        (overlaps ? innerHeight - box.top : 72) + "px",
-      )
-    } else article?.style.removeProperty("--docs-review-clearance")
-  }
-  function resize() {
-    update()
-    reposition()
-  }
-  let frame = 0
-  const observer = new ResizeObserver(() => {
-    cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(update)
-  })
-  if (outline) observer.observe(outline)
-  observer.observe(panel)
-  const position = new MutationObserver(resize)
-  if (dock) position.observe(dock, { attributeFilter: ["data-dock"] })
-  window.addEventListener("resize", resize)
-  window.addEventListener("scroll", update, { passive: true })
-  viewport?.addEventListener("resize", resize)
-  viewport?.addEventListener("scroll", update)
-  update()
-  onCleanup(() => {
-    window.removeEventListener("resize", resize)
-    window.removeEventListener("scroll", update)
-    viewport?.removeEventListener("resize", resize)
-    viewport?.removeEventListener("scroll", update)
-    observer.disconnect()
-    cancelAnimationFrame(frame)
-    position.disconnect()
-    outline?.removeAttribute("data-docs-review-covered")
-    article?.style.removeProperty("--docs-review-clearance")
-  })
-}
-
-export function InlineReview(props: { panelOpen: boolean; open(source?: Page): void }) {
+export function InlineReview(props: {
+  panelOpen: boolean
+  editing: boolean
+  edit(): Promise<void>
+  open(source?: Page): void
+}) {
   const close = () => {
     setPageReview(undefined)
     setLoadError(false)
@@ -193,17 +123,25 @@ export function InlineReview(props: { panelOpen: boolean; open(source?: Page): v
   window.addEventListener("docs:before-page-commit", close)
   onCleanup(() => window.removeEventListener("docs:before-page-commit", close))
   return (
-    <Show when={!props.panelOpen}>
-      <Show when={loadError()}>
-        <div class="docs-studio docs-review-tray" data-compact="" role="alert">
-          {text("The reference is unavailable. Check again.", "当前引用已失效，请重新检查。")}
-          <Button onClick={() => back()}>{text("Back to review", "返回审阅")}</Button>
-        </div>
+    <>
+      <RecoveryTray
+        hidden={props.panelOpen || (!conflict() && (!!pageReview() || loadError()))}
+        editing={props.editing}
+        edit={props.edit}
+        open={props.open}
+      />
+      <Show when={!props.panelOpen && !conflict()}>
+        <Show when={loadError()}>
+          <div class="docs-studio docs-review-tray" data-compact="" role="alert">
+            {text("The reference is unavailable. Check again.", "当前引用已失效，请重新检查。")}
+            <Button onClick={() => back()}>{text("Back to review", "返回审阅")}</Button>
+          </div>
+        </Show>
+        <Show when={pageReview()}>
+          {(current) => <ReviewRail session={current()} back={back} close={close} />}
+        </Show>
       </Show>
-      <Show when={pageReview()}>
-        {(current) => <ReviewRail session={current()} back={back} close={close} />}
-      </Show>
-    </Show>
+    </>
   )
 }
 
@@ -481,8 +419,8 @@ function ReviewRail(props: { session: PageReview; back(page?: Page): void; close
       data-collapsed={collapsed() || undefined}
       ref={(element) => {
         panel = element
-        place(element, setOverlay, () => {
-          if (!dirty() && !collapsed()) setReveal((value) => value + 1)
+        place(element, setOverlay, (cause) => {
+          if (cause === "viewport" && !dirty() && !collapsed()) setReveal((value) => value + 1)
         })
         requestAnimationFrame(() => {
           if (!disposed)

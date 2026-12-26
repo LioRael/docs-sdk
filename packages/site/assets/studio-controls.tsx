@@ -156,6 +156,7 @@ export function Confirm(props: {
   confirm: string
   busy: boolean
   action(): void
+  keepDraft?(): void
   destructive?: boolean
 }) {
   return (
@@ -172,8 +173,15 @@ export function Confirm(props: {
       <AlertDialogContent class="docs-studio docs-studio-confirm">
         <AlertDialogTitle>{props.title}</AlertDialogTitle>
         <AlertDialogDescription>{props.description}</AlertDialogDescription>
-        <div class="docs-studio-actions">
-          <AlertDialogClose>{text("Cancel", "取消")}</AlertDialogClose>
+        <div class="docs-studio-actions" data-draft-actions={props.keepDraft ? "" : undefined}>
+          <AlertDialogClose>
+            {props.keepDraft ? text("Keep editing", "继续编辑") : text("Cancel", "取消")}
+          </AlertDialogClose>
+          <Show when={props.keepDraft}>
+            <AlertDialogClose disabled={props.busy} onClick={() => props.keepDraft?.()}>
+              {text("Keep draft", "保留草稿")}
+            </AlertDialogClose>
+          </Show>
           <AlertDialogClose
             value="confirm"
             data-agent-confirm={props.description}
