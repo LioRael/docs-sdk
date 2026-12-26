@@ -140,6 +140,14 @@
       "types": "./dist/preview.d.ts",
       "default": "./dist/preview.js"
     },
+    "./tutorial": {
+      "types": "./dist/tutorial.d.ts",
+      "default": "./dist/tutorial.js"
+    },
+    "./tutorial.css": {
+      "types": "./styles/tutorial.css.d.ts",
+      "default": "./styles/tutorial.css"
+    },
     "./playground": {
       "types": "./dist/playground.d.ts",
       "default": "./dist/playground.js"
@@ -209,6 +217,10 @@
       "types": "./dist/context-bridge.d.ts",
       "default": "./dist/context-bridge.js"
     },
+    "./internal/search-input": {
+      "types": "./dist/search-input.d.ts",
+      "default": "./dist/search-input.js"
+    },
     "./search-behavior": {
       "types": "./dist/search-behavior.d.ts",
       "default": "./dist/search-behavior.js"
@@ -222,6 +234,10 @@
     "./internal/code-lines.css": "./styles/code-lines.css",
     "./internal/api-request.css": "./styles/api-request.css",
     "./api-request.css": "./styles/api-request.css",
+    "./project-guide.css": {
+      "types": "./styles/project-guide.css.d.ts",
+      "default": "./styles/project-guide.css"
+    },
     "./segmented-control.css": {
       "types": "./styles/segmented-control.css.d.ts",
       "default": "./styles/segmented-control.css"

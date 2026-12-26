@@ -5,7 +5,7 @@ description: "Open documentation with a byte reader, select an edition, and retr
 
 # Read a pinned publication
 
-Use `openDocs` from `@docs-sdk-dev/reader` to open a publication. For earlier Reader entry points, see [package compatibility](/reference/compatibility/). The host supplies file access and SHA-256. In Node, use a publication directory and the inventory revision recorded at build or deployment time.
+Use `openDocs` from `@docs-sdk-dev/reader` to open a publication. To check the installed entry points, see [package compatibility](/reference/compatibility/). The host supplies file access and SHA-256. In Node, use a publication directory and the inventory revision recorded at build or deployment time.
 
 ```ts twoslash
 import { createHash } from "node:crypto"

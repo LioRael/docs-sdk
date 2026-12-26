@@ -71,6 +71,27 @@ test("focused MCP discovery is bounded and does not grant permissions", () => {
   assert.ok(Buffer.byteLength(JSON.stringify(topic)) < 2500)
   const advanced = mcpTools("--advanced", "--no-project-code")
   assert.ok(JSON.stringify(topic).length * 2 < JSON.stringify(advanced).length)
+  const maintenance = mcpTools("--topic", "autopilot", "--no-project-code")
+  assert.deepEqual(maintenance.result.tools.map((tool) => tool.name).sort(), [
+    "autopilot_history",
+    "autopilot_references",
+    "autopilot_show",
+  ])
+  assert.ok(maintenance.result.tools.every((tool) => tool.annotations.readOnlyHint))
+  const writing = mcpTools("--topic", "autopilot", "--allow", "read,write")
+  assert.deepEqual(
+    writing.result.tools.map((tool) => tool.name).sort(),
+    guideTopics.autopilot.operations.map((id) => id.replace(".", "_")).sort(),
+  )
+  assert.equal(
+    writing.result.tools.find((tool) => tool.name === "autopilot_run")?.annotations.readOnlyHint,
+    false,
+  )
+  assert.equal(
+    writing.result.tools.find((tool) => tool.name === "autopilot_acknowledge")?.annotations
+      .readOnlyHint,
+    false,
+  )
   const content = mcpTools("--topic", "content", "--no-project-code")
   assert.ok(!content.result.tools.some(({ name }) => name.endsWith("_apply")))
   const invalid = spawnSync(

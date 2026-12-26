@@ -29,6 +29,7 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_RESOURCE_INVALID`    | 资源声明、视图或派生缺少必需的 ID、选择器或来源。修正声明后再选择变体。                                                         |
 | `DOCS_RESOURCE_UNKNOWN`    | 找不到资源提供方或请求的 ID。登记所属提供方并查询已有资源标识。                                                                 |
 | `DOCS_RUN_DIRECTORY`       | 执行工作区不是合适的本地私有目录。选择由项目拥有且不会对外提供的运行目录。                                                      |
+| `DOCS_SIDEBAR_AUTHORED`    | 为保留现有导航规则，DevTools 无法直接调整此侧栏的顺序。请编辑对应的导航文件或 `docs.config.ts` 中的侧栏定义。                   |
 | `DOCS_SITE_INVALID`        | Site 配置、生成资源或宿主挂载无效或相冲突。检查所报字段，对齐 Site URL、Vite base 和保留路由。                                  |
 | `DOCS_SNAPSHOT_INPUT`      | 项目代码尝试读取捕获范围外的文件，或声明了无效路径。将符合要求的文件加入发现范围或 docs.inputs.json。                           |
 | `DOCS_SNAPSHOT_MISSING`    | 基线构建缺少项目快照或依赖记录。重新构建，或恢复匹配的保留发布物。                                                              |

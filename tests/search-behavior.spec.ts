@@ -4,6 +4,9 @@ import solid from "@solidjs/vite-plugin"
 import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises"
 import { resolve } from "node:path"
 
+// These fixtures write index.html after creating Vite. Watching it queues a reload on first connect.
+const fixtureServer = { host: "127.0.0.1", port: 0, watch: null } as const
+
 test("React composes search filters, result actions, errors and history with the shared store", async ({
   page,
 }) => {
@@ -12,7 +15,7 @@ test("React composes search filters, result actions, errors and history with the
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: fixtureServer,
     logLevel: "error",
   })
   try {
@@ -66,6 +69,7 @@ test("React composes search filters, result actions, errors and history with the
     await expect(page.getByRole("button", { name: "previous" })).toBeVisible()
     await input.fill("slow")
     await expect(page.getByText("Searching sections")).toBeVisible()
+    await expect(page.locator("body")).not.toHaveAttribute("data-aborted", "true")
     await expect(page.getByText("Nothing matches")).toHaveCount(0)
     await input.fill("empty")
     await expect(page.locator("body")).toHaveAttribute("data-aborted", "true")
@@ -106,7 +110,7 @@ for (const framework of ["Solid", "React"] as const) {
     const server = await createServer({
       root,
       configFile: false,
-      server: { host: "127.0.0.1", port: 0 },
+      server: fixtureServer,
       logLevel: "error",
     })
     try {
@@ -180,6 +184,7 @@ for (const framework of ["Solid", "React"] as const) {
       await expect(input).toHaveAttribute("placeholder", "Enter a topic")
       await input.fill("slow")
       await expect(page.getByText("Retrieving sections")).toBeVisible()
+      await expect(page.locator("body")).toHaveAttribute("data-searches", "1")
       await input.fill("install")
       const options = page.getByRole("option")
       await expect(options).toHaveCount(2)
@@ -188,6 +193,32 @@ for (const framework of ["Solid", "React"] as const) {
       await expect(page.locator("body")).toHaveAttribute("data-aborted", "true")
       await page.getByRole("button", { name: "Refresh" }).click()
       await expect(page.locator("body")).toHaveAttribute("data-searches", "3")
+      // An IME can commit the same value in compositionend and the final input event.
+      await input.evaluate((field: HTMLInputElement) => {
+        field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }))
+        field.value = "anzhuang"
+        field.dispatchEvent(
+          new InputEvent("input", {
+            bubbles: true,
+            data: field.value,
+            inputType: "insertCompositionText",
+            isComposing: true,
+          }),
+        )
+      })
+      await expect(page.locator("body")).toHaveAttribute("data-searches", "3")
+      await input.evaluate((field: HTMLInputElement) => {
+        const commit = { bubbles: true, data: "安装" }
+        field.value = commit.data
+        field.dispatchEvent(new CompositionEvent("compositionend", commit))
+        field.dispatchEvent(
+          new InputEvent("input", { ...commit, inputType: "insertCompositionText" }),
+        )
+      })
+      await expect(input).toHaveValue("安装")
+      await expect(page.locator("body")).toHaveAttribute("data-searches", "4")
+      await page.getByRole("button", { name: "Refresh" }).click()
+      await expect(page.locator("body")).toHaveAttribute("data-searches", "5")
       await input.fill("empty")
       await expect(page.getByText("Nothing matches empty")).toBeVisible()
       await input.fill("error")
@@ -210,7 +241,7 @@ test("Solid connects the same headless search parts to a host backend", async ({
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: fixtureServer,
     logLevel: "error",
   })
   try {
@@ -226,9 +257,11 @@ test("Solid connects the same headless search parts to a host backend", async ({
       import { Search, createSearchBehavior } from "@docs-sdk-dev/solid/search"
       const HistoryOutput = dynamic(() => "output")
       function App() {
+        let requests = 0
         const behavior = createSearchBehavior({
           historyLimit: 1,
           async search(text) {
+            document.body.dataset.requests = String(++requests)
             if (text === "error") throw Error("Unavailable")
             return text === "empty" ? [] : [text]
           },
@@ -261,6 +294,7 @@ test("Solid connects the same headless search parts to a host backend", async ({
     await expect(page.getByText("No guide found")).toHaveCount(0)
     await input.fill("Components")
     await expect(page.getByRole("option", { name: "Components" })).toBeVisible()
+    await expect(page.locator("body")).toHaveAttribute("data-requests", "3")
     await input.press("Enter")
     await expect(page.locator("body")).toHaveAttribute("data-selected", "Components")
     await expect(page.getByRole("status", { name: "Recent searches" })).toHaveText("Components")
@@ -281,7 +315,7 @@ test("Solid search hydrates its initial query and leaves the backend idle during
     plugins: [solid()],
     logLevel: "error",
     ssr: { noExternal: ["@docs-sdk-dev/solid", "@ui-sdk/solid"] },
-    server: { host: "127.0.0.1", port: 0 },
+    server: fixtureServer,
   })
   try {
     await writeFile(

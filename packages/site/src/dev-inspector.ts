@@ -432,7 +432,7 @@ ${list(
 <h3>Open Graph preview</h3>${preview}
 ${imageDetails.length ? list(imageDetails, "") : ""}
 ${list(publicationMetadata.diagnostics?.map(({ code, message }) => code + " · " + message) ?? [], "No metadata diagnostics.")}
-<details><summary>Resolved metadata</summary><pre>${escape(JSON.stringify(metadata, undefined, 2))}</pre></details>`
+<h2>Resolved metadata</h2><pre>${escape(JSON.stringify(metadata, undefined, 2))}</pre>`
     : ""
 }
 <h2>Source locations</h2>${list([...new Set(provenance.map((p) => p.source + (p.range ? ":" + p.range.start + "–" + p.range.end : "") + (p.evidence ? " · " + p.evidence : "")))].sort(), "No source recorded.")}

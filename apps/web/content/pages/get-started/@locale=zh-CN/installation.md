@@ -48,4 +48,4 @@ npm create docs-sdk@latest handbook -- --renderer react
 npm ls @docs-sdk-dev/site @docs-sdk-dev/cli
 ```
 
-Agent 可按任务安装[官方 Skill](/zh-CN/agent/skills/)。使用已安装版本的手册、README 和公开类型确认可用接口。官网跟随源代码更新，可能领先于 npm 发布。[兼容性参考](/zh-CN/reference/compatibility/#release-behavior)对照了各 npm 版本和源码发行版。
+Agent 可按任务安装[官方 Skill](/zh-CN/agent/skills/)。使用已安装版本的手册、README 和公开类型确认可用接口。官网跟随源代码更新，可能领先于 npm 发布。[兼容性参考](/zh-CN/reference/compatibility/#release-behavior)介绍了如何核对已安装的版本。

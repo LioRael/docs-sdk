@@ -10,6 +10,7 @@ import {
 } from "@docs-sdk-dev/core"
 import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 
+import { autopilotOperations } from "./operations-autopilot.js"
 import { authoringWorkflowsOperations } from "./operations-authoring-workflows.js"
 import { registryOperations } from "./operations-registry.js"
 import { sourcesOperations } from "./operations-sources.js"
@@ -36,6 +37,7 @@ export { published } from "./operations-publication-reader.js"
 
 export const operations: readonly HostOperation[] = [
   ...authoringWorkflowsOperations,
+  ...autopilotOperations,
   ...registryOperations,
   ...sourcesOperations,
   ...sourceEditingOperations,

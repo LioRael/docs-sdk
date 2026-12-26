@@ -1,0 +1,192 @@
+@import "@ui-sdk/core/layer.css";
+@import "./segmented-control.css";
+
+.docs-project-menu {
+  min-inline-size: min(14rem, calc(100vw - 24px));
+}
+@scope (.docs-project-guide) {
+  :scope {
+    display: grid;
+    gap: 16px;
+    min-inline-size: 0;
+    margin-block: 24px;
+    padding: 18px;
+    border-radius: var(--docs-shape-panel-radius, 12px);
+    background: var(--islands-block, var(--docs-color-surface));
+    font: 400 14px/1.55 var(--docs-typography-body, system-ui);
+    color: var(--docs-color-text);
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+  }
+  .project-apply,
+  .project-import,
+  .project-choices,
+  .project-install {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .project-apply span,
+  .project-import > span,
+  .project-choices > div,
+  summary,
+  .project-check {
+    font-size: 13px;
+    color: var(--docs-color-muted);
+  }
+  .project-apply button,
+  .project-import button,
+  [data-slot="select-trigger"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: var(--islands-control-radius, 8px);
+    padding: 0 12px;
+    height: 36px;
+    cursor: pointer;
+    color: var(--docs-color-text);
+    background: var(--docs-color-elevated);
+    font: 500 13px/1.3 var(--docs-typography-body, system-ui);
+  }
+  .project-import [data-slot="file-input-trigger"] {
+    color: var(--docs-color-on-accent);
+    background: var(--docs-color-accent);
+  }
+  .project-import > button {
+    margin-inline-start: auto;
+    background: transparent;
+  }
+  .project-import button:hover,
+  [data-slot="select-trigger"]:hover {
+    filter: brightness(0.93);
+  }
+  .project-choices {
+    gap: 14px;
+  }
+  .project-import > span,
+  .project-choices > div {
+    line-height: 20px;
+  }
+  .project-choices > div {
+    display: grid;
+    min-inline-size: 0;
+    gap: 6px;
+    flex: 1 1 200px;
+  }
+  .project-choices > div:last-child {
+    flex-basis: 244px;
+  }
+  [data-slot="select-trigger"] {
+    width: 100%;
+    justify-content: space-between;
+  }
+  [data-slot="select-trigger"]:not(:has(svg))::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    rotate: 45deg;
+    translate: 0 -2px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+  }
+  [data-docs-segmented-control] {
+    background: var(--docs-color-elevated);
+  }
+  [data-slot="segmented-control-item"] {
+    padding-inline: 5px;
+  }
+  .project-match {
+    display: grid;
+    gap: 9px;
+    min-inline-size: 0;
+  }
+  .project-match:empty {
+    display: none;
+  }
+  .project-match > a {
+    width: fit-content;
+    font-weight: 560;
+  }
+  .project-check {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1.2fr) 1fr 1fr;
+    gap: 6px;
+    margin-block-start: 8px;
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--docs-color-border);
+  }
+  .project-check strong {
+    color: var(--docs-color-text);
+    font-weight: 530;
+  }
+  .project-check > span:last-child {
+    grid-column: 1/-1;
+  }
+  .project-check[data-status="match"] > span:last-child {
+    display: none;
+  }
+  [role="alert"],
+  [data-status="conflict"] {
+    color: var(--docs-color-danger);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::after {
+      content: "";
+      flex: none;
+      margin-inline-start: auto;
+      inline-size: 7px;
+      block-size: 7px;
+      border-inline-end: 1.5px solid;
+      border-block-end: 1.5px solid;
+      rotate: 45deg;
+    }
+    &:dir(rtl)::after {
+      rotate: -45deg;
+    }
+    &:is(details[open] > summary)::after {
+      scale: 1 -1;
+    }
+  }
+  .project-install {
+    background: var(--docs-color-elevated);
+    border-radius: var(--islands-control-radius, 8px);
+    padding: 8px 12px;
+  }
+  .project-install code {
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 0;
+    font-size: 13px;
+    background: transparent;
+  }
+  .project-install button {
+    position: relative;
+    inset: auto;
+    opacity: 1;
+  }
+  @container (width < 458px) {
+    .project-import > span {
+      order: 2;
+      width: 100%;
+    }
+    .project-check {
+      grid-template-columns: 1fr 1fr;
+    }
+    .project-check strong {
+      grid-column: 1/-1;
+    }
+  }
+}

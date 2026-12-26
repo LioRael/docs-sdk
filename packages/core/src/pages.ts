@@ -170,6 +170,7 @@ const fail = (
  */
 export function parsePageFrontmatter(lines: string[], source: string) {
   const {
+    fieldSlots: _fieldSlots,
     scalarRange: _scalarRange,
     withNavigationHidden: _hide,
     ...frontmatter

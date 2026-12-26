@@ -60,6 +60,7 @@
         "tsconfig.packages.json",
         "tsdown.config.ts",
         "packages/*/package.json",
+        "packages/create/template/package.json",
         "packages/*/tsconfig.json",
         "packages/*/tsdown.config.ts",
         "packages/node/config-*.d.mts",

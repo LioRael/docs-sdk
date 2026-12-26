@@ -7,6 +7,7 @@ import {
   palettes,
   resolveTheme,
   themeChromeChoices,
+  type ChromeItem,
   type SiteThemeChrome,
 } from "@docs-sdk-dev/core/theme"
 import { createSource, replaceSource, withSourceLock } from "./source-write.js"
@@ -37,6 +38,9 @@ const fields = {
   darkCanvas: ["site", "theme", "tokens", "colors", "canvas", "dark"],
   darkElevated: ["site", "theme", "tokens", "colors", "elevated", "dark"],
   darkSurface: ["site", "theme", "tokens", "colors", "surface", "dark"],
+  bodyFont: ["site", "theme", "tokens", "typography", "body"],
+  headingFont: ["site", "theme", "tokens", "typography", "heading"],
+  codeFont: ["site", "theme", "tokens", "typography", "code"],
   bodySize: ["site", "theme", "tokens", "typography", "bodySize"],
   contentWidth: ["site", "theme", "tokens", "layout", "contentWidth"],
   sidebarWidth: ["site", "theme", "tokens", "layout", "sidebarWidth"],
@@ -95,9 +99,17 @@ function configObject(source: string) {
   return candidate && ts.isObjectLiteralExpression(candidate) ? candidate : undefined
 }
 
-function literalProperty(object: ts.ObjectLiteralExpression, key: string) {
+function literalProperty(object: ts.ObjectLiteralExpression, key: string, descend = false) {
   let match: ts.PropertyAssignment | undefined
+  let spread = false
   for (const property of object.properties) {
+    // A later explicit object owns its entire branch, e.g. { ...brand,
+    // chrome: { regions: ... } }. Never insert through a spread, remove
+    // an override, or edit a branch that a later spread might replace.
+    if (descend && !match && ts.isSpreadAssignment(property)) {
+      spread = true
+      continue
+    }
     if (
       ts.isSpreadAssignment(property) ||
       !property.name ||
@@ -111,6 +123,7 @@ function literalProperty(object: ts.ObjectLiteralExpression, key: string) {
       match = property
     }
   }
+  if (spread && !match) throw invalid("Use the source editor for settings assembled dynamically.")
   return match
 }
 
@@ -219,23 +232,31 @@ export function patchDevConfig(source: string, field: string, value: string | nu
 function patchLiteral(
   source: string,
   object: ts.ObjectLiteralExpression,
-  path: readonly string[],
+  path: readonly (string | number)[],
   value: unknown,
 ) {
-  let parent = object
+  let parent: ts.Expression = object
   for (const [index, part] of path.entries()) {
-    const property = literalProperty(parent, part)
+    if (typeof part === "number") {
+      if (!ts.isArrayLiteralExpression(parent) || !parent.elements[part]) break
+      parent = unwrap(parent.elements[part])
+      continue
+    }
+    if (!ts.isObjectLiteralExpression(parent)) break
+    const property = literalProperty(parent, part, index < path.length - 1)
     if (!property) {
+      if (path.slice(index).some((segment) => typeof segment === "number")) break
       if (value === null) return source
       const remainder = path
         .slice(index + 1)
         .reduceRight((child, name) => `{ ${name}: ${child} }`, JSON.stringify(value))
       const start = parent.getStart() + 1
       const indent = source.slice(0, parent.getStart()).match(/(?:^|\n)([\t ]*)[^\n]*$/)?.[1] ?? ""
+      const newline = source.slice(start, start + 2).match(/^\r?\n/)?.[0]
       return (
         source.slice(0, start) +
-        (source[start] === "\n"
-          ? `\n${indent}  ${part}: ${remainder},`
+        (newline
+          ? `${newline}${indent}  ${part}: ${remainder},`
           : ` ${part}: ${remainder},${source[start] === " " ? "" : " "}`) +
         source.slice(start)
       )
@@ -248,11 +269,20 @@ function patchLiteral(
         ?.getChildren()
         .find((token) => token.kind === ts.SyntaxKind.CommaToken && token.pos === property.end)
       const end = comma?.end ?? property.end
-      return source.slice(0, property.getStart()) + source.slice(end)
+      const start = source.slice(property.pos, property.getStart()).trim()
+        ? property.getStart()
+        : property.pos
+      return source.slice(0, start) + source.slice(end)
     }
-    if (index === path.length - 1)
-      return source.slice(0, node.getStart()) + JSON.stringify(value) + source.slice(node.end)
-    if (!ts.isObjectLiteralExpression(node)) break
+    if (index === path.length - 1) {
+      const start = node.getStart()
+      const literal = JSON.stringify(value)
+      const replacement =
+        typeof value === "string" && source[start] === "'"
+          ? "'" + literal.slice(1, -1).replaceAll("'", "\\'") + "'"
+          : literal
+      return source.slice(0, start) + replacement + source.slice(node.end)
+    }
     parent = node
   }
   throw invalid("Use the source editor to edit this configuration.")
@@ -298,7 +328,7 @@ function layoutRegions(source: string): ChromeRegions {
   for (const part of regionsPath) {
     if (!ts.isObjectLiteralExpression(node))
       throw invalid("Use the source editor for computed layout settings.")
-    const property = literalProperty(node, part)
+    const property = literalProperty(node, part, true)
     if (!property) return {}
     node = unwrap(property.initializer)
   }
@@ -310,18 +340,49 @@ export async function readDevLayout(root: string) {
   return { revision, regions: layoutRegions(source) }
 }
 
+// A field edit should leave the surrounding array, comments and other items intact.
+function layoutEdits(
+  name: string,
+  previous: readonly ChromeItem[] | undefined,
+  next: readonly ChromeItem[],
+) {
+  const path = [...regionsPath, name]
+  const replace = [{ path, value: next }]
+  if (!previous || previous.length !== next.length) return replace
+  const changed = next.flatMap((item, index) =>
+    canonicalJson(item) === canonicalJson(previous[index]) ? [] : [index],
+  )
+  if (!changed.length) return []
+  if (changed.length > 1) return replace
+  const index = changed[0]!
+  const before: Record<string, unknown> = previous[index]!
+  const after: Record<string, unknown> = next[index]!
+  if (!["view", "dimension", "href"].some((key) => key in before && key in after)) return replace
+  const edits = []
+  for (const key of Object.keys({ ...before, ...after })) {
+    if (canonicalJson(before[key] ?? null) === canonicalJson(after[key] ?? null)) continue
+    if (!["view", "dimension", "href", "label", "presentation"].includes(key)) return replace
+    edits.push({ path: [...path, index, key], value: after[key] ?? null })
+  }
+  return edits
+}
+
 export function saveDevLayout(root: string, expected: unknown, changes: unknown) {
   return withSourceLock(root, async () => {
     const current = await currentConfig(root)
     if (expected !== current.revision)
       throw invalid("The configuration changed on disk. Reload it before editing the layout.")
     const patch = validateRegions(changes)
-    const regions = validateRegions({ ...layoutRegions(current.source), ...patch })
+    const previous: Record<string, readonly ChromeItem[]> = layoutRegions(current.source)
+    const regions = validateRegions({ ...previous, ...patch })
     let candidate = current.source
     for (const [name, items] of Object.entries(patch)) {
-      const object = configObject(candidate)!
-      candidate = patchLiteral(candidate, object, [...regionsPath, name], items)
+      for (const edit of layoutEdits(name, previous[name], items)) {
+        candidate = patchLiteral(candidate, configObject(candidate)!, edit.path, edit.value)
+      }
     }
+    if (canonicalJson(layoutRegions(candidate)) !== canonicalJson(regions))
+      throw invalid("Use the source editor for this layout change.")
     if (current.revision === "missing") await createSource(current.path, candidate)
     else if (candidate !== current.source)
       await replaceSource(current.path, filename, current.revision, candidate)

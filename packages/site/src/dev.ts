@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
@@ -355,6 +356,8 @@ export async function serveDev(
   root: string,
   options: {
     workbench?: boolean
+    /** Enable the loopback Studio and supply its local maintenance operations. */
+    studio?: (action: string, input: unknown, signal: AbortSignal) => Promise<unknown>
     ssr?: boolean
     port?: number
     host?: string
@@ -370,6 +373,7 @@ export async function serveDev(
   let styleWatcher: ReturnType<typeof watchInputs> | undefined
   let last: DevMessage | undefined
   let ogCache: DevOgCache | undefined
+  let sourceRevisions: Record<string, string> | undefined
   let proxy:
     | {
         routes: readonly string[]
@@ -417,7 +421,10 @@ export async function serveDev(
   // Builds never overlap: a change during a build queues exactly one more.
   let running: Promise<void> | undefined
   let queued = false
-  const liveWorkbench = options.workbench === true
+  const liveWorkbench = options.workbench === true || !!options.studio
+  const studioProject = options.studio
+    ? createHash("sha256").update(resolve(root)).digest("hex")
+    : undefined
   const buildLocal = createDevBuilder(root, ssr, liveWorkbench)
   let worker: ReturnType<typeof workerBuilder> | undefined
   let selection: Awaited<ReturnType<typeof snapshotSelection>>
@@ -465,6 +472,7 @@ export async function serveDev(
       if ("refreshCommonJs" in reply) return reportFailure(reply.event)
       lazy = false
       ogCache = reply.ogCache
+      sourceRevisions = reply.sourceRevisions
       await setProxy(reply.proxy)
       if (reply.event.webCacheReason) log(reply.event.webCacheReason)
       const ms = Math.round(performance.now() - start)
@@ -518,11 +526,16 @@ export async function serveDev(
     ? (await import("./workbench-compile.js")).resolveWorkbenchEditor(root)
     : undefined
   const canEditPage = Boolean(editor)
-  const workbench = options.workbench
-    ? (await import("./workbench-http.js")).workbenchHandler(root, editor, async () => {
-        schedule()
-        await running
-      })
+  const workbench = liveWorkbench
+    ? (await import("./workbench-http.js")).workbenchHandler(
+        root,
+        editor,
+        async () => {
+          await watcher.requestChange()
+          await running
+        },
+        options.studio,
+      )
     : undefined
   type Mount = {
     directory: string
@@ -638,9 +651,17 @@ export async function serveDev(
     }
     if (
       workbench &&
-      (url.pathname === "/__docs/workbench" || url.pathname.startsWith("/__docs/workbench/"))
+      (url.pathname === "/__docs/workbench" ||
+        url.pathname.startsWith("/__docs/workbench/") ||
+        (options.studio && url.pathname === "/__docs/studio"))
     )
-      return workbench(request, response, url, base)
+      return workbench(
+        request,
+        response,
+        url,
+        base,
+        ogCache?.revision === basename(base) ? sourceRevisions : undefined,
+      )
     if (url.pathname === "/__docs/inspect") {
       const { inspectPage } = await import("./dev-inspector.js")
       const page = await inspectPage(
@@ -661,6 +682,7 @@ export async function serveDev(
           "No published document for this route.",
       )
     }
+    if (options.studio) response.setHeader("content-security-policy", "frame-ancestors 'self'")
     if (handler) return handler(request, response)
     return servePublishedFile(request, response, url, base, basePath, withDevTools(basename(base)))
   }
@@ -691,7 +713,7 @@ export async function serveDev(
         )
       }
       const toolbar = workbench
-        ? `<link rel="stylesheet" data-docs-dev-runtime href="/__docs/workbench/toolbar.css"><div id="docs-dev-toolbar" style="display:contents"${status === 200 ? " data-page-inspection" + (canEditPage ? " data-page-editing" : "") : ""}></div><script type="module" data-docs-dev-runtime src="/__docs/workbench/toolbar.js"></script>`
+        ? `<link rel="stylesheet" data-docs-dev-runtime href="/__docs/workbench/toolbar.css"><div id="docs-dev-toolbar" style="display:contents"${studioProject ? ` data-studio-project="${studioProject}"` : ""}${status === 200 ? " data-page-inspection" + (canEditPage ? " data-page-editing" : "") : ""}></div><script type="module" data-docs-dev-runtime src="/__docs/workbench/${options.studio ? "studio" : "toolbar"}.js"></script>`
         : ""
       return html.replace("</body>", toolbar + client(revision) + "</body>")
     }
@@ -737,7 +759,8 @@ export async function serveDev(
   }
   const address = server.address()
   const url = `http://${options.host ?? "localhost"}:${typeof address === "object" && address ? address.port : options.port}/`
-  log(`Serving ${relative(process.cwd(), site) || site} at ${url}. Watching for changes.`)
+  if (options.studio) log("Docs Studio at " + url + "__docs/studio")
+  else log(`Serving ${relative(process.cwd(), site) || site} at ${url}. Watching for changes.`)
   return {
     url,
     next: () =>

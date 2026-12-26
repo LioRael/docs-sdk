@@ -113,6 +113,14 @@
       "types": "./dist/metadata.d.ts",
       "default": "./dist/metadata.js"
     },
+    "./tutorial": {
+      "types": "./dist/tutorial.d.ts",
+      "default": "./dist/tutorial.js"
+    },
+    "./adaptive": {
+      "types": "./dist/adaptive.d.ts",
+      "default": "./dist/adaptive.js"
+    },
     "./project-context": {
       "types": "./dist/project-context.d.ts",
       "default": "./dist/project-context.js"

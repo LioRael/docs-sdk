@@ -21465,6 +21465,486 @@
       "path": ["descriptions", "symbol:reference/reader-presentation/presentationItemProblem"],
       "from": "Return why a presentation item setting is invalid, or undefined when it is valid.",
       "value": "返回展示项设置无效的原因；设置有效时返回 undefined。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/cli-project-guide/docsSdkGuides"],
+      "from": "Browser-safe reading paths for this CLI release, using peer versions from the host packages.",
+      "value": "按当前 CLI 版本和宿主包声明的对等依赖生成阅读路径，可在浏览器中调用。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/ProjectGuide"],
+      "from": "One reading path. Order alternatives with equally strong evidence by editorial preference.",
+      "value": "一条阅读路径。多个选项的匹配程度相同时，按作者设定的顺序选择。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/ProjectGuide::property:requires"],
+      "from": "Host dependencies that must satisfy the guide's ranges.",
+      "value": "宿主必须满足的依赖版本范围。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/ProjectGuide::property:compatible"],
+      "from": "Check these dependencies only if present, e.g. other packages from one release.",
+      "value": "仅在项目已有这些依赖时检查，例如同一版本中的其他包。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/ProjectGuide::property:install"],
+      "from": "Exact releases to install when missing. Never obtained from user input.",
+      "value": "缺失时建议安装的确切版本。版本由指南作者指定。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/adaptProject"],
+      "from": "Use the Reader's conditions and prefer a compatible version. Never run installation commands.",
+      "value": "用 Reader 的条件选择兼容版本，仅提供安装命令供读者核对。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-adaptive/adaptProject::property:().profile.unresolved"
+      ],
+      "from": "Recognized packages whose private or non-version selectors were omitted.",
+      "value": "已识别的包名。其声明为私有来源或无法作为版本判断，具体内容已省略。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/guidePackages"],
+      "from": "List only dependencies named by guide authors. Pass this list to inferProjectContext.",
+      "value": "列出指南作者指定的依赖，供 inferProjectContext 读取。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-adaptive/projectGuideURL"],
+      "from": "Put public reading choices on a root-relative or HTTP(S) link. Never forward dependencies.",
+      "value": "将公开阅读偏好写入站点根路径链接或 HTTP(S) 链接。依赖信息保留在本地。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-project-context/ProjectContext::property:unresolved"
+      ],
+      "from": "Recognized packages whose private or non-version selectors were omitted.",
+      "value": "已识别的包名。其声明为私有来源或无法作为版本判断，具体内容已省略。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site-dev/serveDev::property:().options.studio"],
+      "from": "Enable the loopback Studio and supply its local maintenance operations.",
+      "value": "在回环地址启用 Studio，并提供本地维护操作。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site/serveDev::property:().options.studio"],
+      "from": "Enable the loopback Studio and supply its local maintenance operations.",
+      "value": "在回环地址启用 Studio，并提供本地维护操作。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-project-guide/ProjectGuideDraft"],
+      "from": "In-memory state for hosts that replace an article when Context changes. Never holds the file.",
+      "value": "供 Context 切换时会替换正文的宿主在内存中保留选择，不保存文件。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-project-guide/ProjectGuidePicker"],
+      "from": "Match a local manifest to a guide. The reader chooses whether to follow the link or apply preferences.",
+      "value": "为本地清单匹配指南。读者可以打开链接或应用阅读偏好。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePicker::property:().props.hosts"
+      ],
+      "from": "Each option explicitly replaces the inferred host. Omitting a choice keeps detection active.",
+      "value": "手动选择后使用指定宿主。没有选择时自动识别。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePicker::property:().props.upgrade"
+      ],
+      "from": "A reader can follow this page to resolve a version conflict.",
+      "value": "读者可打开此页处理版本冲突。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePicker::property:().props.apply"
+      ],
+      "from": "Return an action only for selections the current document supports.",
+      "value": "仅在当前文档支持所选内容时返回可执行的操作。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePickerProps::property:hosts"
+      ],
+      "from": "Each option explicitly replaces the inferred host. Omitting a choice keeps detection active.",
+      "value": "手动选择后使用指定宿主。没有选择时自动识别。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePickerProps::property:upgrade"
+      ],
+      "from": "A reader can follow this page to resolve a version conflict.",
+      "value": "读者可打开此页处理版本冲突。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-project-guide/ProjectGuidePickerProps::property:apply"
+      ],
+      "from": "Return an action only for selections the current document supports.",
+      "value": "仅在当前文档支持所选内容时返回可执行的操作。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/cli-project-guide/docsStarterManifest"],
+      "from": "The matching static Site dependencies and commands for a downloadable documentation project.",
+      "value": "返回与当前版本匹配的静态 Site 依赖和命令，供下载的文档项目使用。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/Tutorial"],
+      "from": "An ordered Markdown exercise. Change revision when replacing the exercise or starter files.",
+      "value": "按步骤组织的 Markdown 练习。替换练习或起始文件时，请更新 revision。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/TutorialCheck"],
+      "from": "A literal check against a published Markdown page or its HTML article.",
+      "value": "在发布的 Markdown 页面或 HTML 正文中查找指定原文。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/TutorialStep"],
+      "from": "Each step edits one file. Later steps may revisit a page and must preserve earlier checks.",
+      "value": "每一步编辑一个文件。后续步骤可以再次编辑同一页面，修改后仍需通过之前的检查。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/checkTutorial"],
+      "from": "Compile a closed set of Markdown pages in memory. No host files, plugins, scripts or requests.",
+      "value": "在内存中编译指定的 Markdown 页面，不读取宿主文件、不加载插件、不运行脚本，也不发出请求。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/defineTutorial"],
+      "from": "Validate the file set and routes before opening an editor or creating an archive.",
+      "value": "打开编辑器或创建压缩包前，验证文件集合和路由。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/isTutorialDraft"],
+      "from": "Reject extra, missing or non-text files, including paths from untrusted saved progress.",
+      "value": "拒绝多余、缺失或非文本文件。恢复进度时也会检查保存的路径。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/tutorialGuide"],
+      "from": "Export a reviewed draft as a Markdown tutorial accepted by docs verify-guide.",
+      "value": "把已审阅的草稿导出成可用 docs verify-guide 验证的 Markdown 教程。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-tutorial/tutorialSolution"],
+      "from": "Return the final authored solution without changing a reader's draft.",
+      "value": "返回作者提供的最终答案，保留读者的草稿。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-tutorial/TutorialWorkspace"],
+      "from": "Edit several pages, inspect local output and check a tutorial before taking it into a project.",
+      "value": "编辑多个页面，在本地预览和检查教程，再将它用于项目。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspace::property:().props.storageKey"
+      ],
+      "from": "Offer local saving under this project key. No writes until the reader opts in.",
+      "value": "用项目专属的键保存到本地。仅在读者启用后写入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspace::property:().props.archive"
+      ],
+      "from": "An optional host packager. The default download is a Markdown file for docs verify-guide.",
+      "value": "宿主可选的打包函数。默认下载可用 docs verify-guide 检查的 Markdown 文件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspace::property:().props.onCheck"
+      ],
+      "from": "Only explicit checks report a step. This callback never receives draft content.",
+      "value": "仅在读者主动检查时报告步骤结果。此回调不会收到草稿内容。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspaceProps::property:storageKey"
+      ],
+      "from": "Offer local saving under this project key. No writes until the reader opts in.",
+      "value": "用项目专属的键保存到本地。仅在读者启用后写入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspaceProps::property:archive"
+      ],
+      "from": "An optional host packager. The default download is a Markdown file for docs verify-guide.",
+      "value": "宿主可选的打包函数。默认下载可用 docs verify-guide 检查的 Markdown 文件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-tutorial/TutorialWorkspaceProps::property:onCheck"
+      ],
+      "from": "Only explicit checks report a step. This callback never receives draft content.",
+      "value": "仅在读者主动检查时报告步骤结果。此回调不会收到草稿内容。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-tutorial/createTutorialSession"],
+      "from": "Keep a closed Markdown workspace. Recompute every check from the current drafts, including after restore.",
+      "value": "管理独立的 Markdown 工作区。从当前草稿重新计算所有检查结果，恢复进度后也会重新检查。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ExamplePreview::property:theme"],
+      "from": "Allow the host documentation theme to style this example. Defaults to independent styles.",
+      "value": "允许宿主文档的主题为此示例设置样式。默认使用示例自己的样式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-navigation/Navigation::property:Tree().props.collapseInactive"
+      ],
+      "from": "Link to inactive sections without rendering their descendants.",
+      "value": "为未选中的分区保留链接，省略其下级条目。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-navigation/NavigationTree::property:().props.collapseInactive"
+      ],
+      "from": "Link to inactive sections without rendering their descendants.",
+      "value": "为未选中的分区保留链接，省略其下级条目。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-navigation/NavigationTreeProps::property:collapseInactive"
+      ],
+      "from": "Link to inactive sections without rendering their descendants.",
+      "value": "为未选中的分区保留链接，省略其下级条目。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-server/DocsPage"],
+      "from": "Render a presented page on the server, with the token CSS of the theme passed to it.",
+      "value": "在服务端渲染页面，并写入传入主题的 CSS 变量。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPage::property:().__0.themeConfig"
+      ],
+      "from": "Host theme settings, as in `site.theme`, resolved above the theme's own `tokens`. The page writes its token CSS\nwhen the theme brings tokens or these settings are set. Pass false when the host writes all token CSS itself.",
+      "value": "宿主的主题设置，与 `site.theme` 相同，优先级高于主题自身的 `tokens`。当主题提供 token 或设置了此项时，页面会写入相应的 CSS。如果宿主自行写入全部 token 样式，请传入 `false`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPage::property:().__0.sidebarMode"
+      ],
+      "from": "Sidebar publication size. Omit to preserve framework defaults.",
+      "value": "控制随页面发布的侧边栏内容范围。省略时沿用框架的默认设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPage::property:().__0.appearance"
+      ],
+      "from": "Mount the Islands appearance selector in the right rail, drawer or article fallback.",
+      "value": "在右栏、抽屉中或正文末尾的后备位置挂载 Islands 外观选择器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPageOptions::property:themeConfig"
+      ],
+      "from": "Host theme settings, as in `site.theme`, resolved above the theme's own `tokens`. The page writes its token CSS\nwhen the theme brings tokens or these settings are set. Pass false when the host writes all token CSS itself.",
+      "value": "宿主的主题设置，与 `site.theme` 相同，优先级高于主题自身的 `tokens`。当主题提供 token 或设置了此项时，页面会写入相应的 CSS。如果宿主自行写入全部 token 样式，请传入 `false`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPageOptions::property:searchInLayout"
+      ],
+      "from": "Allow a Site layout to request search while keeping its header fallback.",
+      "value": "允许 Site 布局请求搜索，同时保留其页眉后备。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPageOptions::property:sidebarMode"
+      ],
+      "from": "Sidebar publication size. Omit to preserve framework defaults.",
+      "value": "控制随页面发布的侧边栏内容范围。省略时沿用框架的默认设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPageOptions::property:presentation"
+      ],
+      "from": "Site-wide presentation item settings, as in `site.theme.presentation`.",
+      "value": "全站展示项设置，与 `site.theme.presentation` 相同。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPageOptions::property:appearance"
+      ],
+      "from": "Mount the Islands appearance selector in the right rail, drawer or article fallback.",
+      "value": "在右栏、抽屉中或正文末尾的后备位置挂载 Islands 外观选择器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPageOptions::property:dimensionControls().options.presentation"
+      ],
+      "from": "The display of a published edition dimension. Reading preferences use their own control.",
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPageOptions::property:dimensionControls().options.unavailable"
+      ],
+      "from": "Unavailable editions appear as disabled options when requested.",
+      "value": "启用后，不可用的版次会显示为禁用选项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPageOptions::property:dimensionControls().options.entry"
+      ],
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/Navigation::property:Tree().props.collapseInactive"
+      ],
+      "from": "Link to inactive sections without rendering their descendants.",
+      "value": "为未选中的分区保留链接，省略其下级条目。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/NavigationTree::property:().props.collapseInactive"
+      ],
+      "from": "Link to inactive sections without rendering their descendants.",
+      "value": "为未选中的分区保留链接，省略其下级条目。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/NavigationTreeProps::property:collapseInactive"
+      ],
+      "from": "Link to inactive sections without rendering their descendants.",
+      "value": "为未选中的分区保留链接，省略其下级条目。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-sketch/SketchIcon"],
+      "from": "One hand-drawn icon from the Sketch set, painted with the current text color.",
+      "value": "使用当前文字颜色绘制一个 Sketch 手绘图标。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-sketch/SketchThemeOptions::property:icons"],
+      "from": "Icons for navigation names the set lacks, or replacements for its own. Return markup for a 24-unit box that\npaints with `currentColor`.",
+      "value": "为图标集中缺少的导航名称添加图标，或替换已有图标。函数应返回使用 `currentColor` 着色、绘制在 24 单位视框内的标记。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-sketch/sketchTheme"],
+      "from": "The hand-drawn layer for the Islands theme, with the same markup and stylesheet as the Solid layer:\n`defineTheme({ extends: sketchTheme() })` with `import \"@docs-sdk-dev/react/sketch.css\"`. Hosts that write their own\ntoken stylesheet pass `sketchTokens` to `resolveTheme`.",
+      "value": "Islands 主题的手绘样式层，与 Solid 版本共用标记结构和样式表。用 `defineTheme({ extends: sketchTheme() })` 组合主题，并用 `import \"@docs-sdk-dev/react/sketch.css\"` 导入样式。自行生成 token 样式表的宿主应将 `sketchTokens` 传给 `resolveTheme`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-sketch/sketchTheme::property:().options.icons"
+      ],
+      "from": "Icons for navigation names the set lacks, or replacements for its own. Return markup for a 24-unit box that\npaints with `currentColor`.",
+      "value": "为图标集中缺少的导航名称添加图标，或替换已有图标。函数应返回使用 `currentColor` 着色、绘制在 24 单位视框内的标记。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-sketch/sketchTokens"],
+      "from": "Cotton paper in light mode and warm charcoal in dark mode, with the pastel inks of the icon set as accents.\nBody text keeps the Islands sans serif so long pages stay easy to read.",
+      "value": "浅色模式用棉纸色，深色模式用暖炭灰，点缀色取自图标的柔和墨色。正文保留 Islands 的无衬线字体，方便阅读长文。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-sketch/SketchIcon"],
+      "from": "One hand-drawn icon from the Sketch set, painted with the current text color.",
+      "value": "使用当前文字颜色绘制一个 Sketch 手绘图标。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-sketch/SketchThemeOptions::property:icons"],
+      "from": "Icons for navigation names the set lacks, or replacements for its own. Return markup for a 24-unit box that\npaints with `currentColor`.",
+      "value": "为图标集中缺少的导航名称添加图标，或替换已有图标。函数应返回使用 `currentColor` 着色、绘制在 24 单位视框内的标记。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-sketch/sketchTheme"],
+      "from": "A hand-drawn layer for the Islands theme: cotton paper in light mode, warm charcoal in dark mode, writing-hand\nheadings, wobbling panel edges and pastel icons. Compose it into a project theme and import its stylesheet:\n`defineTheme({ extends: sketchTheme() })` with `import \"@docs-sdk-dev/solid/sketch.css\"`.",
+      "value": "Islands 主题的手绘样式层。浅色模式用棉纸色，深色模式用暖炭灰，搭配手写标题、不规则的面板描边和柔和的彩色图标。用 `defineTheme({ extends: sketchTheme() })` 组合到项目主题中，并用 `import \"@docs-sdk-dev/solid/sketch.css\"` 导入样式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-sketch/sketchTheme::property:().options.icons"
+      ],
+      "from": "Icons for navigation names the set lacks, or replacements for its own. Return markup for a 24-unit box that\npaints with `currentColor`.",
+      "value": "为图标集中缺少的导航名称添加图标，或替换已有图标。函数应返回使用 `currentColor` 着色、绘制在 24 单位视框内的标记。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-sketch/sketchTokens"],
+      "from": "Cotton paper in light mode and warm charcoal in dark mode, with the pastel inks of the icon set as accents.\nBody text keeps the Islands sans serif so long pages stay easy to read.",
+      "value": "浅色模式用棉纸色，深色模式用暖炭灰，点缀色取自图标的柔和墨色。正文保留 Islands 的无衬线字体，方便阅读长文。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:preview.theme"
+      ],
+      "from": "Allow the host documentation theme to style this example. Defaults to independent styles.",
+      "value": "允许宿主文档的主题为此示例设置样式。默认使用示例自己的样式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocs::property:().options.preview.theme"
+      ],
+      "from": "Allow the host documentation theme to style this example. Defaults to independent styles.",
+      "value": "允许宿主文档的主题为此示例设置样式。默认使用示例自己的样式。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-sketch/sketchFilterId"],
+      "from": "The id of the SVG filter that roughens stroked chrome icons. Sketch CSS refers to it with `url(#…)`.",
+      "value": "为界面线条图标添加手绘质感的 SVG 滤镜 ID。Sketch 样式表通过 `url(#…)` 引用它。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-sketch/sketchFilterMarkup"],
+      "from": "Hidden SVG filter definitions the Sketch stylesheet needs. The roughen filter displaces stroked icons by a small\namount of turbulence so vector glyphs read as drawn by hand.",
+      "value": "Sketch 样式表所需的隐藏 SVG 滤镜定义。滤镜用轻微的湍流扰动线条图标，让矢量图形呈现手绘质感。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-sketch/sketchIconDrawings"],
+      "from": "Icon drawings. Names match the navigation icon names a page can use, plus the chrome glyphs the theme replaces.",
+      "value": "图标绘制数据。名称包括页面可用的导航图标名和主题替换的界面图标名。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-sketch/sketchIconPaths"],
+      "from": "Path data for one icon in a 24-unit view box, one entry per pen mark. Marks stay separate paths so the hole inside a\nclosed stroke never cuts away another stroke that crosses it.",
+      "value": "在 24 单位视框内绘制一个图标的路径数据。每一笔都是单独的路径，闭合笔画的镂空区域不会截断与它交叉的其他笔画。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-sketch/sketchIconSvg"],
+      "from": "A complete SVG document for one icon.",
+      "value": "包含单个图标的完整 SVG 文档。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-sketch/sketchIconUrl"],
+      "from": "The icon as a CSS `url()` value for `mask` or `background`.",
+      "value": "将图标表示为可用于 `mask` 或 `background` 的 CSS `url()` 值。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-sketch/sketchTokens"],
+      "from": "Cotton paper in light mode and warm charcoal in dark mode, with the pastel inks of the icon set as accents.\nBody text keeps the Islands sans serif so long pages stay easy to read.",
+      "value": "浅色模式用棉纸色，深色模式用暖炭灰，点缀色取自图标的柔和墨色。正文保留 Islands 的无衬线字体，方便阅读长文。"
     }
   ]
 }

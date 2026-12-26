@@ -1,0 +1,106 @@
+# Copy to .github/workflows/docs-autopilot.yml in a trusted npm project.
+# This example expects @docs-sdk-dev/cli in the lockfile and pages in content/ or docs/.
+name: Docs Autopilot
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["content/**", "docs/**"]
+  workflow_dispatch:
+    inputs:
+      since:
+        description: Git revision to compare with
+        default: HEAD^
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-autopilot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      draft: ${{ steps.plan.outputs.draft }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - id: plan
+        name: Check the proposed pages
+        shell: bash
+        env:
+          SINCE: ${{ inputs.since || github.event.before }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/review.json"
+          docs=node_modules/.bin/docs
+          status=0
+          "$docs" autopilot run --since "$SINCE" --json > "$report" || status=$?
+          review=$(jq -er '.review' "$report")
+          "$docs" autopilot show "$review" --format markdown >> "$GITHUB_STEP_SUMMARY" || exit 1
+          if [[ "$status" != 0 ]]; then exit "$status"; fi
+          if ! jq -e '.status == "ready"' "$report" > /dev/null; then exit 0; fi
+          "$docs" autopilot apply "$review" --json
+          jq -j '.files[] | .file, "\u0000"' "$report" > "$RUNNER_TEMP/files"
+          git --literal-pathspecs add --pathspec-from-file="$RUNNER_TEMP/files" --pathspec-file-nul
+          git diff --cached --no-renames --binary --no-ext-diff > "$RUNNER_TEMP/pages.patch"
+          echo 'draft=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.draft == 'true'
+        with:
+          name: proposed-pages
+          path: ${{ runner.temp }}/pages.patch
+          retention-days: 1
+          if-no-files-found: error
+
+  draft:
+    needs: review
+    if: needs.review.outputs.draft == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposed-pages
+          path: ${{ runner.temp }}/proposal
+      - name: Verify the patch without running the project
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply --cached "$RUNNER_TEMP/proposal/pages.patch"
+          git diff --cached --raw --no-renames -z | node -e '
+            const entries = require("node:fs").readFileSync(0, "utf8").split("\0")
+            if (entries.length < 3 || entries.length % 2 !== 1) process.exit(1)
+            for (let i = 0; i < entries.length - 1; i += 2) {
+              if (!/^:(?:100644|000000) 100644 [a-f0-9]+ [a-f0-9]+ [AM]$/.test(entries[i])
+                || !/^(?:content|docs)\/(?!.*(?:^|\/)\.)[^\\\x00-\x1f]+\.mdx?$/.test(entries[i+1])
+                || entries[i+1].split("/").some(x => x.startsWith(".") || x === "node_modules"))
+                process.exit(1)
+            }
+          '
+      - name: Open a draft for this commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="docs/autopilot-$GITHUB_SHA"
+          if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then exit 0; fi
+          if [[ -n "$(git ls-remote origin "refs/heads/$branch")" ]]; then exit 0; fi
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Refresh documentation for $GITHUB_SHA"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --draft --base main --head "$branch" \
+            --title "Review documentation for ${GITHUB_SHA:0:8}" \
+            --body "Review the changed examples and version availability before merging. Checks: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

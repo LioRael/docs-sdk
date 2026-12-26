@@ -19,6 +19,7 @@ async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) 
   if (
     ![
       "docs.build",
+      "autopilot.run",
       "sources.inspect",
       "sources.sync",
       "sources.restore",
@@ -36,6 +37,27 @@ async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) 
   } finally {
     process.off("SIGINT", interrupt)
     process.off("SIGTERM", interrupt)
+  }
+}
+
+// A save can queue a second rebuild just as an author closes Studio. Let
+// the dev server release its own publication lock before the CLI exits.
+async function serveUntilStopped(starting: Promise<{ close(): Promise<void> }>) {
+  let stop!: (code: number) => void
+  const stopped = new Promise<number>((resolve) => {
+    stop = resolve
+  })
+  const interrupt = () => stop(130)
+  const terminate = () => stop(143)
+  process.once("SIGINT", interrupt)
+  process.once("SIGTERM", terminate)
+  try {
+    const server = await starting
+    process.exitCode = await stopped
+    await server.close()
+  } finally {
+    process.off("SIGINT", interrupt)
+    process.off("SIGTERM", terminate)
   }
 }
 
@@ -161,6 +183,27 @@ try {
       host: typeof input.host === "string" ? input.host : undefined,
     })
     process.stderr.write("Serving Docs SDK with SSR at " + site.url + "\n")
+  } else if (command === "studio") {
+    if (args.includes("--no-project-code"))
+      throw new Error("docs studio requires permission to execute project code.")
+    const { positional, input } = utilityArgs({ port: "port" }, ["ssr", "allow-execute", "agent"])
+    const port = input.port === undefined ? undefined : Number(input.port)
+    if (
+      positional.length ||
+      (port !== undefined && (!/^\d+$/.test(String(input.port)) || port > 65535))
+    )
+      throw new Error(
+        "Expected docs studio [--port <0–65535>] [--ssr] [--agent] [--allow-execute].",
+      )
+    const { serveStudio } = await import("./studio.js")
+    await serveUntilStopped(
+      serveStudio(root, {
+        port,
+        ssr: input.ssr === true,
+        agent: input.agent === true,
+        allowExecute: input["allow-execute"] === true,
+      }),
+    )
   } else if (command === "dev") {
     if (args.includes("--no-project-code"))
       throw new Error("docs dev requires permission to execute project code.")
@@ -172,7 +215,9 @@ try {
     )
       throw new Error("Expected docs dev [--port <0–65535>] [--workbench] [--ssr].")
     const { serveDev } = await import("./dev.js")
-    await serveDev(root, { port, workbench: input.workbench === true, ssr: input.ssr === true })
+    await serveUntilStopped(
+      serveDev(root, { port, workbench: input.workbench === true, ssr: input.ssr === true }),
+    )
   } else if (command === "lsp") {
     if (args.length) throw new Error("Expected docs lsp.")
     // Without --root, the editor's workspace folder names the project.
@@ -410,6 +455,15 @@ try {
           process.stderr.write("The requested document, section or heading is unavailable.\n")
           process.exitCode = 1
         } else process.stdout.write(read.markdown)
+      } else if (
+        command === "autopilot" &&
+        (explicit === "markdown" || format === "text") &&
+        ["autopilot.run", "autopilot.show"].includes(request.operation)
+      ) {
+        const { formatRun } = await import("./autopilot-format.js")
+        process.stdout.write(
+          formatRun(response.result as Parameters<typeof formatRun>[0], explicit === "markdown"),
+        )
       } else if (command === "review" && explicit === "markdown") {
         const { documentationReviewMarkdown } = await import("./maintenance.js")
         process.stdout.write(

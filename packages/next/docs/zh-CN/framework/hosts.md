@@ -6,6 +6,12 @@
 
 已有 Astro 项目可参考 [Astro 集成](https://docs-sdk.dev/zh-CN/framework/hosts/astro/)，用静态构建或服务端渲染交付公开文档。
 
+## 匹配你的项目
+
+选择本地清单来查找指南并核对版本要求，也可以手动选择宿主和包管理器。打开推荐链接后，指南会采用相应的阅读选项。
+
+在应用目录中运行 `docs connect --adapt`，核对宿主版本并打开[匹配项目的指南](https://docs-sdk.dev/zh-CN/sdk/project-context/)。
+
 ## 快速启动
 
 [打开入门项目指南](https://docs-sdk.dev/zh-CN/framework/hosts/starter/)，或使用下面当前框架的命令。
@@ -47,7 +53,7 @@ Next 入门项目为公开原生页面生成 App Router 入口，使某个页面
 
 设置 `DOCS_SDK_ASSEMBLY_CACHE=on` 后，兼容的 Site 和原生 Web 构建可以共享页面编译结果。独立页面随输入和渲染计划失效。本地声明式 Include 和 JSON 模板随完整快照失效。受保护项目和可执行的组合内容由宿主编译。
 
-安装同一个 Docs SDK 发布版本或源码快照的包。本页跟随源代码更新，使用宿主 API 前请先在已安装包的导出中确认。[软件包兼容性](https://docs-sdk.dev/zh-CN/reference/compatibility/#release-behavior)列出了晚于 0.4.0 的功能。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
+安装同一个 Docs SDK 发布版本或源码快照的包。本页跟随源代码更新，使用宿主 API 前请先在已安装包的导出中确认。[软件包兼容性](https://docs-sdk.dev/zh-CN/reference/compatibility/#release-behavior)介绍了如何核对已安装的版本。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
 
 ## 组合文档
 

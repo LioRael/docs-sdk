@@ -6,7 +6,7 @@ import { servePreview } from "@docs-sdk-dev/site/dev"
 
 for (const renderer of ["solid", "react"] as const) {
   test(
-    renderer + " Islands Site keeps visually hidden type table parts inside the article",
+    renderer + " Islands Site contains wide Markdown tables and hidden type table parts",
     async ({ page }) => {
       test.setTimeout(60000)
       await mkdir(".docs-sdk", { recursive: true })
@@ -21,6 +21,15 @@ for (const renderer of ["solid", "react"] as const) {
         await writeFile(
           join(root, "content/guide/options.mdx"),
           `# Options
+
+| Task | Previous | Current | Notes |
+| --- | --- | --- | --- |
+| Edit a Markdown draft | Use \`@docs-sdk-dev/core/edit\` | Use \`@docs-sdk-dev/reader\` | Review your changes. |
+| 阅读已发布的文档 | Check the reference | Read the guide | Save changes. |
+
+| Name | Value |
+| --- | --- |
+| Page | 1 |
 
 ${"Configure the client before the first request.\n\n".repeat(40)}
 <TypeTable
@@ -39,6 +48,29 @@ ${"Configure the client before the first request.\n\n".repeat(40)}
         ]) {
           await page.setViewportSize(viewport)
           await page.goto(new URL("/guide/options/", server.url).href)
+          const boxes = page.getByRole("region", { name: "Table", exact: true })
+          const wide = boxes.first()
+          await expect(wide.locator("th").first()).toHaveText("Task")
+          const task = wide.locator("tbody tr").first().locator("td").first()
+          expect(
+            await task.evaluate((cell) => {
+              const word = document.createRange()
+              const start = cell.textContent!.indexOf("Markdown")
+              word.setStart(cell.firstChild!, start)
+              word.setEnd(cell.firstChild!, start + "Markdown".length)
+              return word.getClientRects().length
+            }),
+          ).toBe(1)
+          expect(await boxes.nth(1).evaluate((box) => box.scrollWidth === box.clientWidth)).toBe(
+            true,
+          )
+          if (viewport.width === 390) {
+            await wide.press("ArrowRight", { delay: 100 })
+            await expect.poll(() => wide.evaluate((box) => box.scrollLeft)).toBeGreaterThan(0)
+          }
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+            viewport.width,
+          )
           const table = page.locator("main [data-docs-type-table]")
           await expect(table.locator("thead")).toHaveCSS("position", "absolute")
           const metrics = await page.evaluate(() => {

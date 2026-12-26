@@ -10,7 +10,7 @@ Docs SDK 是开源文档工具。一页 Markdown 就能生成网页、Markdown �
 - **Docs Framework** 沿用应用的路由和布局，把参考资料放在功能旁边。
 - **Docs SDK** 无需网站就能读写文档，适合离线帮助、软件包文档和带出处的问答。
 
-查看[运行时与软件包兼容性](/zh-CN/reference/compatibility/)，了解 Node.js 版本要求和各版本差异。
+查看[运行时与软件包兼容性](/zh-CN/reference/compatibility/)，了解 Node.js 版本要求和框架依赖。
 
 你可以[让编码 Agent 帮你搭建项目](/zh-CN/get-started/quick-start/)，也可以[手动安装](/zh-CN/get-started/installation/)。
 

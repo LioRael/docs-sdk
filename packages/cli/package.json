@@ -30,6 +30,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./project-guide": {
+      "types": "./dist/project-guide.d.ts",
+      "default": "./dist/project-guide.js"
+    },
     "./example-verification": {
       "types": "./dist/example-verification-evidence.d.ts",
       "default": "./dist/example-verification-evidence.js"

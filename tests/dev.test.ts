@@ -118,14 +118,14 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
 
     // An edited helper of docs.config.ts takes effect without restarting.
     const helper = (await readFile(resolve(root, "content/cli-reference.ts"), "utf8")).replace(
-      "Every command runs one operation",
-      "Each command runs one operation",
+      "Run an operation by ID",
+      "Call an operation by ID",
     )
     next = server.next()
     await writeFile(resolve(root, "content/cli-reference.ts"), helper)
     assert.equal((await next).type, "built")
     await server.settled()
-    assert.match(await (await page("/cli/commands/")).text(), /Each command runs one operation/)
+    assert.match(await (await page("/cli/commands/")).text(), /Call an operation by ID/)
     const outside = resolve(root, "unrelated/note.txt")
     const count = lines.length
     await writeFile(outside, "one")
@@ -359,7 +359,13 @@ test("SSR dev builds a request renderer without prebuilding page HTML and refres
     source,
     "# Request-time guide\n\nFirst version.\n\n```ts\nconst count = 42\n```\n",
   )
-  const server = await serveDev(root, { ssr: true, port: 0, workbench: true })
+  const lines: string[] = []
+  const server = await serveDev(root, {
+    ssr: true,
+    port: 0,
+    workbench: true,
+    log: (line) => lines.push(line),
+  })
   try {
     const page = () => fetch(new URL("/guide/start/", server.url))
     const site = resolve(root, ".docs-sdk/dev-ssr/dist/site")
@@ -381,6 +387,27 @@ test("SSR dev builds a request renderer without prebuilding page HTML and refres
     assert.equal(result.type, "built")
     assert.match(await (await page()).text(), /Second version\./)
     assert.equal((await fetch(new URL("/missing/", server.url))).status, 404)
+
+    // Workbench publishes before replying. The watcher must not publish the
+    // same atomic write again, even when creating the first configuration.
+    await server.settled()
+    lines.length = 0
+    const layout = await fetch(new URL("/__docs/workbench/chrome-layout", server.url), {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: new URL(server.url).origin },
+      body: JSON.stringify({
+        revision: "missing",
+        changes: { article: [{ href: "/guide/start/", label: "Start here" }] },
+      }),
+    })
+    assert.equal(layout.status, 200, await layout.text())
+    assert.match(await (await page()).text(), /Start here/)
+    await server.settled()
+    assert.equal(
+      lines.filter((line) => line.startsWith("Prepared SSR for")).length,
+      1,
+      lines.join("\n"),
+    )
   } finally {
     await server.close()
   }

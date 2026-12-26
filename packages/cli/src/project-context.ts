@@ -1,5 +1,7 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { adaptProject, guidePackages, projectGuideURL } from "@docs-sdk-dev/core/adaptive"
+import { docsSdkGuides } from "./project-guide.js"
 import { DocsError } from "@docs-sdk-dev/core"
 import { inferProjectContext, projectPreferences } from "@docs-sdk-dev/core/project-context"
 import { findInstalledPackage } from "@docs-sdk-dev/reader/node"
@@ -36,6 +38,7 @@ export async function inspectProjectContext(
   host: Host,
   from = ".",
   explicit?: Record<string, string>,
+  packages?: readonly string[],
 ) {
   if (host.publication)
     throw new DocsError("DOCS_CONTEXT_REMOTE", "Project preferences require a local workspace.")
@@ -46,7 +49,7 @@ export async function inspectProjectContext(
   if (!metadata.isFile() || metadata.size > 2 ** 20)
     throw new Error("Expected a package.json of at most 1 MiB.")
   const manifest: unknown = JSON.parse(await readFile(file, "utf8"))
-  const profile = inferProjectContext(manifest)
+  const profile = inferProjectContext(manifest, packages)
   const { context, dependencies, warnings } = profile
   if (!context.packageManager) {
     for (let path = directory; ; path = dirname(path)) {
@@ -70,13 +73,12 @@ export async function inspectProjectContext(
       warnings.push("App Router and Pages Router coexist. Choose a router for this page.")
   }
   const installed: Record<string, string> = {}
-  for (const name of Object.keys(dependencies)) {
+  for (const name of [...Object.keys(dependencies), ...(profile.unresolved ?? [])]) {
     const location = await findInstalledPackage(directory, name, { projectRoot: base })
     if (location && versionPattern.test(location.manifest.version))
       installed[name] = location.manifest.version
   }
   const selected = projectPreferences(context, explicit)
-  if (selected.integration !== "next" && !explicit?.router) delete selected.router
   return { ...profile, context: selected, installed }
 }
 
@@ -87,20 +89,23 @@ export async function connectProject(
     context?: Record<string, string>
     url?: string
     guide?: string
+    adapt?: boolean
   },
 ) {
-  const profile = await inspectProjectContext(host, input.from, input.context)
-  const url = new URL(input.url ?? "https://docs-sdk.dev/framework/hosts/")
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password)
-    throw new Error("Supply an HTTP(S) guide URL without credentials.")
-  for (const [key, value] of Object.entries(profile.context)) {
-    if (!["packageManager", "framework", "integration", "language", "css", "router"].includes(key))
-      continue
-    if (!/^[a-zA-Z0-9._-]{1,48}$/.test(value))
-      throw new Error("Expected a public preference identifier.")
-    url.searchParams.set(key === "packageManager" ? "pm" : "ctx." + key, value)
-  }
-  const result = { ...profile, url: url.href }
+  const guides = input.adapt
+    ? docsSdkGuides(input.context?.locale === "zh-CN" ? "zh-CN" : "en")
+    : undefined
+  const profile = await inspectProjectContext(
+    host,
+    input.from,
+    input.context,
+    guides && guidePackages(guides),
+  )
+  const reading = guides && adaptProject(profile, guides)
+  const targetURL =
+    input.url ?? new URL(reading?.guide?.href ?? "/framework/hosts/", "https://docs-sdk.dev").href
+  const url = new URL(projectGuideURL(targetURL, profile.context))
+  const result = { ...profile, url: url.href, ...(reading && { reading }) }
   if (!input.guide) return result
   if (!/^[a-z0-9][a-z0-9-]*$/.test(input.guide))
     throw new Error("Use a lowercase guide name with letters, digits or dashes.")
@@ -129,11 +134,22 @@ export async function connectProject(
           "",
         ]
       : []),
-    "Install the dependencies from the project directory.",
-    "",
-    "```sh",
-    manager + " install",
-    "```",
+    ...(reading?.guide?.description ? [reading.guide.description, ""] : []),
+    ...(reading && reading.status !== "match"
+      ? [
+          "Check the project requirements before installing packages.",
+          "",
+          ...reading.checks
+            .filter((check) => check.status !== "match")
+            .map((check) => "- `" + check.package + "` requires `" + check.required + "`."),
+        ]
+      : [
+          "Install the dependencies from the project directory.",
+          "",
+          "```sh",
+          reading?.command ?? manager + " install",
+          "```",
+        ]),
   ]
   const diff = [
     "--- /dev/null",

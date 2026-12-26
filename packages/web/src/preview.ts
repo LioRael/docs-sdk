@@ -89,3 +89,39 @@ export function exampleSizeMotion(host: HTMLElement) {
     },
   }
 }
+
+// A shared draft must not make requests, activate custom elements or target the surrounding page.
+export function inertPreview(html: string, install?: string, routes?: ReadonlySet<string>) {
+  const fragment = document.createElement("template")
+  fragment.innerHTML = html
+  for (const element of fragment.content.querySelectorAll("*")) {
+    const href = element.getAttribute("href")
+    const route = href?.split("#", 1)[0]
+    if (element.tagName === "A" && href && route && routes?.has(route)) {
+      // Copy only an in-workspace destination. Even before activation, the link stays in this preview.
+      const link = document.createElement("a")
+      link.setAttribute("href", "#")
+      link.dataset.tutorialRoute = route
+      link.textContent = element.textContent
+      element.replaceWith(link)
+      continue
+    }
+    if (
+      !/^(H[1-6]|P|STRONG|EM|DEL|PRE|CODE|UL|OL|LI|HR|BR|BLOCKQUOTE|TABLE|THEAD|TBODY|TD|TH|TR)$/.test(
+        element.tagName,
+      ) ||
+      element.namespaceURI !== "http://www.w3.org/1999/xhtml"
+    ) {
+      element.replaceWith(element.textContent ?? "")
+    } else {
+      for (const name of element.getAttributeNames()) element.removeAttribute(name)
+    }
+  }
+  for (const paragraph of fragment.content.querySelectorAll("p")) {
+    if (paragraph.textContent !== install) continue
+    const block = document.createElement("pre")
+    block.textContent = install
+    paragraph.replaceWith(block)
+  }
+  return fragment.innerHTML
+}

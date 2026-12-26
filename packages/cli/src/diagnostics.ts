@@ -8,7 +8,11 @@ import {
 } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { assetFiles, checkSite, siteSettings } from "./web.js"
-import { captureExpected, prepareProjectAnalysis } from "@docs-sdk-dev/node/internal/project"
+import {
+  captureExpected,
+  prepareProjectAnalysis,
+  type Snapshot,
+} from "@docs-sdk-dev/node/internal/project"
 import {
   compileProjectNavigation,
   planPublicationAccess,
@@ -21,19 +25,32 @@ import { prepareMetadata } from "@docs-sdk-dev/node/internal/site-build"
 
 /** The same deterministic observations are available in CI, the workstation and an explicitly discovered agent operation. */
 export async function diagnose(root: string, expectedSnapshot?: string) {
-  const snapshot = await captureExpected(root, expectedSnapshot)
+  return diagnoseSnapshot(root, await captureExpected(root, expectedSnapshot))
+}
+
+export async function diagnoseSnapshot(
+  root: string,
+  snapshot: Snapshot,
+  observe?: (details: {
+    restricted: boolean
+    documents: import("@docs-sdk-dev/core").Document[]
+    analysis: Awaited<ReturnType<typeof prepareProjectAnalysis>>
+  }) => Promise<void>,
+) {
   const result = (diagnostics: ReturnType<typeof documentationDiagnostics>) => ({
     snapshotRevision: snapshot.revision,
     status: diagnostics.some((item) => item.severity === "error" && !item.waived) ? "fail" : "pass",
     diagnostics,
   })
   try {
-    const { definition, model } = await prepareProjectAnalysis(root, snapshot)
+    const analysis = await prepareProjectAnalysis(root, snapshot)
+    const { definition, model } = analysis
     const documents = await model.compile()
     const errors: DocsError[] = []
     const metadataFindings: DocumentationDiagnostic[] = []
     try {
       const plan = planPublicationAccess(definition, documents, snapshot)
+      await observe?.({ restricted: !!plan, documents, analysis })
       const publicFiles = plan
         ? [...publicationAssetBytes(definition, snapshot).keys()].map((path) => "public" + path)
         : assetFiles(snapshot, definition.sourceAssets)

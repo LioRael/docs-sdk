@@ -1,0 +1,36 @@
+---
+theme: interactive-guide
+description: "在浏览器里写一份三页手册，试着修复失效链接，查看发布后的 Markdown，再把项目下载到本地。"
+---
+
+# 写出第一篇指南
+
+先为两篇指南各补一条命令，再从首页链接到它们。在下方编辑文件，点击**检查这一步**获取提示。也可以在[本地项目](/zh-CN/get-started/installation/)中完成相同练习。
+
+<SiteTutorial locale="zh-CN" />
+
+## 验证链接 [#links]
+
+三步都通过后，打开 `index.md`，点击预览区的**预览**链接。把 `preview.md` 中的二级标题改成 `## 开始使用`。此时首页链接的锚点已经失效。在新标题末尾加上 `[#local-preview]`，链接就恢复了。切换到 **Markdown**，查看 Agent 读到的内容。
+
+编辑器在本地编译页面，不会执行文中的命令或加载远程图片。勾选**在此设备保存进度**后，在同一浏览器刷新页面可以继续编辑。取消勾选会删除保存的副本。选择**重新开始**并确认，还会清空当前草稿。
+
+## 下载项目 [#download]
+
+点击**下载项目**，将当前文件保存为 ZIP。解压并检查文件后，在解压目录中运行以下命令。
+
+```sh
+npm install
+npm run build
+npx docs verify-guide tutorial.md --allow-execute
+```
+
+构建产物位于 `dist/site`。最后一条命令会在新项目里验证 `tutorial.md` 中的快照。如果下载时还没完成练习，根据失败的检查项返回编辑器修改，再次下载。之后在本地编辑 `content/pages` 时，用 `npm run check` 检查新内容。
+
+## 对比两次构建 [#manifest]
+
+打开本地项目的 `dist/site/manifest.json`，找到 `buildRevision`。点击下方的**读取清单**，查看本站的公开清单。检查响应状态是否为 200，再比较两个项目的修订号。这个请求仅读取本站文件，不会上传你的草稿。
+
+<SiteManifest locale="zh-CN" />
+
+接下来可以[编写自己的交互教程](/zh-CN/agent/executable-guides/#browser)，或[试用共享模板](/zh-CN/playground/)。

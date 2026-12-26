@@ -1026,6 +1026,13 @@ test("scoped edition links are accessible without JavaScript", async ({ browser 
   const page = await browser.newPage({ javaScriptEnabled: false })
   try {
     await openSite(page, "", "/components/locale/en/accessibility/")
+    const editions = page.locator('[data-slot="edition-list"]')
+    const toggle = editions.locator("summary")
+    await expect(toggle).toHaveCSS("list-style-type", "none")
+    await toggle.press("Enter")
+    await expect(editions).toHaveAttribute("open", "")
+    await toggle.press("Space")
+    await expect(editions).not.toHaveAttribute("open", "")
     await page
       .getByRole("navigation", { name: "Language" })
       .getByRole("link", { name: "Français" })

@@ -77,9 +77,16 @@ The preview searches this site's published section index. Enter a query and use 
 
 Name the input or dialog, keep status and results distinct, and pass the request's abort signal to the search backend. Present loading, empty, and failed states accurately. Show a section path when article titles alone are ambiguous.
 
+When a reader uses an input method, `SectionSearch` and `Search.Root` with a search behavior wait for the committed text. An explicit refresh still repeats the query.
+
 ## Rendering and projection
 
 <ContextContent>
+<When framework="solid">
+
+For Solid SSR, use `@solidjs/vite-plugin` to render `SectionSearch`. The server renders the initial query and the browser starts the search after hydration. Importing `@docs-sdk-dev/solid/search-ui` directly in Node can trigger a client-only API error. To query a compiled index in Node, use `createSearch` from `@docs-sdk-dev/reader/search`.
+
+</When>
 <When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.

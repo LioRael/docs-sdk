@@ -50,13 +50,17 @@ function jsonCommand(name: string, operation: string, action = ""): CommandBindi
 const commandDefinitions: readonly (Command | CommandBinding)[] = [
   bind(
     "connect",
-    "[url] [--from <directory>] [--context <json>] [--guide <slug>]",
+    "[url] [--from <directory>] [--context <json>] [--adapt] [--guide <slug>]",
     "docs.connect",
     (args) => {
       const {
         positional: [url, ...rest],
         input: { context, ...input },
-      } = workflowArgs(args, { from: "from", context: "context", guide: "guide" })
+      } = workflowArgs(
+        args,
+        { from: "from", context: "context", guide: "guide" },
+        { adapt: "adapt" },
+      )
       if (rest.length) throw new Error("Expected at most one guide URL.")
       return {
         input: {
@@ -559,6 +563,92 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
       }
     },
   ),
+  bind(
+    "autopilot",
+    "init",
+    "autopilot.init",
+    (args) => {
+      if (args.length !== 1) throw new Error("Expected autopilot init.")
+      return {}
+    },
+    "init",
+  ),
+  bind(
+    "autopilot",
+    "run [--since <git-ref>] [--code <directory>...] [--against <dist-dir> --baseline-pin <sha256>] [--insights <file>] [--request <text>] [--agent | --proposal <json>] [--examples] [--allow-execute] [--expected-snapshot <sha256>] [--format markdown]",
+    "autopilot.run",
+    (args) => {
+      const {
+        positional,
+        input: { proposal, format, ...input },
+        repeated,
+      } = workflowArgs(
+        args.slice(1),
+        {
+          since: "since",
+          code: "code",
+          against: "against",
+          "baseline-pin": "baselinePin",
+          insights: "insights",
+          request: "request",
+          proposal: "proposal",
+          "expected-snapshot": "expectedSnapshot",
+          format: "format",
+        },
+        { agent: "agent", "allow-execute": "allowExecute", examples: "examples" },
+        ["code"],
+      )
+      if (
+        positional.length ||
+        (format !== undefined && !["text", "json", "markdown"].includes(String(format)))
+      )
+        throw new Error("Unexpected autopilot run argument.")
+      return {
+        input: {
+          ...input,
+          ...repeated,
+          ...(typeof proposal === "string" && { proposal: json(proposal, {}) }),
+        },
+      }
+    },
+    "run",
+  ),
+  bind(
+    "autopilot",
+    "history [--limit <count>]",
+    "autopilot.history",
+    (args) => {
+      const { positional, input } = workflowArgs(args.slice(1), { limit: "limit" })
+      if (positional.length) throw new Error("Expected autopilot history [--limit <count>].")
+      return { input: input.limit ? { limit: Number(input.limit) } : {} }
+    },
+    "history",
+  ),
+  bind(
+    "autopilot",
+    "acknowledge <review> <finding> <fingerprint> [--undo]",
+    "autopilot.acknowledge",
+    (args) => {
+      const { positional, input } = workflowArgs(args.slice(1), {}, { undo: "undo" })
+      const [review, finding, fingerprint] = positional
+      if (positional.length !== 3 || !finding || !/^\d+$/.test(finding))
+        throw new Error("Expected autopilot acknowledge <review> <finding> <fingerprint> [--undo].")
+      return { input: { review, finding: Number(finding), fingerprint, ...input } }
+    },
+    "acknowledge",
+  ),
+  ...["show", "references", "apply", "revert"].map((action) =>
+    bind(
+      "autopilot",
+      action + " <review>",
+      "autopilot." + action,
+      (args) => {
+        if (args.length !== 2) throw new Error("Expected autopilot " + action + " <review>.")
+        return { input: { review: args[1] } }
+      },
+      action,
+    ),
+  ),
   jsonCommand("impact-page", "docs.impact.page"),
   bind(
     "review",
@@ -687,6 +777,11 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
     summary: "Create a documentation project for the selected host.",
   },
   {
+    name: "studio",
+    arguments: "[--port <port>] [--ssr] [--agent] [--allow-execute]",
+    summary: "Edit in DevTools and review Autopilot changes on your local site.",
+  },
+  {
     name: "dev",
     arguments: "[--port <port>] [--workbench] [--ssr]",
     summary:
@@ -739,6 +834,8 @@ const everyday: readonly [string, string][] = [
     "dev [--port <port>]",
     "Build, serve on http://localhost:4173, rebuild on every save and update open pages.",
   ],
+  ["studio [--port <port>]", "Edit pages and review Autopilot runs in local DevTools."],
+  ["autopilot init | run | history", "Check docs and review proposed edits before applying them."],
   ["preview [--port <port>]", "Serve the existing static publication."],
   ["build", "Publish the site to dist/site."],
   ["validate", "Compile the project and check links without writing anything."],
@@ -888,7 +985,8 @@ export function decodeInvocation(args: readonly string[], terminal: boolean) {
     explicit !== "text" &&
     !(
       explicit === "markdown" &&
-      (command === "review" ||
+      ((command === "autopilot" && ["run", "show"].includes(rest[0] ?? "")) ||
+        command === "review" ||
         command === "impact" ||
         command === "upgrade-guide" ||
         command === "read")

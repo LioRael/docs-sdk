@@ -49,4 +49,4 @@ Move one real guide into `content/guide/`, preserve its title, then build and op
 npm ls @docs-sdk-dev/site @docs-sdk-dev/cli
 ```
 
-For agent-assisted setup, install the [official Skill for your product](/agent/skills/). Use the installed package manual, README and public declarations for version-specific instructions. This website tracks the source tree, which can be ahead of the npm release. The [compatibility reference](/reference/compatibility/#release-behavior) compares the released versions and the source checkout.
+For agent-assisted setup, install the [official Skill for your product](/agent/skills/). Use the installed package manual, README and public declarations for version-specific instructions. This website tracks the source tree, which can be ahead of the npm release. The [compatibility reference](/reference/compatibility/#release-behavior) shows how to check your installed version.

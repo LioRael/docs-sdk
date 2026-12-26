@@ -1,6 +1,6 @@
 import { lstat, realpath } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
-import { canonicalJson, nav, type NavigationDefinition } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, nav, type NavigationDefinition } from "@docs-sdk-dev/core"
 import {
   automaticSidebar,
   createDirectoryNavigation,
@@ -28,7 +28,8 @@ const remainderID = "sidebar-unorganized"
 const documentKey = ({ scope, id }: { scope: string; id: string }) =>
   [scope, id].filter(Boolean).join("/")
 const invalidNavigation = () =>
-  new Error(
+  new DocsError(
+    "DOCS_SIDEBAR_AUTHORED",
     "This sidebar uses authored navigation. Edit its navigation source to preserve its rules.",
   )
 

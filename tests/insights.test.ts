@@ -13,6 +13,7 @@ import {
 import { createDocumentationInsights } from "@docs-sdk-dev/core/insights"
 import { documentKey, type Manifest } from "@docs-sdk-dev/reader"
 import { createFeedbackBehavior } from "@docs-sdk-dev/web/feedback"
+import { runAutopilot } from "../packages/cli/src/autopilot.ts"
 import { insightOperations } from "../packages/cli/src/operations-insights.ts"
 
 const revision = "public-build"
@@ -227,6 +228,24 @@ test("the read-only operation evaluates the pinned build and keeps independent e
   assert.equal((await run({ snapshot: { ...snapshot, query: "private" } })).status, "invalid")
   const stale = await run({ snapshot: { ...snapshot, buildRevision: "previous" } })
   assert.equal(stale.diagnostics[0]?.code, "DOCS_BUILD_REVISION")
+
+  await mkdir(join(root, "content/guide"), { recursive: true })
+  await writeFile(join(root, "content/guide/start.md"), "# Start")
+  await writeFile(join(root, "events.json"), JSON.stringify({ snapshot, dataset }))
+  const review = await runAutopilot(root, { insights: "events.json" })
+  assert.deepEqual(review.feedback?.dataset, dataset)
+  assert.equal(review.feedback?.buildRevision, revision)
+  assert.ok(
+    review.findings.some(
+      (item) =>
+        item.kind === "feedback" && item.target === "restore" && item.code === "retrieval-miss",
+    ),
+  )
+  await writeFile(
+    join(root, "events.json"),
+    JSON.stringify({ snapshot: { ...snapshot, buildRevision: "old" }, dataset }),
+  )
+  await assert.rejects(runAutopilot(root, { insights: "events.json" }), /revision/)
 })
 
 test("the self-hosted receiver applies the host policy and only merges bounded aggregates", async () => {

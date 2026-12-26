@@ -1,0 +1,72 @@
+/* The first paint contains the readable Markdown for each example. Size it
+   against the article column, which also changes when the sidebars move. */
+.prose:has(> :is([data-docs-component="ProjectGuide"], [data-docs-component="SiteTutorial"])) {
+  container: example-column / inline-size;
+}
+
+[data-docs-component="ProjectGuide"]:not([data-docs-mounted]) {
+  display: grid;
+  align-content: center;
+  box-sizing: border-box;
+  min-block-size: 150px;
+  padding: 18px;
+  margin-block: 24px;
+  border-radius: var(--docs-shape-panel-radius, 12px);
+  background: var(--islands-block, var(--docs-color-surface));
+}
+
+/* The chooser stacks its two fields and puts the privacy notice on a separate line. */
+@container example-column (width < 494px) {
+  [data-docs-component="ProjectGuide"]:not([data-docs-mounted]) {
+    min-block-size: 256px;
+  }
+}
+
+/* Fit the three worked answers and the editor into the same space. The
+   step buttons wrap on phones, followed by the footer on narrow screens. */
+[data-docs-component="SiteTutorial"] {
+  --workspace-height: 50rem;
+  min-block-size: var(--workspace-height);
+  margin-block: 24px;
+}
+@container example-column (width < 469px) {
+  [data-docs-component="SiteTutorial"] {
+    --workspace-height: 60rem;
+  }
+}
+@container example-column (width < 320px) {
+  [data-docs-component="SiteTutorial"] {
+    --workspace-height: 65rem;
+  }
+}
+[data-docs-component="SiteTutorial"] .docs-tutorial {
+  min-block-size: var(--workspace-height);
+}
+[data-docs-component="SiteTutorial"]:not([data-docs-mounted]) {
+  display: grid;
+  align-content: space-evenly;
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-docs-component="SiteTutorial"] > p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+[data-docs-component="SiteTutorial"] > [data-docs-code-frame] {
+  margin-block: 4px 10px;
+}
+[data-docs-component="SiteTutorial"] > [data-docs-code-frame] pre {
+  margin: 0;
+  padding-block: 10px;
+  font-size: 13px;
+  line-height: 19px;
+}
+[data-docs-component="SiteManifest"] > p {
+  margin-block: 0;
+}
+[data-docs-component="SiteManifest"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-block-size: 6rem;
+}

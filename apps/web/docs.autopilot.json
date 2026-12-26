@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "mode": "sdk",
+  "include": ["content/pages"],
+  "repositories": ["../../packages"]
+}

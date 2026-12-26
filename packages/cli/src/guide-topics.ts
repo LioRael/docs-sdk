@@ -44,7 +44,7 @@ export const guideTopics = {
     title: "Render live examples or customize document UI",
     route: "/framework/hosts/",
     path: [
-      "Choose the installed framework and host before importing a renderer. Treat Next.js App Router server/client boundaries separately from plain React.",
+      "Use docs connect --adapt to check the installed host, router and package versions before importing a renderer. Resolve conflicts before installing.",
       "Use real framework variants for live previews; use a Theme for appearance/layout and an Extension for reusable behavior.",
       "Use document presentation fields for related links, outline placement and page actions; don't fork a theme for one page.",
     ],
@@ -69,6 +69,25 @@ export const guideTopics = {
       "Only run example or tutorial code where you have permission. Its result is separate from lint and build success.",
     ],
     operations: ["contracts.check", "docs.error", "docs.review", "docs.eval"],
+  },
+  autopilot: {
+    title: "Review documentation after a code change",
+    route: "/agent/autopilot/",
+    path: [
+      "Inspect docs.autopilot.json and review the enrolled sources. Use docs autopilot history or docs autopilot show <review> for existing reviews.",
+      "Run docs autopilot run --since <git-ref> to save a checked proposal. Only use --agent or --allow-execute with permission for that provider or command.",
+      "Read the diff, evidence and checks. Use docs studio to review in the DevTools panel on your site. Apply only the approved ready review, then build separately. Replan when inputs change.",
+    ],
+    operations: [
+      "autopilot.history",
+      "autopilot.show",
+      "autopilot.references",
+      "autopilot.acknowledge",
+      "autopilot.init",
+      "autopilot.run",
+      "autopilot.apply",
+      "autopilot.revert",
+    ],
   },
   delivery: {
     title: "Build, verify or deploy a publication",

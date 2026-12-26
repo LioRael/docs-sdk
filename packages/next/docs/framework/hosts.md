@@ -6,6 +6,12 @@ For existing Astro projects, see [Astro integration](https://docs-sdk.dev/framew
 
 If your Next.js App Router project already exists, [add docs to your existing App Router](https://docs-sdk.dev/framework/hosts/next-existing/) and keep your routes. Use `createDocs` and `publicPublication` from `@docs-sdk-dev/next/server` in a server module that your own route imports.
 
+## Match your project
+
+Choose a local manifest to find a guide and check its requirements. You can also choose the host and package manager by hand. Open the suggested link to use those choices in the guide.
+
+Run `docs connect --adapt` in your app to check host versions and [match a guide to your project](https://docs-sdk.dev/sdk/project-context/).
+
 ## Quick start
 
 [Open the starter guide](https://docs-sdk.dev/framework/hosts/starter/) or use the command for the selected framework below.
@@ -49,7 +55,7 @@ Set `DOCS_SDK_PROJECTION_CACHE=on` to persist compatible Markdown projections. S
 
 Set `DOCS_SDK_ASSEMBLY_CACHE=on` to share compiled pages between compatible Site and native Web builds. Standalone pages follow their inputs and rendering plan. Local declarative Includes and JSON templates follow the complete captured snapshot. Protected projects and executable composition use the host compiler.
 
-Use packages from the same Docs SDK release or source checkout. This page follows the source tree, so confirm a host API in the installed package's exports before you use it. [Package compatibility](https://docs-sdk.dev/reference/compatibility/#release-behavior) lists capabilities that are newer than 0.4.0. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
+Use packages from the same Docs SDK release or source checkout. This page follows the source tree, so confirm a host API in the installed package's exports before you use it. [Package compatibility](https://docs-sdk.dev/reference/compatibility/#release-behavior) shows how to check the installed version. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
 
 ## Compose a document
 

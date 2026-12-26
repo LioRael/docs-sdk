@@ -44,11 +44,15 @@ test("Workbench captures candidate bytes for Sources that depend on edited conte
     })
   `,
   )
-  const format = await previewWorkbench(root, {
+  const draft = {
     file,
     expected: digest(before),
     candidate: "# Start\n\nRevised instructions.",
-  })
+  }
+  const aborted = new AbortController()
+  aborted.abort()
+  await assert.rejects(previewWorkbench(root, draft, aborted.signal), { name: "AbortError" })
+  const format = await previewWorkbench(root, draft)
   assert.match(
     format.pages.find(({ route }) => route === "/guide/summary/")?.markdown ?? "",
     /Revised summary/,

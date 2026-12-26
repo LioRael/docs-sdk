@@ -14,6 +14,7 @@ import {
   exitList,
   inlineInput,
   inlineAnchor,
+  insertProseBreak,
   mountInlineHistory,
   listAttribute,
   listMarker,
@@ -25,6 +26,7 @@ import { cjkPunctuation, convertPunctuation } from "./cjk-input.ts"
 import { mountPairDeletion, pairedInput } from "./paired-input.ts"
 import { mountSelectionScopes } from "./selection-scopes.ts"
 import { mountDraftOutline } from "./draft-outline.ts"
+import { restoreTextDraft, type TextTarget } from "./draft-restore.ts"
 import {
   editorLink,
   literal,
@@ -1350,13 +1352,40 @@ export function mountDocumentSurface(
     }
   }
 
-  function report() {
+  function report(history = false) {
     for (const update of bookmarks) update()
-    // Do not walk/serialize the entire article on each keystroke. The draft is
-    // serialized only on save, never while native typing or IME is active.
-    options.change(true)
+    // Native undo can restore the exact saved document. Check only at a
+    // history boundary, never during ordinary keystrokes or composition.
+    let dirty = true
+    if (history) {
+      try {
+        dirty = draft() !== source.source
+      } catch {
+        // Keep a partially restored or invalid draft protected.
+      }
+    }
+    options.change(dirty)
     options.notice("")
     updateFormat()
+  }
+
+  function restore(candidate: string) {
+    if (composing || options.busy() || candidate === source.source) return false
+    const targets: TextTarget[] = []
+    for (const region of regions) {
+      if (region.kind === "field") {
+        targets.push({
+          node: region.node,
+          range: region.target.range,
+          syntax: region.target.syntax,
+        })
+      } else if (region.kind === "body") {
+        for (const { node, target } of region.blocks) targets.push({ node, range: target.range })
+      }
+    }
+    const restored = restoreTextDraft(article, source.source, candidate, targets, draft)
+    if (restored) report()
+    return restored
   }
 
   function formatParagraphs(range: Range | undefined) {
@@ -1589,13 +1618,7 @@ export function mountDocumentSurface(
         const pre = selection?.isCollapsed && selection.focusNode && newFence(selection.focusNode)
         if (pre && article.contains(pre)) {
           selection.collapse(pre, pre.childNodes.length)
-          return perform(event, () =>
-            doc.execCommand(
-              "insertHTML",
-              false,
-              '<p data-docs-editor-block="" data-docs-editor-field="paragraph"><br></p>',
-            ),
-          )
+          return perform(event, () => insertProseBreak(pre, selection))
         }
       }
       if (
@@ -1647,7 +1670,8 @@ export function mountDocumentSurface(
   article.addEventListener(
     "input",
     (event) => {
-      if (event instanceof InputEvent && /^history(?:Undo|Redo)$/.test(event.inputType)) {
+      const history = event instanceof InputEvent && /^history(?:Undo|Redo)$/.test(event.inputType)
+      if (history) {
         for (const region of tables)
           region.node
             .querySelector(":scope > table[contenteditable=false]")
@@ -1655,7 +1679,7 @@ export function mountDocumentSurface(
       }
       restoreSelection?.()
       restoreSelection = undefined
-      if (!composing && !(event instanceof InputEvent && event.isComposing)) report()
+      if (!composing && !(event instanceof InputEvent && event.isComposing)) report(history)
     },
     { signal },
   )
@@ -1721,6 +1745,7 @@ export function mountDocumentSurface(
     },
     toggleFormat,
     editTable,
+    restore,
     draft() {
       return composing ? undefined : draft()
     },

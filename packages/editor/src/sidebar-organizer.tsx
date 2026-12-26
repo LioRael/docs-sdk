@@ -26,6 +26,7 @@ type Sidebar = { revision: string; rows: Row[] }
 const navigationUndoKey = "docs-sdk:sidebar-undo"
 
 export function SidebarOrganizer(props: {
+  text(english: string, chinese: string): string
   request: <T>(operation: string, payload: unknown) => Promise<T>
   mounts: HTMLElement[]
   blocked(): boolean
@@ -36,6 +37,7 @@ export function SidebarOrganizer(props: {
   createPage(group: string, anchor: HTMLElement): void
   navigationRequest?: NavigationRequest
 }) {
+  const text = props.text
   const [original, setOriginal] = createSignal<Sidebar>()
   const [rows, setRows] = createSignal<Row[]>([])
   const [name, setName] = createSignal("")
@@ -96,8 +98,10 @@ export function SidebarOrganizer(props: {
   async function load() {
     let supported = false
     try {
-      const result = await props.request<Sidebar>("sidebar-organize", {})
-      if (!live) return
+      const result = await props.request<Sidebar | { unavailable: string }>("sidebar-organize", {
+        probe: true,
+      })
+      if (!live || "unavailable" in result) return
       supported = true
       setOriginal(result)
       setRows(result.rows)
@@ -550,7 +554,9 @@ export function SidebarOrganizer(props: {
   }
 
   function announceSaved(undo: () => void) {
-    toast("Navigation updated", { action: { label: "Undo", onAction: undo } })
+    toast(text("Navigation updated", "导航已更新"), {
+      action: { label: text("Undo", "撤销"), onAction: undo },
+    })
   }
 
   async function save(
@@ -583,7 +589,7 @@ export function SidebarOrganizer(props: {
             )
         } catch {}
         props.refresh(location.pathname)
-      } else if (undone) toast("Navigation change undone")
+      } else if (undone) toast(text("Navigation change undone", "已撤销导航修改"))
       else
         announceSaved(
           () =>
@@ -598,7 +604,7 @@ export function SidebarOrganizer(props: {
       if (!live) return
       for (const restoreRow of restore.toReversed()) restoreRow()
       setRows(state.rows)
-      toast("Could not update navigation", {
+      toast(text("Could not update navigation", "无法更新导航"), {
         description: cause instanceof Error ? cause.message : String(cause),
       })
     } finally {
@@ -619,8 +625,8 @@ export function SidebarOrganizer(props: {
         }}
       >
         <Input
-          aria-label="Group name"
-          placeholder="Group name"
+          aria-label={text("Group name", "分组名称")}
+          placeholder={text("Group name", "分组名称")}
           value={name()}
           maxlength={100}
           onValueChange={setName}
@@ -640,9 +646,13 @@ export function SidebarOrganizer(props: {
           }
         />
         <Button type="submit" disabled={!name().trim()}>
-          Apply
+          {text("Apply", "应用")}
         </Button>
-        <Button type="button" aria-label="Cancel group edit" onClick={() => setGroup(undefined)}>
+        <Button
+          type="button"
+          aria-label={text("Cancel group edit", "取消编辑分组")}
+          onClick={() => setGroup(undefined)}
+        >
           ×
         </Button>
       </form>
@@ -674,7 +684,9 @@ export function SidebarOrganizer(props: {
           anchor={group()?.anchor}
           align="end"
           sideOffset={4}
-          aria-label={group()?.key ? "Rename group" : "New group"}
+          aria-label={
+            group()?.key ? text("Rename group", "重命名分组") : text("New group", "新建分组")
+          }
           class="docs-dev-organizer docs-dev-organizer-new-group docs-control-menu docs-control-menu--panel"
         >
           <GroupName />
@@ -685,8 +697,8 @@ export function SidebarOrganizer(props: {
           <Portal mount={group.mount}>
             <Button
               class="docs-dev-sidebar-group-action docs-dev-sidebar-group-add"
-              aria-label={`New page in ${group.title}`}
-              title={`New page in ${group.title}`}
+              aria-label={text(`New page in ${group.title}`, `在「${group.title}」中新建页面`)}
+              title={text(`New page in ${group.title}`, `在「${group.title}」中新建页面`)}
               disabled={busy() || props.blocked()}
               onClick={(event) => props.createPage(group.key, event.currentTarget)}
             >
@@ -699,7 +711,7 @@ export function SidebarOrganizer(props: {
               ref={(element) => {
                 group.trigger = element
               }}
-              aria-label={`Actions for ${group.title}`}
+              aria-label={text(`Actions for ${group.title}`, `「${group.title}」的操作`)}
             >
               ···
             </MenuTrigger>
@@ -719,7 +731,7 @@ export function SidebarOrganizer(props: {
               if (control?.trigger) editGroup({ parent: control.key, anchor: control.trigger })
             }}
           >
-            New subgroup
+            {text("New subgroup", "新建子分组")}
           </MenuItem>
           <MenuItem
             value="new-group"
@@ -728,7 +740,7 @@ export function SidebarOrganizer(props: {
               if (anchor) editGroup({ anchor })
             }}
           >
-            New group at top level
+            {text("New group at top level", "新建顶层分组")}
           </MenuItem>
           <MenuItem
             value="rename"
@@ -737,7 +749,7 @@ export function SidebarOrganizer(props: {
               if (control?.trigger) editGroup({ key: control.key, anchor: control.trigger })
             }}
           >
-            Rename group
+            {text("Rename group", "重命名分组")}
           </MenuItem>
           <MenuItem
             value="move"
@@ -746,7 +758,7 @@ export function SidebarOrganizer(props: {
               if (group?.trigger) openMove(group.key, group.trigger)
             }}
           >
-            Move
+            {text("Move", "移动")}
           </MenuItem>
           <MenuItem
             value="ungroup"
@@ -755,7 +767,7 @@ export function SidebarOrganizer(props: {
               if (key) ungroup(key)
             }}
           >
-            Ungroup
+            {text("Ungroup", "取消分组")}
           </MenuItem>
         </MenuContent>
       </Menu>
@@ -767,7 +779,7 @@ export function SidebarOrganizer(props: {
       >
         <PopoverContent
           anchor={moving()?.anchor}
-          aria-label="Move to group"
+          aria-label={text("Move to group", "移至分组")}
           align="end"
           sideOffset={4}
           class="docs-dev-organizer docs-dev-navigation-destination docs-control-menu docs-control-menu--panel"
@@ -776,14 +788,17 @@ export function SidebarOrganizer(props: {
             {(key) => (
               <>
                 <header>
-                  <strong>Move to group</strong>
-                  <Button aria-label="Cancel move" onClick={() => setMoving(undefined)}>
+                  <strong>{text("Move to group", "移至分组")}</strong>
+                  <Button
+                    aria-label={text("Cancel move", "取消移动")}
+                    onClick={() => setMoving(undefined)}
+                  >
                     ×
                   </Button>
                 </header>
                 <Input
-                  aria-label="Search groups"
-                  placeholder="Search groups…"
+                  aria-label={text("Search groups", "搜索分组")}
+                  placeholder={text("Search groups…", "搜索分组…")}
                   value={search()}
                   onValueChange={setSearch}
                   ref={(element) =>
@@ -792,7 +807,7 @@ export function SidebarOrganizer(props: {
                     })
                   }
                 />
-                <ul aria-label="Destination groups">
+                <ul aria-label={text("Destination groups", "目标分组")}>
                   <Show when={!search().trim()}>
                     <For each={["earlier", "later"] as const}>
                       {(direction) => (
@@ -809,7 +824,9 @@ export function SidebarOrganizer(props: {
                                   )
                                 }
                               >
-                                {direction === "earlier" ? "Move up" : "Move down"}
+                                {direction === "earlier"
+                                  ? text("Move up", "上移")
+                                  : text("Move down", "下移")}
                               </Button>
                             </li>
                           )}
@@ -821,7 +838,7 @@ export function SidebarOrganizer(props: {
                         data-docs-popup-option=""
                         onClick={() => moveRow(key(), undefined, "before")}
                       >
-                        Top level
+                        {text("Top level", "顶层")}
                       </Button>
                     </li>
                   </Show>
@@ -842,7 +859,7 @@ export function SidebarOrganizer(props: {
                     )}
                   </For>
                   <Show when={search().trim() && !destinations().length}>
-                    <li>No matching groups</li>
+                    <li>{text("No matching groups", "没有匹配的分组")}</li>
                   </Show>
                 </ul>
               </>
@@ -855,7 +872,7 @@ export function SidebarOrganizer(props: {
           <Portal mount={mount}>
             <section
               class="docs-dev-organizer"
-              aria-label="Navigation"
+              aria-label={text("Navigation", "导航")}
               aria-busy={busy() ? "true" : undefined}
             >
               <Show when={dragging()}>

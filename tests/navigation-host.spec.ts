@@ -13,7 +13,7 @@ test("an independent host navigates the public tree by keyboard and tracks async
     root,
     cacheDir: resolve(root, ".vite"),
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: 0, watch: null },
     logLevel: "error",
   })
   try {
@@ -147,7 +147,7 @@ test("a React host can select a named view and retain a placement when its route
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: 0, watch: null },
     logLevel: "error",
   })
   try {

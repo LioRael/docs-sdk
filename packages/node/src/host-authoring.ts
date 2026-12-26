@@ -21,7 +21,7 @@ export {
 export { writeDocumentMarkdown } from "./section-markdown.js"
 export { boundedBytes, readHttpResponse } from "./source-http-response.js"
 export { updateGitSource } from "./source-operations.js"
-export { replaceSource, withSourceLock } from "./source-write.js"
+export { createSource, replaceSource, withSourceLock } from "./source-write.js"
 
 export {
   checkSourceReview,
@@ -31,3 +31,16 @@ export {
 } from "./source-review.js"
 
 export { newDocument, type NewDocument } from "./new-document.js"
+export { declarationFacts, addedOptionalParameter, exampleReferences } from "./declaration-facts.js"
+export type {
+  AutopilotLocation,
+  AutopilotParameter,
+  AutopilotReference,
+  AutopilotCodeChange,
+  AutopilotComparison,
+  AutopilotFinding,
+  AutopilotCandidate,
+  AutopilotRun,
+  AutopilotReview,
+  AutopilotSummary,
+} from "./autopilot.js"

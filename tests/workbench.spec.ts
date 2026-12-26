@@ -1,12 +1,15 @@
-import { test, expect, type TestInfo } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { authoringTest as test } from "./fixtures/authoring.ts"
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { execFileSync } from "node:child_process"
 import { serveSite } from "@docs-sdk-dev/site/server"
 import { build as buildVite } from "vite"
 import { serveDev, servePreview } from "../packages/cli/dist/dev.js"
+import { createProject } from "../packages/create/src/index.ts"
 
-async function startWorkbench(root: string, info: TestInfo) {
+async function startWorkbench(root: string) {
+  const info = test.info()
   const startup = 120_000
   const remaining = info.timeout
   const started = performance.now()
@@ -26,8 +29,8 @@ function workbenchDocumentReload(page: import("@playwright/test").Page) {
 
 test("DevTools keeps Workbench available when Editor exports are incomplete", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/workbench-editor-exports-"))
+  root,
+}) => {
   const content = join(root, "content/pages")
   const editor = join(root, "node_modules/@docs-sdk-dev/editor")
   await mkdir(content, { recursive: true })
@@ -38,7 +41,7 @@ test("DevTools keeps Workbench available when Editor exports are incomplete", as
     JSON.stringify({ exports: { "./browser": "./browser.ts" } }),
   )
   await writeFile(join(editor, "browser.ts"), 'throw new Error("Incomplete Editor was loaded")\n')
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await page.goto(new URL("/start/", server.url).href)
     await page.getByRole("button", { name: "Open Docs DevTools" }).click()
@@ -50,21 +53,19 @@ test("DevTools keeps Workbench available when Editor exports are incomplete", as
     }
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("Workbench reviews, writes, restores and detects concurrent source edits", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/workbench-"))
+  root,
+}) => {
   const directory = join(root, "content/pages/guides")
   const file = join(directory, "start.md")
   await mkdir(directory, { recursive: true })
   const original = "# Start\n\nFirst version.\n"
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await page.goto(new URL("/__docs/workbench", server.url).href)
     const editor = page.getByRole("textbox", { name: "Page source" })
@@ -107,19 +108,17 @@ test("Workbench reviews, writes, restores and detects concurrent source edits", 
     )
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("Workbench edits typed template fields, reorders sections and scaffolds a generated document", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/workbench-schema-"))
+  root,
+}) => {
   const directory = join(root, "content/pages/guide")
   const template = join(root, "content/templates")
   await mkdir(directory, { recursive: true })
   await mkdir(template, { recursive: true })
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await writeFile(
     join(template, "topic.template.json"),
     JSON.stringify({
@@ -147,17 +146,14 @@ export default { collections: [{ id: "auto",
     from: defineSource({ load: () => ({ records: [{ id: "news", title: "Generated news", data: {} }] }) }), template: {
       id: "article", source: "docs.config.ts", sections: [{ id: "body", build: () => ({ markdown: "News item" }) }] } }] }`,
   )
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await page.goto(new URL("/__docs/workbench", server.url).href)
     const documents = page.getByRole("navigation", { name: "Documents" })
     await expect(documents.locator('[aria-current="page"]')).toBeEnabled()
     const topic = documents.getByRole("button", { name: /Authored topic/ })
     if (!(await topic.isVisible()))
-      await documents
-        .locator("summary")
-        .filter({ hasText: /^guide$/ })
-        .click()
+      await documents.getByRole("button", { name: "guide", exact: true }).click()
     await topic.press("Enter")
     await page.getByLabel("summary", { exact: true }).fill("Edited from the schema form")
     await page.getByRole("button", { name: "Move footer earlier" }).click()
@@ -176,10 +172,7 @@ export default { collections: [{ id: "auto",
     expect(edited.sectionOrder).toEqual(["footer", "lead"])
     const generated = documents.getByRole("button", { name: /Generated news/ })
     if (!(await generated.isVisible()))
-      await documents
-        .locator("summary")
-        .filter({ hasText: /^auto$/ })
-        .click()
+      await documents.getByRole("button", { name: "auto", exact: true }).click()
     await generated.press("Enter")
     await expect(generated).toHaveAttribute("aria-current", "page")
     await page.getByRole("button", { name: "Preview changes" }).click()
@@ -195,20 +188,18 @@ export default { collections: [{ id: "auto",
     expect(overlay.upstreamRevision).toMatch(/^[0-9a-f]{64}$/)
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools previews the selected theme and header in place until Save", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/workbench-toolbar-"))
+  root,
+}) => {
   const content = join(root, "content/pages/guide")
   const config = join(root, "docs.config.ts")
   const original =
     'export default { site: { title: "Toolbar trial", theme: { navigationPreset: "sidebar", chrome: { footer: "fixed", mobileFooter: "fixed" } } } }\n'
   await mkdir(content, { recursive: true })
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await writeFile(
     join(content, "start.md"),
     [
@@ -222,7 +213,7 @@ test("DevTools previews the selected theme and header in place until Save", asyn
   )
   await writeFile(join(content, "next.md"), "# Next document\n\nA neighboring document.\n")
   await writeFile(config, original)
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await page.goto(new URL("/guide/start/", server.url).href)
     const pane = page.locator("main")
@@ -502,26 +493,24 @@ test("DevTools previews the selected theme and header in place until Save", asyn
     await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "light")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools page editing saves source spans, rebuilds outline and keeps a stale draft", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/dev-page-edit-"))
+  root,
+}) => {
   const dir = join(root, "content/pages")
   const file = join(dir, "start.md")
   const original =
     '---\r\n# Keep this comment 🏀\r\ntitle: "First page" # inline note\r\ndescription: Original intro\r\n---\r\n\r\nA [**bold**](/start/) word.\r\n\r\n## Old section\r\n\r\nFirst paragraph.\r\n\r\nAdjacent paragraph.\r\n\r\n## Second section\r\n\r\nMore prose.\r\n'
   await mkdir(dir, { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   const headingFile = join(dir, "heading.mdx")
   const originalHeading =
     "# A heading ##\n\nOriginal copy.\n\n<Callout>\n\n## Read-only heading\n\nRead-only note.\n\n</Callout>\n"
   await writeFile(headingFile, originalHeading)
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const editorRequests: string[] = []
   page.on("request", (request) => {
     if (/\/__docs\/workbench\/editor\.(?:js|css)$/.test(request.url()))
@@ -805,12 +794,10 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     )
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
-test("DevTools edits only the selected copy of repeated source text", async ({ page }, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-repeat-"))
+test("DevTools edits only the selected copy of repeated source text", async ({ page, root }) => {
   const file = join(root, "content/pages/start.md")
   const original = [
     "# Repeated text",
@@ -830,8 +817,7 @@ test("DevTools edits only the selected copy of repeated source text", async ({ p
   ].join("\n")
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const url = new URL("/start/", server.url).href
   const edited = "选中的段落。"
   const copies = () => page.locator("#main .prose > p").filter({ hasText: /^重复文案。$/ })
@@ -896,21 +882,19 @@ test("DevTools edits only the selected copy of repeated source text", async ({ p
     await expect(copies()).toHaveCount(3)
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools preserves editable literal punctuation after a cross-paragraph paste and save", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-literal-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original =
     "# Start\r\n\r\nFirst paragraph.\r\n\r\nSecond paragraph.\r\n\r\nAlready &amp; still exact.\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const paragraphs = page.locator("#main .prose > p")
   async function openEditor() {
     const launch = page.getByRole("button", { name: "Open Docs DevTools" })
@@ -966,21 +950,19 @@ test("DevTools preserves editable literal punctuation after a cross-paragraph pa
     )
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools inserts and reopens a native line break in a Markdown paragraph", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-hard-break-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original =
     "# Start\r\n\r\nFirst lineSecond line.\r\n\r\nAuthored  \r\nbreak.\r\n\r\nSoft source\r\nwrap.\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const prose = page.locator("#main .prose > p")
   const first = prose.first()
   async function edit() {
@@ -1044,21 +1026,19 @@ test("DevTools inserts and reopens a native line break in a Markdown paragraph",
     expect(await readFile(file, "utf8")).toBe(original.replace("First line", "First line revised"))
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools edits inline emphasis in place and joins the next paragraph", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-marks-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original =
     "# Start\r\n\r\nKeep **bold** and _italic_ here.\r\n\r\nSecond paragraph.\r\n\r\n[Leave this link alone][ref].\r\n\r\n[ref]: /start/\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const paragraphs = page.locator("#main .prose > p")
   const first = paragraphs.first()
   const bold = first.locator("strong")
@@ -1115,20 +1095,18 @@ test("DevTools edits inline emphasis in place and joins the next paragraph", asy
     await expect(italic).toHaveText("斜体")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools shares keyboard formatting and rich paragraph edits in one undo history", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-keyboard-style-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original = "# Start\r\n\r\nSet bold words and tilted text.\r\n\r\nKeep this.\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const lines = page.locator("#main .prose > p")
   const lead = lines.first()
   const boldControl = page.getByRole("button", { name: "Bold", exact: true })
@@ -1201,19 +1179,16 @@ test("DevTools shares keyboard formatting and rich paragraph edits in one undo h
     await expect(lines.nth(1).locator("em")).toHaveText("tilted text")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
-test("DevTools formats adjacent paragraphs and exposes a mixed state", async ({ page }, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-mixed-style-"))
+test("DevTools formats adjacent paragraphs and exposes a mixed state", async ({ page, root }) => {
   const file = join(root, "content/pages/start.md")
   const original =
     "# Start\r\n\r\nRead **this bit**.\r\n\r\nContinue here.\r\n\r\n## Keep the heading\r\n\r\nLeave this.\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const lines = page.locator("#main .prose > p")
   const bold = page.getByRole("button", { name: "Bold", exact: true })
   try {
@@ -1262,14 +1237,13 @@ test("DevTools formats adjacent paragraphs and exposes a mixed state", async ({ 
     await expect(lines.nth(1).locator("strong")).toHaveText("Continue")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools edits literal link labels without changing their destination", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-link-label-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original =
     '# Start\r\n\r\nSee [old guide](/target/?mode=full#details "Open guide") and **keep**.\r\n\r\nKeep [this reference][ref].\r\n\r\n[ref]: /start/\r\n'
@@ -1279,8 +1253,7 @@ test("DevTools edits literal link labels without changing their destination", as
     join(root, "content/pages/target.md"),
     "# Target\n\n## Details\n\nTarget summary.\n",
   )
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const route = new URL("/start/", server.url).href
   const prose = page.locator("#main .prose > p")
   const link = prose.first().locator("a")
@@ -1320,18 +1293,15 @@ test("DevTools edits literal link labels without changing their destination", as
     expect(await readFile(file, "utf8")).toBe(original.replace("[old guide]", "[Guide \\[v2\\]]"))
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
-test("DevTools edits continuously from a section heading into prose", async ({ page }, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-heading-prose-"))
+test("DevTools edits continuously from a section heading into prose", async ({ page, root }) => {
   const file = join(root, "content/pages/start.md")
   const original = "# Start\r\n\r\n## Section title\r\n\r\nFirst paragraph.\r\n\r\nKeep this.\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const heading = page.locator("#main h2")
   const prose = page.locator("#main .prose > p")
   async function openEditor() {
@@ -1456,7 +1426,6 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
     await expect(prose).toHaveText(["joined paragraph.", "Keep this."])
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
@@ -1485,7 +1454,7 @@ async function openWritingSurface(page: import("@playwright/test").Page, url: st
 
 async function writingFixture(
   page: import("@playwright/test").Page,
-  info: TestInfo,
+  root: string,
   body: string,
   run: (
     prose: import("@playwright/test").Locator,
@@ -1493,12 +1462,10 @@ async function writingFixture(
     open: () => Promise<void>,
   ) => Promise<void>,
 ) {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-writing-"))
   const file = join(root, "content/pages/start.md")
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, "# Start\r\n\r\n" + body + "\r\n")
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     const prose = page.locator("#main .prose").first()
     const open = async () => {
@@ -1516,12 +1483,40 @@ async function writingFixture(
     await run(prose, save, open)
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 }
 
-test("the DevTools dock morphs into page editing controls and back", async ({ page }, info) => {
-  await writingFixture(page, info, "Start here.", async () => {
+test("DevTools finishes closing sidebar controls before the Starter changes pages @editor", async ({
+  page,
+  root,
+}) => {
+  await createProject(root)
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  const server = await startWorkbench(root)
+  try {
+    await page.goto(new URL("/guide/introduction/", server.url).href)
+    await page.getByRole("button", { name: "Open Docs DevTools" }).click()
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await edit.click()
+    const sidebar = page.locator('[data-docs-nav="sidebar"]')
+    await expect(sidebar.getByRole("button", { name: "Actions for Introduction" })).toBeAttached()
+    await sidebar.getByRole("link", { name: "Writing pages" }).click()
+    await expect(page.locator("#main h1")).toHaveText("Writing pages")
+    await expect(page.locator(".docs-dev-sidebar-organize-mount")).toHaveCount(0)
+    await expect(page.locator("[data-docs-edit-closing], [data-edit-handoff]")).toHaveCount(0)
+    await expect(page.locator("#main[contenteditable=true]")).toHaveCount(0)
+    await edit.click()
+    await expect(page.locator("#main[contenteditable=true]")).toBeVisible()
+    await expect(sidebar.getByRole("button", { name: "Actions for Writing pages" })).toBeVisible()
+    expect(errors).toEqual([])
+  } finally {
+    await server.close()
+  }
+})
+
+test("the DevTools dock morphs into page editing controls and back", async ({ page, root }) => {
+  await writingFixture(page, root, "Start here.", async () => {
     const dock = page.locator(".docs-dev-dock")
     const editor = dock.getByRole("region", { name: "Edit page" })
     const close = editor.getByRole("button", { name: "Exit Edit mode", exact: true })
@@ -1739,13 +1734,12 @@ test("the DevTools dock morphs into page editing controls and back", async ({ pa
 
 test("DevTools adds and moves chrome and orders actions below the outline", async ({
   page,
-}, info) => {
+  root,
+}) => {
   test.setTimeout(240_000)
-  const root = await mkdtemp(resolve(".docs-sdk/dev-layout-"))
   const content = join(root, "content/pages")
   const config = join(root, "docs.config.ts")
   await mkdir(content, { recursive: true })
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await writeFile(
     join(content, "start.md"),
     "# Start\n\nFirst paragraph.\n\n## Setup\n\n## Usage\n",
@@ -1759,7 +1753,7 @@ test("DevTools adds and moves chrome and orders actions below the outline", asyn
 }
 `,
   )
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const headerTools = page.getByRole("button", { name: "Add to Header tools", exact: true })
   const panel = page.getByRole("dialog", { name: /^Add to / })
   const sidebar = page.locator(".nav-desktop")
@@ -2007,14 +2001,13 @@ test("DevTools adds and moves chrome and orders actions below the outline", asyn
     await expect(markdown).not.toHaveAttribute("draggable")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
-test("DevTools selects the whole document with the platform shortcut", async ({ page }, info) => {
+test("DevTools selects the whole document with the platform shortcut", async ({ page, root }) => {
   await writingFixture(
     page,
-    info,
+    root,
     "First paragraph.\r\n\r\n## Section\r\n\r\nLast paragraph.",
     async (prose) => {
       await prose.locator("p").first().click()
@@ -2037,8 +2030,8 @@ test("DevTools selects the whole document with the platform shortcut", async ({ 
   )
 })
 
-test("DevTools glides the caret across typing, line breaks, and joins", async ({ page }, info) => {
-  await writingFixture(page, info, "Type here first.\r\n\r\nA second paragraph.", async (prose) => {
+test("DevTools glides the caret across typing, line breaks, and joins", async ({ page, root }) => {
+  await writingFixture(page, root, "Type here first.\r\n\r\nA second paragraph.", async (prose) => {
     const surface = page.getByRole("textbox", { name: "Edit document" })
     const cue = page.locator(".docs-dev-caret-cue")
     await prose.locator("p").first().click()
@@ -2097,8 +2090,9 @@ test("DevTools glides the caret across typing, line breaks, and joins", async ({
 
 test("DevTools keeps painting the caret as its target changes every frame", async ({
   page,
-}, info) => {
-  await writingFixture(page, info, "abcdefghijklmnopqrstuv", async (prose) => {
+  root,
+}) => {
+  await writingFixture(page, root, "abcdefghijklmnopqrstuv", async (prose) => {
     const paragraph = prose.locator("p").first()
     await paragraph.click()
     await expect(page.locator(".docs-dev-caret-cue")).toBeVisible()
@@ -2142,8 +2136,9 @@ test("DevTools keeps painting the caret as its target changes every frame", asyn
 
 test("DevTools keeps caret motion through a small pointer movement and an empty selection endpoint", async ({
   page,
-}, info) => {
-  await writingFixture(page, info, "First text line.\r\n\r\nSecond text line.", async (prose) => {
+  root,
+}) => {
+  await writingFixture(page, root, "First text line.\r\n\r\nSecond text line.", async (prose) => {
     const first = prose.locator("p").first()
     const surface = page.getByRole("textbox", { name: "Edit document" })
     await first.click({ position: { x: 5, y: 10 } })
@@ -2188,8 +2183,8 @@ test("DevTools keeps caret motion through a small pointer movement and an empty 
   })
 })
 
-test("DevTools suggests Markdown closers and accepts them with Tab", async ({ page }, info) => {
-  await writingFixture(page, info, "Start here.\r\n\r\nNext paragraph.", async (prose, save) => {
+test("DevTools suggests Markdown closers and accepts them with Tab", async ({ page, root }) => {
+  await writingFixture(page, root, "Start here.\r\n\r\nNext paragraph.", async (prose, save) => {
     const line = prose.locator("p").first()
     await line.click()
     await line.evaluate((node) =>
@@ -2235,8 +2230,9 @@ test("DevTools suggests Markdown closers and accepts them with Tab", async ({ pa
 
 test("DevTools closes inline marks immediately and formats a selection in place", async ({
   page,
-}, info) => {
-  await writingFixture(page, info, "Start here\r\n\r\nNext paragraph", async (prose, save) => {
+  root,
+}) => {
+  await writingFixture(page, root, "Start here\r\n\r\nNext paragraph", async (prose, save) => {
     const first = prose.locator("p").first()
     await first.click()
     await first.evaluate((node) =>
@@ -2272,16 +2268,36 @@ test("DevTools closes inline marks immediately and formats a selection in place"
   })
 })
 
-test("DevTools continues from a quote through a divider and a typed code fence", async ({
+// macOS WebKit coalesces typed Markdown and the following block edits into
+// one native undo step. Linux WebKit keeps them separate, as do Firefox and Chromium.
+function undoIncludesTypedPrefix(browserName: string) {
+  return browserName === "webkit" && process.platform === "darwin"
+}
+
+test("DevTools continues from a quote through a divider and a typed code fence @editor", async ({
   page,
-}, info) => {
-  await writingFixture(page, info, "Keep this\r\n\r\nAfter", async (prose, save, open) => {
+  root,
+  browserName,
+}) => {
+  await writingFixture(page, root, "Keep this\r\n\r\nAfter", async (prose, save, open) => {
     const first = prose.locator("p").first()
     await first.click()
     await first.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
     await page.keyboard.type("> ")
     await expect(prose.locator("blockquote")).toHaveText("Keep this")
     await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
+    await page.keyboard.press("Enter")
+    await expect(prose.locator("blockquote + p")).toHaveText("")
+    await page.keyboard.press("ControlOrMeta+z")
+    if (undoIncludesTypedPrefix(browserName)) {
+      await expect(prose.locator(":scope > p")).toHaveText(["Keep this", "After"])
+      await page.keyboard.type("> ")
+      await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
+    } else {
+      await expect(prose.locator(":scope > p")).toHaveText(["After"])
+    }
+    await page.keyboard.type("!")
+    await expect(prose.locator("blockquote")).toHaveText("Keep this!")
     await page.keyboard.press("Enter")
     await page.keyboard.type("---")
     await page.keyboard.press("Enter")
@@ -2294,7 +2310,7 @@ test("DevTools continues from a quote through a divider and a typed code fence",
     await page.keyboard.press("ControlOrMeta+Enter")
     await page.keyboard.type("Exit")
     const result =
-      "# Start\r\n\r\n> Keep this\r\n\r\n---\r\n\r\n````ts\r\nconst x = 1\r\n```\r\n````\r\n\r\nExit\r\n\r\nAfter\r\n"
+      "# Start\r\n\r\n> Keep this!\r\n\r\n---\r\n\r\n````ts\r\nconst x = 1\r\n```\r\n````\r\n\r\nExit\r\n\r\nAfter\r\n"
     expect(await save()).toBe(result)
     await open()
     const quote = prose.locator("blockquote")
@@ -2313,8 +2329,9 @@ for (const [language, source, keyword] of [
 ] as const) {
   test(`DevTools highlights a newly typed ${language} fence before saving`, async ({
     page,
-  }, info) => {
-    await writingFixture(page, info, "Before\r\n\r\nAfter", async (prose) => {
+    root,
+  }) => {
+    await writingFixture(page, root, "Before\r\n\r\nAfter", async (prose) => {
       const paragraph = prose.locator("p").first()
       await paragraph.click()
       await paragraph.evaluate((node) =>
@@ -2350,8 +2367,9 @@ for (const [language, source, keyword] of [
 
 test("DevTools exits a newly inserted list with Backspace at the first item", async ({
   page,
-}, info) => {
-  await writingFixture(page, info, "Keep this.\r\n\r\nAfter.", async (prose, save) => {
+  root,
+}) => {
+  await writingFixture(page, root, "Keep this.\r\n\r\nAfter.", async (prose, save) => {
     const first = prose.locator(":scope > :first-child")
     await first.click()
     await first.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
@@ -2377,8 +2395,8 @@ test("DevTools exits a newly inserted list with Backspace at the first item", as
   })
 })
 
-test("DevTools clears a bare list marker with one Backspace", async ({ page }, info) => {
-  await writingFixture(page, info, "Before.\r\n\r\nAfter.", async (prose, save) => {
+test("DevTools clears a bare list marker with one Backspace", async ({ page, root }) => {
+  await writingFixture(page, root, "Before.\r\n\r\nAfter.", async (prose, save) => {
     const before = prose.getByText("Before.", { exact: true })
     await before.click()
     await before.evaluate((node) =>
@@ -2400,10 +2418,11 @@ for (const [tag, marker] of [
   ["ul", "-"],
   ["ol", "1."],
 ] as const) {
-  test(`DevTools removes an emptied draft list one item at a time (${tag})`, async ({
+  test(`DevTools removes an emptied draft list one item at a time (${tag}) @editor`, async ({
     page,
-  }, info) => {
-    await writingFixture(page, info, "Before.\r\n\r\nAfter.", async (prose, save) => {
+    root,
+  }) => {
+    await writingFixture(page, root, "Before.\r\n\r\nAfter.", async (prose, save) => {
       const before = prose.getByText("Before.", { exact: true })
       await before.click()
       await before.evaluate((node) =>
@@ -2431,10 +2450,12 @@ for (const [tag, marker] of [
   })
 }
 
-test("DevTools indents and toggles tasks across native undo and a reload", async ({
+test("DevTools indents and toggles tasks across native undo and a reload @editor", async ({
   page,
-}, info) => {
-  await writingFixture(page, info, "Plan\r\n\r\nAfter", async (prose, save, open) => {
+  root,
+  browserName,
+}) => {
+  await writingFixture(page, root, "Plan\r\n\r\nAfter", async (prose, save, open) => {
     const first = prose.locator("p").first()
     await first.click()
     await first.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
@@ -2445,7 +2466,14 @@ test("DevTools indents and toggles tasks across native undo and a reload", async
     await page.keyboard.press("ControlOrMeta+Enter")
     await expect(boxes.first()).toBeChecked()
     await page.keyboard.press("Enter")
-    await page.keyboard.type("[x] Write")
+    await page.keyboard.type("[x] ")
+    await expect(boxes).toHaveCount(2)
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(boxes).toHaveCount(undoIncludesTypedPrefix(browserName) ? 0 : 1)
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect(boxes).toHaveCount(2)
+    await page.keyboard.type("Write")
+    await expect(prose.locator("li").last()).toHaveText("Write")
     await page.keyboard.press("Tab")
     await expect(prose.locator("ul ul li")).toHaveText("Write")
     await page.keyboard.press("Shift+Tab")
@@ -2465,14 +2493,10 @@ test("DevTools indents and toggles tasks across native undo and a reload", async
   })
 })
 
-test("DevTools animates paragraph and heading conversions @editor", async ({
-  page,
-  browserName,
-}, info) => {
-  test.skip(browserName === "firefox", "Firefox inserts an extra paragraph during conversion.")
+test("DevTools animates paragraph and heading conversions @editor", async ({ page, root }) => {
   await writingFixture(
     page,
-    info,
+    root,
     "First section\r\n\r\nKeep this.\r\n\r\n## Second\r\n\r\n## Third",
     async (prose, save) => {
       const first = prose.locator(":scope > :first-child")
@@ -2514,10 +2538,12 @@ test("DevTools animates paragraph and heading conversions @editor", async ({
       })
       await page.keyboard.type("# ")
       await expect(prose).toHaveAttribute("data-test-animated", "h2")
+      await expect(prose.locator(":scope > p")).toHaveText(["Keep this."])
       await expect(draftLinks).toHaveText(["First section", "First section"])
       await expect(page.locator("[data-docs-toc] a").first()).toHaveText("First section")
       await page.keyboard.press("Backspace")
       await expect(prose).toHaveAttribute("data-test-animated", "p")
+      await expect(prose.locator(":scope > p")).toHaveText(["First section", "Keep this."])
       await expect(draftLinks).toHaveCount(0)
       await page.keyboard.type("# ")
       expect(await save()).toContain("## First section")
@@ -2531,10 +2557,11 @@ test("DevTools animates paragraph and heading conversions @editor", async ({
 
 test("DevTools carries heading motion through reversals and closes a multi-paragraph gap", async ({
   page,
-}, info) => {
+  root,
+}) => {
   await writingFixture(
     page,
-    info,
+    root,
     "Alpha 中文 👩‍💻\r\n\r\nBeta\r\n\r\nGamma\r\n\r\nDelta",
     async (prose) => {
       const first = prose.locator(":scope > :first-child")
@@ -2621,15 +2648,15 @@ test("DevTools carries heading motion through reversals and closes a multi-parag
   )
 })
 
-test("DevTools keeps typing in sync and resizes Markdown headings in the reading flow", async ({
+test("DevTools keeps typing in sync and resizes Markdown headings in the reading flow @editor", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-heading-input-"))
+  root,
+  browserName,
+}) => {
   const file = join(root, "content/pages/start.md")
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, "# Start\r\n\r\nFirst section\r\n\r\nKeep this.\r\n")
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await page.emulateMedia({ reducedMotion: "no-preference" })
     await openWritingSurface(page, server.url)
@@ -2679,7 +2706,9 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
     await expect(page.locator("#main .prose")).toHaveAttribute("data-test-resized", "true")
     await expect(page.locator("#main h2")).toHaveText("First section")
     await page.keyboard.press("ControlOrMeta+z")
-    await expect(first).toHaveText("#First section")
+    await expect(first).toHaveText(
+      undoIncludesTypedPrefix(browserName) ? "First section" : "#First section",
+    )
     expect(await first.evaluate(() => getSelection()?.isCollapsed)).toBe(true)
     await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(page.locator("#main h2")).toHaveText("First section")
@@ -2730,19 +2759,17 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
     await expect(page.locator("#main h2")).toHaveText("第二节")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools animates new list rows and saves consecutive inline shortcuts", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-markdown-input-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, "# Start\r\n\r\nFirst step\r\n\r\nKeep this.\r\n")
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await page.emulateMedia({ reducedMotion: "no-preference" })
     await openWritingSurface(page, server.url)
@@ -2812,20 +2839,18 @@ test("DevTools animates new list rows and saves consecutive inline shortcuts", a
     await expect(prose.locator("code")).toHaveText("docs dev")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools expands and restores text selections and pairs punctuation in one edit history", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-pairs-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   await mkdir(join(root, "content/pages"), { recursive: true })
   const original = "# Start\r\n\r\nWrite clearly. Keep going.\r\n\r\nKeep `code` literal.\r\n"
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await openWritingSurface(page, server.url)
     const line = page.locator("#main .prose > p").first()
@@ -2882,20 +2907,18 @@ test("DevTools expands and restores text selections and pairs punctuation in one
     await expect(line).toHaveText(expected)
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools expands nested pairs and previews a deliberate unwrap without editing the draft", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-unwrap-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   await mkdir(join(root, "content/pages"), { recursive: true })
   const original = "Choose 【one (two words) three】."
   await writeFile(file, "# Start\n\n" + original + "\n\nNext 「中文」.\n")
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await openWritingSurface(page, server.url)
     const lines = page.locator("#main .prose > p")
@@ -2959,20 +2982,18 @@ test("DevTools expands nested pairs and previews a deliberate unwrap without edi
     await expect(lines.last()).toHaveText("Next 按中文.")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools keeps CJK spacing visual and limits full-width punctuation to typed prose", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-cjk-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   await mkdir(join(root, "content/pages"), { recursive: true })
   const original = "# Start\r\n\r\n今天用Go写代码\r\n\r\nKeep `示例` literal.\r\n"
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await openWritingSurface(page, server.url)
     const line = page.locator("#main .prose > p").first()
@@ -3028,20 +3049,18 @@ test("DevTools keeps CJK spacing visual and limits full-width punctuation to typ
     await expect(line).toHaveText(expected)
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools moves the caret layer with the reading pane and yields to manual scroll", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-viewport-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   await mkdir(join(root, "content/pages"), { recursive: true })
   const paragraphs = Array.from({ length: 48 }, (_, i) => "Paragraph number " + i)
   await writeFile(file, ["# Start", ...paragraphs].join("\n\n") + "\n")
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await page.setViewportSize({ width: 1300, height: 700 })
     await page.emulateMedia({ reducedMotion: "no-preference" })
@@ -3190,20 +3209,18 @@ test("DevTools moves the caret layer with the reading pane and yields to manual 
     await expect(surface).not.toHaveAttribute("data-docs-editor-ink")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools keeps the authored Markdown title and body in one edit history", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-h1-prose-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original = "# Document title ###\r\n\r\nFirst paragraph.\r\n\r\nKeep this.\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const title = page.locator("#main h1")
   const prose = page.locator("#main .prose > p")
   async function openEditor() {
@@ -3296,21 +3313,19 @@ test("DevTools keeps the authored Markdown title and body in one edit history", 
     )
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools edits literal list labels without renumbering or restructuring the list", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-literal-list-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original =
     "# Start\r\n\r\n* First label\r\n\r\n* Second label\r\n\r\n7)   Seventh label\r\n\r\n9) Next label\r\n\r\n- [ ] Task item\r\n- Parent item\r\n  - Nested item\r\n\r\nKeep custom numbering.\r\n\r\n3. Third label\r\n9. Another label\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const bullet = page.locator("#main .prose > ul").first().locator(":scope > li > p").nth(1)
   const numbered = page.locator("#main .prose > ol > li > p").first()
   async function openEditor() {
@@ -3370,7 +3385,6 @@ test("DevTools edits literal list labels without renumbering or restructuring th
     await expect(numbered).toHaveAttribute("data-docs-editor-field", "list-item")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
@@ -3393,14 +3407,13 @@ for (const { markers, expected, tag, name, start } of [
 ])
   test(`DevTools splits and rejoins a literal ${name} list with native history`, async ({
     page,
-  }, info) => {
-    const root = await mkdtemp(resolve(".docs-sdk/editor-native-list-"))
+    root,
+  }) => {
     const file = join(root, "content/pages/start.md")
     const original = `# Start\r\n\r\nLead paragraph.\r\n\r\n${markers[0]} First part Second part\r\n${markers[1]} Leave this item.\r\n\r\nFollowing paragraph.\r\n`
     await mkdir(join(root, "content/pages"), { recursive: true })
     await writeFile(file, original)
-    await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-    const server = await startWorkbench(root, info)
+    const server = await startWorkbench(root)
     const list = page.locator(`#main .prose > ${tag}`)
     const items = list.locator(":scope > li")
     async function openEditor() {
@@ -3520,15 +3533,14 @@ for (const { markers, expected, tag, name, start } of [
       if (start) await expect(list).toHaveAttribute("start", start)
     } finally {
       await server.close()
-      await rm(root, { recursive: true, force: true })
     }
   })
 
 test("DevTools manages pages from the sidebar while keeping edit mode active", async ({
   page,
-}, info) => {
+  root,
+}) => {
   test.setTimeout(90_000)
-  const root = await mkdtemp(resolve(".docs-sdk/dev-sidebar-"))
   const dir = join(root, "content/pages/guides")
   const file = join(dir, "start.md")
   const sibling = join(dir, "walkthrough.md")
@@ -3541,8 +3553,7 @@ test("DevTools manages pages from the sidebar while keeping edit mode active", a
     `import { nav } from "@docs-sdk-dev/core"
 export default { site: { navigation: { views: { sidebar: [nav.directory("guides")] } } } }`,
   )
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const origin = new URL(server.url).origin
   const request = (operation: string, data: unknown, requestOrigin = origin) =>
     page.request.post(origin + "/__docs/workbench/sidebar-create-" + operation, {
@@ -3659,15 +3670,14 @@ export default { site: { navigation: { views: { sidebar: [nav.directory("guides"
     expect(published).not.toContain("/__docs/workbench")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools organizes groups and moves pages without moving their source", async ({
   page,
-}, info) => {
+  root,
+}) => {
   test.setTimeout(120_000)
-  const root = await mkdtemp(resolve(".docs-sdk/sidebar-organization-"))
   const content = join(root, "content/pages")
   const guide = join(content, "guides/start.md")
   const reference = join(content, "reference/shortcuts.md")
@@ -3680,8 +3690,7 @@ test("DevTools organizes groups and moves pages without moving their source", as
     `import { nav } from "@docs-sdk-dev/core"
 export default { site: { navigation: { views: { sidebar: [nav.directory("guides"), nav.directory("reference")] } } } }`,
   )
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const origin = new URL(server.url).origin
   const organizer = page.getByRole("region", { name: "Navigation" })
   const toast = page.locator(".docs-dev-navigation-toast")
@@ -3842,7 +3851,6 @@ export default { site: { navigation: { views: { sidebar: [nav.directory("guides"
     expect((await page.request.get(origin + "/guides/start/")).status()).toBe(200)
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
@@ -3868,7 +3876,7 @@ test("production Site builds and servers do not include local editing code", asy
         const contents = await readFile(join(output, file), "utf8")
         if (file.endsWith(".html")) expect(contents, file).not.toContain('id="docs-dev-toolbar"')
         expect(contents, file).not.toMatch(
-          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|docs-dev-caret-cue|data-docs-editor-source|docs:before-page-change|docs:before-dev-update-commit|Loading local source|inline-source/,
+          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|docs-dev-caret-cue|data-docs-editor-source|docs:before-page-change|docs:before-page-commit|docs:page-change|docs:before-dev-update-commit|Loading local source|inline-source/,
         )
       }
       const server = ssr
@@ -3904,16 +3912,15 @@ test("production Site builds and servers do not include local editing code", asy
 
 test("React Site DevTools edits and saves the rendered Markdown document in place", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/react-site-workbench-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original =
     "# Start\r\n\r\n## Read this\r\n\r\nFirst lineSecond line.\r\n\r\nKeep [the link](https://example.test/docs?q=1).\r\n\r\n```text\r\nOriginal code\r\n```\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
   await writeFile(join(root, "docs.config.ts"), 'export default { site: { renderer: "react" } }')
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await page.goto(new URL("/start/", server.url).href)
     const heading = page.getByRole("heading", { name: "Read this", exact: true })
@@ -3965,7 +3972,6 @@ test("React Site DevTools edits and saves the rendered Markdown document in plac
     )
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
@@ -4068,15 +4074,14 @@ createRoot(document.querySelector("#controls")).render(h(StrictMode, null, h(Con
 
 test("DevTools keeps keyboard copy and cut in one native document surface", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-native-cut-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original =
     "# Native editing\r\n\r\nFirst Alpha\r\n\r\nBeta stays\r\n\r\n```js\r\nconst protectedValue = 1\r\n```\r\n\r\nAfter code.\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const prose = page.locator("#main .prose > p")
   try {
     await page.goto(new URL("/start/", server.url).href)
@@ -4127,20 +4132,18 @@ test("DevTools keeps keyboard copy and cut in one native document surface", asyn
     )
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("an in-flight dev refresh cannot replace a newly opened document draft", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-refresh-race-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original = "# Original title\n\nOriginal paragraph.\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const url = new URL("/start/", server.url).href
   let resume!: () => void
   const release = new Promise<void>((resolve) => {
@@ -4201,14 +4204,13 @@ test("an in-flight dev refresh cannot replace a newly opened document draft", as
   } finally {
     resume()
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools edits source-wrapped prose and inline code without losing Markdown delimiters", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-inline-code-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original = [
     "# Start",
@@ -4229,8 +4231,7 @@ test("DevTools edits source-wrapped prose and inline code without losing Markdow
   ].join("\r\n")
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const paragraphs = page.locator("#main .prose > p")
   const code = paragraphs.first().locator("code").first()
   async function open() {
@@ -4284,14 +4285,13 @@ test("DevTools edits source-wrapped prose and inline code without losing Markdow
     await expect(paragraphs.nth(2).locator("code")).toHaveText("offline")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools opens a line between code brackets in one undo step and carries indentation", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-code-lines-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.md")
   const original = [
     "# Start",
@@ -4305,8 +4305,7 @@ test("DevTools opens a line between code brackets in one undo step and carries i
   ].join("\r\n")
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   try {
     await page.goto(new URL("/start/", server.url).href)
     const launch = page.getByRole("button", { name: "Open Docs DevTools" })
@@ -4344,14 +4343,13 @@ test("DevTools opens a line between code brackets in one undo step and carries i
     expect(await readFile(file, "utf8")).toBe(original.replace("[]", "[\r\n    1,\r\n    2\r\n  ]"))
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test("DevTools edits a highlighted fence in place and keeps pasted fences inside the example", async ({
   page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-fence-"))
+  root,
+}) => {
   const file = join(root, "content/pages/start.mdx")
   const original = [
     "# Start",
@@ -4377,8 +4375,7 @@ test("DevTools edits a highlighted fence in place and keeps pasted fences inside
   ].join("\r\n")
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
+  const server = await startWorkbench(root)
   const blocks = page.locator("#main .prose pre")
   const code = blocks.first().locator("code")
   const caption = page.locator("#main figcaption").first()
@@ -4452,17 +4449,16 @@ test("DevTools edits a highlighted fence in place and keeps pasted fences inside
     await expect(code).toContainText("<div>not markup</div>")
   } finally {
     await server.close()
-    await rm(root, { recursive: true, force: true })
   }
 })
 
 test(
   "DevTools keeps selection tools and task controls usable across engines",
   { tag: "@editor" },
-  async ({ page }, info) => {
+  async ({ page, root }) => {
     await writingFixture(
       page,
-      info,
+      root,
       "## Plan\r\n\r\nWrite here\r\n\r\n- [ ] Check this",
       async (prose, save) => {
         await expect(
@@ -4503,10 +4499,10 @@ test(
 test(
   "DevTools edits individual table cells without rewriting adjacent Markdown",
   { tag: "@editor" },
-  async ({ page }, info) => {
+  async ({ page, root }) => {
     const original =
       "Plan\r\n\r\nItem   | Name | Cost\r\n:---- | :-: | -----:\r\n**Tea** | A\\|B |  4\r\nCoffee |    | 5"
-    await writingFixture(page, info, original, async (prose, save) => {
+    await writingFixture(page, root, original, async (prose, save) => {
       const cells = prose.locator("td")
       await expect(cells.first()).toHaveAttribute("contenteditable", "false")
       await cells.nth(1).click()
@@ -4544,10 +4540,10 @@ test(
 test(
   "DevTools keeps table navigation, row history and column alignment together",
   { tag: "@editor" },
-  async ({ page }, info) => {
+  async ({ page, root }) => {
     await writingFixture(
       page,
-      info,
+      root,
       "Plan\r\n\r\n| Item | Count |\r\n| :--- | ---: |\r\n| One | 1 |",
       async (prose, save, open) => {
         const rows = prose.locator("tr")
@@ -4595,7 +4591,7 @@ test(
 test(
   "DevTools preserves an image destination and the last valid formula preview",
   { tag: "@editor" },
-  async ({ page }, info) => {
+  async ({ page, root }) => {
     const url = "https://example.test/image.svg?x=1&y=2"
     await page.route("https://example.test/**", (route) =>
       route.fulfill({
@@ -4604,7 +4600,7 @@ test(
       }),
     )
     const body = "Intro\r\n\r\n![Map](" + url + ' "Photo")\r\n\r\n~~~math\r\nx^2\r\n~~~'
-    await writingFixture(page, info, body, async (prose, save, open) => {
+    await writingFixture(page, root, body, async (prose, save, open) => {
       const formula = prose.locator(".katex")
       const tex = page.getByRole("textbox", { name: "Formula (TeX)" })
       const alt = page.getByRole("textbox", { name: "Alt text" })

@@ -5,13 +5,11 @@ description: "Choose a public module and inspect declarations generated from the
 
 # Docs SDK Public TypeScript API
 
-This reference describes the packages used to build this edition of the manual. For differences between releases, see [runtime and package compatibility](/reference/compatibility/). Use the package that owns your task. Each page below is generated from a public TypeScript entry. It includes overloads, declared parameters and available JSDoc. The [public module index](/reference/api/module-index/) lists every typed import path in the source distribution. Match an npm installation against its own `exports` and `types` entries.
+This reference describes the packages used to build this edition of the manual. For runtime requirements, see [runtime and package compatibility](/reference/compatibility/). Use the package that owns your task. Each page below is generated from a public TypeScript entry. It includes overloads, declared parameters and available JSDoc. The [public module index](/reference/api/module-index/) lists every typed import path in the source distribution. Match an npm installation against its own `exports` and `types` entries.
 
 ### Read one section [#one-section]
 
 Start with the first [pinned Reader example](/sdk/reader/). On the object returned by `openDocs`, call `docs.withContext({ locale: "en" }).read("get-started/installation", { section: "body" })`. Read `value.markdown` when `status` is `exact`. For overloads or parameter types go directly to the [openDocs declaration](/reference/api/reader/#opendocs).
-
-On npm 0.8.1 check the [API differences](/reference/compatibility/#release-behavior) before using the compiler, source cache or SSR options shown in the source reference.
 
 ### Read a member contract
 

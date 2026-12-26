@@ -1,4 +1,4 @@
-import { listAttribute } from "./markdown-input.ts"
+import { isGecko, listAttribute } from "./markdown-input.ts"
 
 type Lists = ReadonlyMap<HTMLElement, unknown>
 
@@ -33,9 +33,12 @@ export function taskInput(event: InputEvent, edit: Range, lists: Lists) {
     return
   const prefix = node.data.slice(0, 3)
   if (!/^\[[ xX]\]$/.test(prefix)) return
+  // Keep a caret stop after a lone checkbox for both insertion and native
+  // redo. Otherwise Gecko puts the task label in the following paragraph.
+  const stop = isGecko() && node.length === 3 && !node.nextSibling ? "<br>" : ""
   return (selection: Selection) => {
     selection.setBaseAndExtent(node, 0, node, 3)
-    return node.ownerDocument.execCommand("insertHTML", false, checkbox(prefix !== "[ ]"))
+    return node.ownerDocument.execCommand("insertHTML", false, checkbox(prefix !== "[ ]") + stop)
   }
 }
 
@@ -49,6 +52,27 @@ export function mountListInput(
   perform: (event: Event, command: () => boolean) => void,
 ) {
   const doc = article.ownerDocument
+  article.addEventListener(
+    "input",
+    (event) => {
+      if (!(event instanceof InputEvent) || event.inputType !== "deleteContentBackward") return
+      const selection = doc.getSelection()
+      const list = selection?.focusNode
+      if (
+        !selection?.isCollapsed ||
+        !(list instanceof Element) ||
+        !list.hasAttribute(listAttribute)
+      )
+        return
+      // After a join Firefox can leave the caret on the list itself, where
+      // the next keystroke would cross the protected item boundary.
+      const item = list.childNodes[selection.focusOffset - 1]
+      if (item instanceof HTMLLIElement && item.lastChild instanceof Text)
+        selection.collapse(item.lastChild, item.lastChild.length)
+    },
+    { signal },
+  )
+
   const buttons = article.querySelectorAll<HTMLInputElement>('li > input[type="checkbox"]:disabled')
   for (const box of buttons) {
     if (!rootList(box, lists)) continue

@@ -82,12 +82,14 @@ export const project = defineContextKey({
 const keys = [goal.id, siteGoal.id, sdkGoal.id, project.id]
 const hostKeys = [framework.id, integration.id]
 const readingGrants = { read: hostKeys }
+const projectKeys = [...hostKeys, "packageManager"]
 
 export default defineContext({
   keys: [goal, siteGoal, sdkGoal, project],
-  dimensions: hostKeys,
+  dimensions: projectKeys,
   grants: {
     Tabs: { read: [...keys, ...hostKeys], write: keys },
+    ProjectGuide: { read: projectKeys, write: projectKeys },
     "framework-document": readingGrants,
     "framework-reference-preview": readingGrants,
     "framework-search": readingGrants,

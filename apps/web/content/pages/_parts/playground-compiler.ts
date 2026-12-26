@@ -1,5 +1,6 @@
 import { buildSemanticIndex, createCompiler, documentMarkdown, readPage } from "@docs-sdk-dev/core"
 import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { projectArchive } from "./starter"
 import { maxInput, names, type Draft, type Language } from "./playground-model"
 
 export async function compile(draft: Draft, language: Language) {
@@ -122,31 +123,9 @@ export async function compile(draft: Draft, language: Language) {
 export type Publication = Awaited<ReturnType<typeof compile>>
 
 export async function starter(draft: Draft, result: Publication) {
-  const { zipSync, strToU8 } = await import("fflate")
-  const pkg = {
-    name: "docs-playground",
-    private: true,
-    type: "module",
-    scripts: { dev: "docs dev", build: "docs build", check: "docs check" },
-    dependencies: {
-      "@docs-sdk-dev/site": "0.8.1",
-      "@docs-sdk-dev/cli": "0.8.1",
-      "@docs-sdk-dev/core": "0.8.1",
-      "@docs-sdk-dev/solid": "0.8.1",
-      "@solidjs/web": "2.0.5",
-      "solid-js": "2.0.5",
-      "@solidjs/vite-plugin": "3.0.1",
-      "@ui-sdk/solid": "0.1.0-beta.24",
-    },
-  }
-  return zipSync({
-    "package.json": strToU8(JSON.stringify(pkg, null, 2) + "\n"),
-    "playground.json": strToU8(JSON.stringify(draft, null, 2) + "\n"),
-    "README.md": strToU8(
-      "# Docs SDK playground\n\nUse Node.js 22.12 or later. Run `npm install`, then `npm run dev`.\n\nEdit the original source in `content/pages` and change the framework and installation values in `content/pages/value.json`. The selected preferences are also recorded in `playground.json`. The interactive counter belongs to the playground UI.\n",
-    ),
-    ...Object.fromEntries(
-      Object.entries(result.files).map(([path, body]) => [path, strToU8(body)]),
-    ),
-  })
+  return projectArchive(
+    "docs-playground",
+    { ...result.files, "playground.json": JSON.stringify(draft, null, 2) + "\n" },
+    "Edit the original source in `content/pages` and change the framework and installation values in `content/pages/value.json`. The selected preferences are also recorded in `playground.json`. The interactive counter belongs to the playground UI.",
+  )
 }

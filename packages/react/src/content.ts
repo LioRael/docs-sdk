@@ -369,6 +369,7 @@ export function renderArtifact(
     !serverPreviews &&
     !artifact.html.includes('data-docs-widget="api-request"') &&
     !artifact.html.includes("data-docs-bound-") &&
+    !artifact.html.includes("<table") &&
     !artifact.codeAnnotations &&
     !exampleStatus &&
     (!artifact.renderPlan || artifact.renderKinds?.every((kind) => !renderers[kind]))
@@ -466,8 +467,21 @@ export function renderArtifact(
       "content" in node ? (node as Html.Template).content.childNodes : node.childNodes
     const attrs = properties(node)
     const inline = node.tagName === "span"
-    const element = (children: ReactNode[]) =>
-      createElement(node.tagName, { ...attrs, key }, ...children)
+    const element = (children: ReactNode[]) => {
+      const body = createElement(node.tagName, { ...attrs, key }, ...children)
+      if (node.tagName !== "table" || Object.hasOwn(attrs, "data-docs-type-table")) return body
+      return createElement(
+        "div",
+        {
+          key,
+          className: "table-scroll",
+          role: "region",
+          tabIndex: 0,
+          "aria-label": (context.labels ?? englishLabels).table,
+        },
+        body,
+      )
+    }
     const segment = plan.get(node.sourceCodeLocation?.startOffset ?? -1)
     const renderer = segment && rendererFor(renderers, segment)
     const scope =

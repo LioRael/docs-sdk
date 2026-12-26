@@ -1,6 +1,74 @@
 {
   "features": [
     {
+      "id": "autopilot",
+      "product": "SDK",
+      "guide": "/agent/autopilot/#review",
+      "evidence": [
+        "tests/autopilot.test.ts",
+        "tests/agent-discovery.test.ts",
+        "examples/autopilot/github-actions.yml"
+      ],
+      "review": {
+        "environment": "Installed CLI with tracked code and a local documentation project",
+        "example": "Propose a release update, review the evidence, reject stale inputs and restore the applied files.",
+        "exports": []
+      }
+    },
+    {
+      "id": "studio",
+      "product": "Site",
+      "guide": "/site/studio/#pages",
+      "evidence": [
+        "tests/studio.spec.ts",
+        "tests/studio.test.ts"
+      ],
+      "review": {
+        "environment": "DevTools on a local Site, with and without the optional inline editor",
+        "example": "Edit a paragraph on the page, review a source change, restore an archived page and preview the saved layout.",
+        "exports": []
+      }
+    },
+    {
+      "id": "adaptive-guides",
+      "product": "Framework",
+      "guide": "/sdk/project-context/#adaptive",
+      "evidence": [
+        "tests/adaptive.test.ts",
+        "tests/adaptive.spec.ts"
+      ],
+      "review": {
+        "environment": "An installed host and a local package manifest",
+        "example": "Check the actual dependency ranges, select a router and apply the supported reading preferences.",
+        "exports": [
+          "@docs-sdk-dev/core/adaptive#adaptProject",
+          "@docs-sdk-dev/solid/project-guide#ProjectGuidePicker",
+          "@docs-sdk-dev/cli/project-guide#docsSdkGuides"
+        ]
+      }
+    },
+    {
+      "id": "interactive-tutorial",
+      "product": "Site",
+      "guide": "/agent/executable-guides/#browser",
+      "evidence": [
+        "tests/tutorial.test.ts",
+        "tests/tutorial.spec.ts"
+      ],
+      "review": {
+        "environment": "Browser editor and CLI verification in a fresh project",
+        "example": "Edit three linked pages, repair a missing fragment, restore progress and check the downloaded guide.",
+        "exports": [
+          "@docs-sdk-dev/core/tutorial#defineTutorial",
+          "@docs-sdk-dev/core/tutorial#checkTutorial",
+          "@docs-sdk-dev/core/tutorial#tutorialGuide",
+          "@docs-sdk-dev/web/tutorial#createTutorialSession",
+          "@docs-sdk-dev/solid/tutorial#TutorialWorkspace",
+          "@docs-sdk-dev/cli/project-guide#docsStarterManifest"
+        ]
+      }
+    },
+    {
       "id": "portable-core-publication",
       "product": "SDK",
       "guide": "/sdk/publication/#compile-a-portable-publication",

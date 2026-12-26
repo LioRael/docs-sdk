@@ -11,7 +11,15 @@ import { cliCommands, cliReference } from "../apps/playground/content/cli-refere
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const review = "e".repeat(64)
 const samples: Record<string, string[]> = {
-  "docs.connect": [],
+  "autopilot.init": ["init"],
+  "autopilot.run": ["run", "--since", "HEAD"],
+  "autopilot.history": ["history", "--limit", "4"],
+  "autopilot.show": ["show", review],
+  "autopilot.references": ["references", review],
+  "autopilot.acknowledge": ["acknowledge", review, "0", review, "--undo"],
+  "autopilot.apply": ["apply", review],
+  "autopilot.revert": ["revert", review],
+  "docs.connect": ["--adapt"],
   "docs.error": ["DOCS_VALUE_CYCLE"],
   "docs.insights": ["{}"],
   "guides.verify": ["tutorial.md", "--allow-execute"],
@@ -215,10 +223,7 @@ test("the site's CLI reference is generated from the table and the registry", as
   )
   assert.match(page("docs-search"), /As an MCP tool: `docs_search`\./)
   assert.match(page("docs-search"), /\| `query` \| string \| Yes \|/)
-  assert.match(
-    page("docs-build"),
-    /An MCP server offers it only when started with `--advanced --allow read,write`\./,
-  )
+  assert.match(page("docs-build"), /For MCP, use `--advanced --allow read,write`\./)
   assert.match(
     page("docs-read"),
     /document:\\<scope>\/\\<id> is read as/,

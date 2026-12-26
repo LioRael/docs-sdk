@@ -64,10 +64,13 @@ for (const framework of ["react", "next"] as const) {
       resolve(directory, "_components/counter.tsx"),
       `
       "use client"
-      import { useState } from "react"
+      import { useEffect, useState } from "react"
       export function Counter() {
         const [count, setCount] = useState(0)
-        return <button type="button" onClick={() => setCount(count + 1)}>Live count {count}</button>
+        // The server can paint the button before the client attaches its click listener.
+        const [ready, setReady] = useState(false)
+        useEffect(() => setReady(true), [])
+        return <button type="button" disabled={!ready} onClick={() => setCount(count + 1)}>Live count {count}</button>
       }
     `,
     )

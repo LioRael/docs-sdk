@@ -135,6 +135,7 @@ export function PlaygroundEditor(props: { zh: boolean }) {
           data-docs-editor-format=""
         >
           <FormatBar
+            text={(english, chinese) => (props.zh ? chinese : english)}
             floating
             state={formats()}
             busy={false}

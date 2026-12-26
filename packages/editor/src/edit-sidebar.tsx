@@ -1,7 +1,7 @@
 import { observeSidebarRows } from "./sidebar-controls.js"
 import { Portal } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
-import { Field, FieldLabel } from "@ui-sdk/solid/field"
+import { Field, FieldLabel, FieldDescription } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
 import {
   createMenuController,
@@ -70,12 +70,14 @@ function pageSlug(title: string) {
 }
 
 export function SidebarEditor(props: {
+  text(english: string, chinese: string): string
   request: Request
   blocked(): boolean
   setWriting(writing: boolean): void
   setDrafting(drafting: boolean): void
   refresh(route: string): void
 }) {
+  const text = props.text
   const menu = createMenuController<Row>()
   const [organizers, setOrganizers] = createSignal<HTMLElement[]>([])
   const [navigationDirty, setNavigationDirty] = createSignal(false)
@@ -100,6 +102,7 @@ export function SidebarEditor(props: {
     setNavigationDirty(dirty)
     props.setDrafting(dirty)
   }
+  const hasEditions = (page?: Page) => !!Object.keys(page?.identity.dimensions ?? {}).length
   const validSlug = () => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug()) && slug() !== "index"
   const canSubmit = () =>
     !locked() &&
@@ -283,10 +286,10 @@ export function SidebarEditor(props: {
         data-action={action()}
         aria-label={
           action() === "rename"
-            ? "Rename page"
+            ? text("Rename page", "重命名页面")
             : action() === "create"
-              ? "New page in this group"
-              : "Remove from automatic navigation"
+              ? text("New page in this group", "在此分组中新建页面")
+              : text("Remove from automatic navigation", "从自动导航中移除")
         }
         aria-busy={busy() ? "true" : undefined}
         onSubmit={(event) => {
@@ -305,7 +308,7 @@ export function SidebarEditor(props: {
           <div class="docs-dev-sidebar-rename">
             <Input
               ref={(element) => focusField(element, true)}
-              aria-label="Page title"
+              aria-label={text("Page title", "页面标题")}
               value={title()}
               maxlength={200}
               readonly={busy()}
@@ -313,16 +316,16 @@ export function SidebarEditor(props: {
             />
             <Button
               type="submit"
-              aria-label="Save title"
-              title="Save title"
+              aria-label={text("Save title", "保存标题")}
+              title={text("Save title", "保存标题")}
               disabled={!canSubmit()}
             >
               <SidebarIcon name="check" />
             </Button>
             <Button
               type="button"
-              aria-label="Cancel rename"
-              title="Cancel rename"
+              aria-label={text("Cancel rename", "取消重命名")}
+              title={text("Cancel rename", "取消重命名")}
               disabled={busy()}
               onClick={() => cancel(form.row)}
             >
@@ -332,17 +335,22 @@ export function SidebarEditor(props: {
         </Show>
         <Show when={action() === "create"}>
           <div class="docs-preference-heading">
-            <Show when={!form.row} fallback={<h2 class="docs-preference-title">New page</h2>}>
-              <PopoverTitle class="docs-preference-title">New page</PopoverTitle>
+            <Show
+              when={!form.row}
+              fallback={<h2 class="docs-preference-title">{text("New page", "新建页面")}</h2>}
+            >
+              <PopoverTitle class="docs-preference-title">
+                {text("New page", "新建页面")}
+              </PopoverTitle>
             </Show>
           </div>
           <div class="docs-preference-group">
             <Field class="docs-preference-row" name="title">
-              <FieldLabel>Page title</FieldLabel>
+              <FieldLabel>{text("Page title", "页面标题")}</FieldLabel>
               <Input
                 ref={(element) => focusField(element)}
                 value={title()}
-                placeholder="Untitled page"
+                placeholder={text("Untitled page", "无标题页面")}
                 maxlength={200}
                 readonly={busy()}
                 onValueChange={(value) => {
@@ -351,8 +359,8 @@ export function SidebarEditor(props: {
                 }}
               />
             </Field>
-            <Field class="docs-preference-row" name="slug">
-              <FieldLabel>URL name</FieldLabel>
+            <Field class="docs-preference-row docs-dev-slug" name="slug">
+              <FieldLabel>{text("URL name", "网址名称")}</FieldLabel>
               <Input
                 value={slug()}
                 placeholder="my-page"
@@ -363,11 +371,26 @@ export function SidebarEditor(props: {
                   setCustomSlug(true)
                 }}
               />
+              <Show when={(title().trim() || slug()) && !validSlug()}>
+                <FieldDescription role="status">
+                  {slug() === "index"
+                    ? text("Choose a name other than index.", "index 是保留名称，请换一个。")
+                    : text(
+                        "Use lowercase letters and digits separated by hyphens, like my-page.",
+                        "用小写英文字母或数字填写，单词间用短横线连接，例如 my-page。",
+                      )}
+                </FieldDescription>
+              </Show>
             </Field>
           </div>
         </Show>
         <Show when={action() === "hide"}>
-          <p>Hide this link? The page and its URL stay available.</p>
+          <p>
+            {text(
+              "Hide this link? The page and its URL stay available.",
+              "隐藏此链接？页面和原网址仍可访问。",
+            )}
+          </p>
         </Show>
         <Show when={error()}>
           <p class="docs-dev-sidebar-error" role="status">
@@ -387,7 +410,7 @@ export function SidebarEditor(props: {
               disabled={busy()}
               onClick={() => cancel(form.row)}
             >
-              Cancel
+              {text("Cancel", "取消")}
             </Button>
             <Button
               class={action() === "create" ? "docs-preference-action" : undefined}
@@ -397,11 +420,11 @@ export function SidebarEditor(props: {
             >
               {busy()
                 ? action() === "hide"
-                  ? "Hiding…"
-                  : "Creating…"
+                  ? text("Hiding…", "正在隐藏…")
+                  : text("Creating…", "正在创建…")
                 : action() === "hide"
-                  ? "Hide link"
-                  : "Create page"}
+                  ? text("Hide link", "隐藏链接")
+                  : text("Create page", "创建页面")}
             </Button>
           </div>
         </Show>
@@ -421,7 +444,7 @@ export function SidebarEditor(props: {
             slot.closest(
               '.nav-folder, .nav-group[data-docs-nav-key]:not([data-docs-nav-key=""])',
             )) ||
-          Object.keys(page.identity.dimensions).length
+          hasEditions(page)
         )
           return false
         sidebars.add(sidebar)
@@ -455,7 +478,7 @@ export function SidebarEditor(props: {
       >
         <PopoverContent
           anchor={groupCreation()?.anchor}
-          aria-label="New page"
+          aria-label={text("New page", "新建页面")}
           align="end"
           sideOffset={4}
           class="docs-control-menu docs-preference-popover docs-dev-group-create"
@@ -471,8 +494,8 @@ export function SidebarEditor(props: {
                 <Show when={firstUngrouped().has(row)}>
                   <Button
                     class="docs-dev-sidebar-trigger docs-dev-sidebar-new-page"
-                    aria-label="New page"
-                    title="New page"
+                    aria-label={text("New page", "新建页面")}
+                    title={text("New page", "新建页面")}
                     disabled={locked()}
                     onClick={() => open("create", row)}
                   >
@@ -486,7 +509,7 @@ export function SidebarEditor(props: {
                   controller={menu}
                   payload={row}
                   class="docs-dev-sidebar-trigger"
-                  aria-label={`Actions for ${row.page.title}`}
+                  aria-label={text(`Actions for ${row.page.title}`, `「${row.page.title}」的操作`)}
                 >
                   <SidebarIcon name="more" />
                 </MenuTrigger>
@@ -508,24 +531,34 @@ export function SidebarEditor(props: {
           {(state) => (
             <>
               <Show when={navigationDirty()}>
-                <p class="docs-dev-sidebar-menu-hint">Navigation is updating…</p>
+                <p class="docs-dev-sidebar-menu-hint">
+                  {text("Navigation is updating…", "正在更新导航…")}
+                </p>
               </Show>
               <Show when={props.blocked()}>
-                <p class="docs-dev-sidebar-menu-hint">Save or discard the page draft first.</p>
+                <p class="docs-dev-sidebar-menu-hint">
+                  {text("Save or discard the page draft first.", "请先保存或放弃正文修改。")}
+                </p>
+              </Show>
+              <Show when={!locked() && hasEditions(state.payload?.page)}>
+                <p class="docs-dev-sidebar-menu-hint">
+                  {text(
+                    "Add pages for this edition in its source folder.",
+                    "请在这个版本的源码目录下新建页面。",
+                  )}
+                </p>
               </Show>
               <MenuItem
                 value="create"
-                disabled={
-                  locked() || !!Object.keys(state.payload?.page.identity.dimensions ?? {}).length
-                }
+                disabled={locked() || hasEditions(state.payload?.page)}
                 onSelect={() => open("create")}
               >
                 <SidebarIcon name="plus" />
-                New page
+                {text("New page", "新建页面")}
               </MenuItem>
               <MenuItem value="rename" disabled={locked()} onSelect={() => open("rename")}>
                 <SidebarIcon name="rename" />
-                Rename
+                {text("Rename", "重命名")}
               </MenuItem>
               <Show when={navigationSupported()}>
                 <MenuItem
@@ -541,7 +574,7 @@ export function SidebarEditor(props: {
                       })
                   }}
                 >
-                  Move
+                  {text("Move", "移动")}
                 </MenuItem>
                 <MenuItem
                   value="new-group"
@@ -551,13 +584,13 @@ export function SidebarEditor(props: {
                     if (anchor) setNavigationRequest({ action: "new-group", anchor })
                   }}
                 >
-                  New group at top level
+                  {text("New group at top level", "新建顶层分组")}
                 </MenuItem>
               </Show>
               <MenuSeparator />
               <MenuItem value="hide" disabled={locked()} onSelect={() => open("hide")}>
                 <SidebarIcon name="hide" />
-                Hide from navigation
+                {text("Hide from navigation", "从导航中隐藏")}
               </MenuItem>
             </>
           )}

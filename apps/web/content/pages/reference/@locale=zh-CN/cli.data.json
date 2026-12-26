@@ -624,6 +624,51 @@
       "path": ["operations", "none"],
       "from": "None",
       "value": "无"
+    },
+    {
+      "path": ["summaries", "cli.studio"],
+      "from": "Edit in DevTools and review Autopilot changes on your local site.",
+      "value": "在本地站点使用 DevTools 编辑页面，审阅 Autopilot 建议的修改。"
+    },
+    {
+      "path": ["summaries", "autopilot.init"],
+      "from": "Create docs.autopilot.json for Docs SDK or Markdown if missing.",
+      "value": "为 Docs SDK 或 Markdown 项目创建 docs.autopilot.json，保留已有设置。"
+    },
+    {
+      "path": ["summaries", "autopilot.run"],
+      "from": "Check docs and save edits for review. Pass --agent to include selected sources in the agent request.",
+      "value": "检查文档，保存修改建议以供审阅。传入 --agent 会在 Agent 请求中附上所选内容。"
+    },
+    {
+      "path": ["summaries", "autopilot.history"],
+      "from": "List local runs with their review IDs and results.",
+      "value": "列出本地运行记录及其审阅 ID 和结果。"
+    },
+    {
+      "path": ["summaries", "autopilot.show"],
+      "from": "Read a saved review with local source text, edits, questions and checks.",
+      "value": "查看已保存的审核记录，包括本地文件内容、修改、待确认问题和检查结果。"
+    },
+    {
+      "path": ["summaries", "autopilot.references"],
+      "from": "Locate current references for a saved review and show local no-change decisions.",
+      "value": "定位已保存的审阅结果在当前文档中的引用，并列出本地已确认无需修改的项目。"
+    },
+    {
+      "path": ["summaries", "autopilot.acknowledge"],
+      "from": "Confirm a current reference needs no edit or undo that local decision.",
+      "value": "确认当前引用无需修改，或撤销这条本地确认记录。"
+    },
+    {
+      "path": ["summaries", "autopilot.apply"],
+      "from": "Apply a verified review to unchanged files. Run docs build to publish.",
+      "value": "将验证过的修改应用到未发生变化的源文件。运行 docs build 发布。"
+    },
+    {
+      "path": ["summaries", "autopilot.revert"],
+      "from": "Restore source files if the applied snapshot is current.",
+      "value": "如果应用变更后的快照仍然有效，恢复审核前的源文件内容。"
     }
   ]
 }

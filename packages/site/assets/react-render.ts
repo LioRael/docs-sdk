@@ -162,6 +162,7 @@ function renderPage(
         Object.keys(navigation.views ?? {}).length ||
         navigation.sections.some((section) => section.children.length)
       ),
+    standaloneFooter: !islands || !!theme.Footer,
     wideArticleActions: !!(
       islands &&
       outlineActions &&

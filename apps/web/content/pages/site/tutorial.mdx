@@ -1,0 +1,37 @@
+---
+theme: interactive-guide
+dimensions: { locale: en }
+description: "Build a three-page handbook in your browser. Try a broken link, check the published Markdown and take the project home."
+---
+
+# Write your first guide
+
+Add a command to each guide, then link both guides from the home page. Edit the files below and choose **Check step** for a hint. You can also follow the same steps in a [local project](/get-started/installation/).
+
+<SiteTutorial locale="en" />
+
+## Test the links [#links]
+
+Once all three steps pass, open `index.md` and follow **Preview** in the preview pane. In `preview.md`, change the heading to `## Start here`. The home page now points to a missing anchor. Add `[#local-preview]` to the new heading to restore the link. Check **Markdown** to see what an agent reads.
+
+The editor compiles the pages locally. It doesn't run the commands or load remote images. Turn on **Save on this device** to keep drafts across reloads in this browser. Turn it off to delete the saved copy. **Start over** also clears the open drafts after confirmation.
+
+## Keep your project [#download]
+
+Choose **Download project** to save the current files as a ZIP. Unpack it, review the files and run these commands in the extracted folder.
+
+```sh
+npm install
+npm run build
+npx docs verify-guide tutorial.md --allow-execute
+```
+
+The build writes `dist/site`. The last command checks the snapshot in `tutorial.md` in a fresh project. If you downloaded an unfinished exercise, follow the failed expectation back to the editor and download again. For later edits to `content/pages`, run `npm run check`.
+
+## Compare two builds [#manifest]
+
+Open `dist/site/manifest.json` in your project and find `buildRevision`. Choose **Read manifest** below to fetch the public manifest for this documentation site. Look for HTTP 200 and a different revision. The request reads this site's file and sends none of your edits.
+
+<SiteManifest locale="en" />
+
+You can [create your own checked tutorial](/agent/executable-guides/#browser) or [try a shared template](/playground/).

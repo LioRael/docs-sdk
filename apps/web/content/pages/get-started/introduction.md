@@ -13,7 +13,7 @@ Choose how much of the system to use:
 - **Docs Framework** lets an existing application own the route and layout. Use it to put reference material beside the feature it explains.
 - **Docs SDK** lets a tool read or produce documentation without a website. Use it for offline help, package documentation and questions that need a source.
 
-See [runtime and package compatibility](/reference/compatibility/) for Node requirements and differences between releases.
+See [runtime and package compatibility](/reference/compatibility/) for Node requirements and framework dependencies.
 
 [Set up your project with an agent](/get-started/quick-start/) or follow the [manual installation](/get-started/installation/).
 

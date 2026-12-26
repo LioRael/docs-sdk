@@ -393,6 +393,8 @@ test("mobile search accepts input while its stylesheet downloads", async ({ page
     await expect.poll(() => count).toBe(1)
     await expect.poll(() => commandRequested).toBe(true)
     release()
+    // Before the stylesheet loads, ::after has no content and its initial opacity is already 1.
+    await expect(pending).toHaveCSS("opacity", "1")
     await expect.poll(backdropOpacity).toBe("1")
     const surface = page.locator(".islands-search-dialog .islands-search-surface")
     const input = page.locator(".islands-search-dialog [data-slot='command-input']")

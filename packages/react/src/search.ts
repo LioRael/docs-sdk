@@ -32,6 +32,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react/dialog"
+import { shouldSearch } from "@docs-sdk-dev/web/internal/search-input"
 import {
   createSearchStore,
   groupSectionSearchResults,
@@ -124,7 +125,7 @@ function SearchRoot({
       query: behavior.text,
       onQueryChange(text, details) {
         props.onQueryChange?.(text, details)
-        if (!details.canceled) void behavior.query(text)
+        if (shouldSearch(text, details)) void behavior.query(text)
       },
     }),
   )

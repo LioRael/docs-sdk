@@ -200,6 +200,12 @@ export default defineConfig({ site: { title: "Shop" },
     await expect(output).toContainText('"paid": false')
     await panel.getByText("Response headers").click()
     await expect(panel.locator(".api-request-headers")).toContainText("req-7")
+    const headers = panel.locator(".api-request-headers > summary")
+    await expect(headers).toHaveCSS("list-style-type", "none")
+    await headers.press("Enter")
+    await expect(panel.locator(".api-request-headers dl")).toBeHidden()
+    await headers.press("Space")
+    await expect(panel.locator(".api-request-headers dl")).toBeVisible()
     const stored = await page.evaluate(() =>
       JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]),
     )

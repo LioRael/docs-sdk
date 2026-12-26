@@ -1,20 +1,48 @@
 import { prepareProjectAnalysis } from "./project-analysis.js"
 import { sourceReview, sourceReviewId } from "./source-review.js"
-import { readFile } from "node:fs/promises"
-import { extname } from "node:path"
-import { canonicalJson, documentMarkdown, DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
+import { readdir, readFile } from "node:fs/promises"
+import { extname, join } from "node:path"
+import type { OutlineView } from "@docs-sdk-dev/reader"
+import { editableMdxElements } from "@docs-sdk-dev/core/edit"
 import {
+  createProjectionCache,
+  canonicalJson,
+  documentMarkdown,
+  DocsError,
+  pageBodyOffset,
+  pageOutline,
+  readPage,
+} from "@docs-sdk-dev/core"
+import {
+  compileMarkdown,
   inspectPageFrontmatter,
   markdownPageTitleSpan,
   pageEditorialSpans,
 } from "@docs-sdk-dev/core/internal/page-source"
-import { capture, captureExpected, digest, replaceSnapshotInput, projectPath } from "./project.js"
+import { compileProjectNavigation } from "./access-publication.js"
+import {
+  capture,
+  captureExpected,
+  createPageAssemblyCache,
+  digest,
+  replaceSnapshotInput,
+  editSnapshotInputs,
+  projectPath,
+  type Snapshot,
+} from "./project.js"
 import { withSourceLock } from "./source-write.js"
 import { commitReviewedSource, readRefactorJournal, writeRefactor } from "./refactor-write.js"
 import { assetFiles, checkSite, validateSemantics } from "./web.js"
 import { applyReviewedScaffold, type ScaffoldInput } from "./scaffold.js"
 
-async function sourceContext(root: string, file: string) {
+// Only reuse dependency-checked Sources and Markdown within this one comparison.
+// Apply starts over from a fresh capture under the write lock.
+function comparisonCache() {
+  return { sourceAssemblies: createPageAssemblyCache(), projections: createProjectionCache() }
+}
+type ComparisonCache = ReturnType<typeof comparisonCache>
+
+async function sourceContext(root: string, file: string, cache?: ComparisonCache) {
   if (typeof file !== "string" || !/\.(?:mdx?|doc\.json)$/.test(file))
     throw new DocsError(
       "DOCS_WORKBENCH_SOURCE",
@@ -25,13 +53,18 @@ async function sourceContext(root: string, file: string) {
   const input = snapshot.files.get(file)
   if (!input || input.git)
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a locally owned page.", { source: file })
-  const analysis = await prepareProjectAnalysis(root, snapshot)
+  const analysis = await prepareProjectAnalysis(root, snapshot, cache)
   if (!analysis.model.discoversPage(file))
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a locally owned page.", { source: file })
-  return { snapshot, input, analysis }
+  return { snapshot, input, analysis, cache }
 }
 
-export async function workbenchSource(root: string, file: string) {
+export async function workbenchSource(root: string, file: string, publishedRevision?: string) {
+  // Only native JSON pages use the template form. A verified Markdown source can
+  // open immediately without reloading the project's templates or providers.
+  const published = await publishedMarkdownInput(root, file, publishedRevision)
+  if (published)
+    return { file, source: published.text, revision: published.revision, templates: [] }
   const { input, analysis } = await sourceContext(root, file)
   return {
     file,
@@ -44,14 +77,13 @@ export async function workbenchSource(root: string, file: string) {
 // The published Workbench route already identifies a locally owned page.
 // Reuse that discovery only while the disk bytes still match. Preview and
 // apply always run full project analysis, including the source lock at apply.
-async function inlineInput(root: string, file: string, publishedRevision?: string) {
-  if (publishedRevision && file.startsWith("content/")) {
+async function publishedMarkdownInput(root: string, file: string, publishedRevision?: string) {
+  if (publishedRevision && file.startsWith("content/") && /\.mdx?$/.test(file)) {
     const path = await projectPath(root, file, file.endsWith(".mdx") ? ".mdx" : ".md")
     const bytes = await readFile(path)
     if (digest(bytes) === publishedRevision)
       return { text: bytes.toString("utf8"), revision: publishedRevision }
   }
-  return (await sourceContext(root, file)).input
 }
 
 /** Find editable spans, without serializing or rewriting unrelated source. */
@@ -66,7 +98,9 @@ export async function inlineWorkbenchSource(
       "DOCS_WORKBENCH_SOURCE",
       "Inline editing supports local Markdown and MDX pages.",
     )
-  const input = await inlineInput(root, file, publishedRevision)
+  const input =
+    (await publishedMarkdownInput(root, file, publishedRevision)) ??
+    (await sourceContext(root, file)).input
   const source = input.text
   if (digest(source) !== input.revision)
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Inline editing requires UTF-8 source.")
@@ -107,6 +141,33 @@ export async function inlineWorkbenchSource(
   }
 }
 
+/** Only describe literal positions. The visual controls share the source editor's preview and write lock. */
+export function workbenchSettings(file: string, source: string) {
+  const metadata = inspectPageFrontmatter(source.split("\n"), file)
+  const fields = metadata.fieldSlots()
+  const heading = markdownPageTitleSpan(source, file)
+  const components: ReturnType<typeof editableMdxElements> = []
+  let unsupported = false
+  if (file.endsWith(".mdx")) {
+    try {
+      const elements = editableMdxElements(source, { file, page: true })
+      for (const element of elements) {
+        if (
+          ["Callout", "Card", "Accordion", "Tab", "File", "Folder", "Release"].includes(
+            element.component,
+          )
+        ) {
+          components.push(element)
+        }
+      }
+    } catch {
+      // Custom MDX still has editable frontmatter. Never guess at expression spans.
+      unsupported = true
+    }
+  }
+  return { fields, heading, frontmatter: metadata.end !== 0, components, unsupported }
+}
+
 function workbenchTemplates(
   definition?: Awaited<ReturnType<typeof prepareProjectAnalysis>>["definition"],
 ) {
@@ -135,6 +196,71 @@ export interface WorkbenchEdit {
   file: string
   expected: string
   candidate: string
+}
+
+/** A transient rendering for the local viewport. It never issues an apply
+ * token, commits source caches or publishes any part of the candidate. */
+export async function renderWorkbenchDraft(
+  root: string,
+  edit: WorkbenchEdit,
+  target: { key: string; route: string; section?: string; outlineView?: OutlineView },
+  signal: AbortSignal,
+) {
+  const { file, expected, candidate } = edit
+  const outline = (document: Parameters<typeof pageOutline>[0]) =>
+    pageOutline(document, target.outlineView).map(({ anchor, text, level, hidden }) => ({
+      anchor,
+      text,
+      level,
+      hidden,
+    }))
+  const conflict = () =>
+    new DocsError("DOCS_PLAN_STALE", "The source changed. Reload it before editing.", {
+      source: file,
+    })
+  signal.throwIfAborted()
+  if (/\.mdx?$/.test(file) && target.section) {
+    // This is a published, single-source Markdown page. Use the same grammar
+    // and sanitized projection as the site without compiling unrelated pages.
+    if (!(await publishedMarkdownInput(root, file, expected))) throw conflict()
+    signal.throwIfAborted()
+    const page = readPage(file.replace(/^content\/pages\//, ""), candidate, file)
+    const body = compileMarkdown(page.text, file, target.section)
+    return {
+      title: page.title,
+      description: page.description,
+      outline: outline({ sections: [{ id: target.section, artifacts: [body] }] }),
+      sections: [{ id: target.section, html: body.html }],
+      reduced: body.losses.some((loss) => loss.severity === "warning"),
+    }
+  }
+  // Native template pages and composed sources need their owning project.
+  // Only compile the requested route, retaining its published identity.
+  const cache = comparisonCache()
+  const { input, snapshot } = await sourceContext(root, file, cache)
+  if (input.revision !== expected) throw conflict()
+  signal.throwIfAborted()
+  const draft = replaceSnapshotInput(snapshot, file, candidate)
+  const { model } = await prepareProjectAnalysis(root, draft, { ...cache, includeDrafts: true })
+  signal.throwIfAborted()
+  const documents = await model.compile({ previewRoute: target.route })
+  const page = documents.find((document) => document.key === target.key)
+  if (!page || page.route !== target.route) throw conflict()
+  return {
+    title: page.title,
+    description: page.description,
+    outline: outline(page),
+    sections: page.sections.map(({ id, title, artifacts }) => ({
+      id,
+      title,
+      html: artifacts.map((artifact) => artifact.html).join("\n"),
+    })),
+    reduced: page.sections.some(({ artifacts }) =>
+      artifacts.some(
+        (item) => item.losses?.some((loss) => loss.severity === "warning") || item.islands?.length,
+      ),
+    ),
+  }
 }
 
 export async function sidebarWorkbenchDraft(
@@ -177,15 +303,23 @@ function legacyReviewDigest(snapshot: string, edit: WorkbenchEdit) {
   return digest(canonicalJson(["workbench", snapshot, edit.file, edit.expected, edit.candidate]))
 }
 
-export async function previewWorkbench(root: string, edit: WorkbenchEdit) {
-  return previewCandidate(root, edit, await sourceContext(root, edit.file))
+export async function previewWorkbench(root: string, edit: WorkbenchEdit, signal?: AbortSignal) {
+  signal?.throwIfAborted()
+  return previewCandidate(
+    root,
+    edit,
+    await sourceContext(root, edit.file, comparisonCache()),
+    signal,
+  )
 }
 
 async function previewCandidate(
   root: string,
   edit: WorkbenchEdit,
-  { snapshot, input, analysis }: Awaited<ReturnType<typeof sourceContext>>,
+  { snapshot, input, analysis, cache }: Awaited<ReturnType<typeof sourceContext>>,
+  signal?: AbortSignal,
 ) {
+  signal?.throwIfAborted()
   if (edit.expected !== input.revision)
     throw new DocsError("DOCS_PLAN_STALE", "The source changed. Reload it before editing.", {
       source: edit.file,
@@ -193,16 +327,11 @@ async function previewCandidate(
   if (typeof edit.candidate !== "string")
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Expected candidate text.")
   const candidate = replaceSnapshotInput(snapshot, edit.file, edit.candidate)
-  const updated = await prepareProjectAnalysis(root, candidate)
   const before = await analysis.model.compile()
-  const after = await updated.model.compile()
-  checkSite(
-    after,
-    updated.definition.redirects,
-    assetFiles(candidate, updated.definition.sourceAssets),
-    updated.definition,
-  )
-  validateSemantics(after, { ...updated.definition, snapshot: candidate })
+  signal?.throwIfAborted()
+  await analysis.commitSources()
+  const after = await checkedPages(root, candidate, { cache, signal })
+  signal?.throwIfAborted()
   const documents = new Map(before.map((page) => [page.key, canonicalJson(page)]))
   const pages = after
     .filter((page) => documents.get(page.key) !== canonicalJson(page))
@@ -218,7 +347,7 @@ async function previewCandidate(
 }
 export function applyWorkbench(root: string, edit: WorkbenchEdit & { review: string }) {
   return withSourceLock(root, async () => {
-    const current = await sourceContext(root, edit.file)
+    const current = await sourceContext(root, edit.file, comparisonCache())
     if (typeof edit.candidate !== "string")
       throw new DocsError("DOCS_WORKBENCH_SOURCE", "Expected candidate text.")
     const previous = await readRefactorJournal(root, edit.review)
@@ -270,5 +399,128 @@ export function applyWorkbench(root: string, edit: WorkbenchEdit & { review: str
       )
     }
     return { status: "applied" as const, file: edit.file, revision }
+  })
+}
+
+async function checkedPages(
+  root: string,
+  snapshot: Snapshot,
+  {
+    checkNavigation,
+    cache,
+    signal,
+  }: { checkNavigation?: boolean; cache?: ComparisonCache; signal?: AbortSignal } = {},
+) {
+  const { model, definition } = await prepareProjectAnalysis(root, snapshot, cache)
+  signal?.throwIfAborted()
+  const pages = await model.compile()
+  signal?.throwIfAborted()
+  checkSite(pages, definition.redirects, assetFiles(snapshot, definition.sourceAssets), definition)
+  const { index } = validateSemantics(pages, { ...definition, snapshot })
+  if (checkNavigation) compileProjectNavigation(definition, pages, index, snapshot)
+  return pages
+}
+
+function archiveId(snapshot: string, file: string, source: string) {
+  return digest(canonicalJson(["workbench.archive/v1", snapshot, file, digest(source)]))
+}
+
+async function readArchive(root: string, review: string) {
+  const journal = await readRefactorJournal(root, review)
+  if (journal?.operation !== "workbench.archive") return
+  const entry = journal.files[0]
+  if (
+    !entry ||
+    entry.encoding ||
+    journal.files.length !== 1 ||
+    entry.before === null ||
+    entry.after !== null ||
+    !/^content\/.+\.(?:mdx?|doc\.json)$/.test(entry.file) ||
+    archiveId(journal.snapshot, entry.file, entry.before) !== review
+  )
+    throw new DocsError("DOCS_WRITE_CONFLICT", "The archived page does not match its review.")
+  return { journal, file: entry.file, source: entry.before }
+}
+
+export async function archivedPages(root: string) {
+  const directory = join(root, ".docs-sdk", "refactors")
+  const entries = await readdir(directory).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error
+    return []
+  })
+  const archived = []
+  for (const name of entries) {
+    if (!/^[a-f0-9]{64}\.json$/.test(name)) continue
+    const review = name.slice(0, -5)
+    const item = await readArchive(root, review)
+    if (item && item.journal.state !== "reverted") archived.push({ file: item.file, review })
+  }
+  return archived
+}
+
+export async function previewArchive(root: string, file: string) {
+  const { snapshot, input, analysis } = await sourceContext(root, file)
+  if (!file.startsWith("content/") || input.revision !== digest(input.text))
+    throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a UTF-8 page in content/.")
+  const before = await analysis.model.compile()
+  const candidate = editSnapshotInputs(snapshot, [[file, null]])
+  const after = await checkedPages(root, candidate, { checkNavigation: true })
+  const remaining = new Set(after.map((item) => item.key))
+  const removed = before.filter((item) => !remaining.has(item.key)).map((item) => item.route)
+  if (!removed.length || !after.length)
+    throw new DocsError(
+      "DOCS_WORKBENCH_SOURCE",
+      "Choose a published page and keep at least one other page.",
+    )
+  return {
+    file,
+    source: input.text,
+    removed,
+    review: archiveId(snapshot.revision, file, input.text),
+    snapshot: snapshot.revision,
+  }
+}
+
+export function applyArchive(root: string, file: string, review: string, restore = false) {
+  return withSourceLock(root, async () => {
+    const item = await readArchive(root, review)
+    if (item && item.file !== file)
+      throw new DocsError("DOCS_PLAN_STALE", "This review is for a different page.")
+    const current = await capture(root)
+    const existing = current.files.get(file)
+    if (restore) {
+      if (!item) throw new DocsError("DOCS_PLAN_STALE", "No saved page matches this review.")
+      if (existing && existing.revision !== digest(item.source))
+        throw new DocsError("DOCS_WRITE_CONFLICT", "A different page now owns this path.")
+      if (existing && item.journal.state === "reverted") return { status: "already-current", file }
+      if (item.journal.state === "reverted")
+        throw new DocsError("DOCS_PLAN_STALE", "This page was already restored.")
+      const restored = editSnapshotInputs(current, [[file, item.source]])
+      await checkedPages(root, restored, { checkNavigation: true })
+      await captureExpected(root, current.revision)
+      await writeRefactor(root, item.journal, true)
+      return { status: "restored", file }
+    }
+    if (item && !existing && item.journal.state !== "reverted") {
+      if (item.journal.state === "pending")
+        await writeRefactor(root, item.journal, false, { resumePending: true })
+      return { status: "already-current", file }
+    }
+    const plan = await previewArchive(root, file)
+    if (plan.review !== review)
+      throw new DocsError("DOCS_PLAN_STALE", "Review the page again before archiving.")
+    await captureExpected(root, plan.snapshot)
+    await writeRefactor(
+      root,
+      {
+        review,
+        operation: "workbench.archive",
+        snapshot: plan.snapshot,
+        files: [{ file, before: plan.source, after: null }],
+      },
+      false,
+      { resumePending: true },
+    )
+    return { status: "archived", file }
   })
 }

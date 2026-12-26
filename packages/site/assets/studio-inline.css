@@ -1,0 +1,520 @@
+/* Dev-only annotations. Never put editable text or selection ranges in the document. */
+#main ::highlight(docs-studio-reference) {
+  background-color: light-dark(#f3b44540, #ffc25c38);
+  text-decoration: underline solid light-dark(#aa6504, #ffbe61) 2px;
+}
+#main ::highlight(docs-studio-related) {
+  text-decoration: underline dotted light-dark(#aa6504, #ffbe61) 1.5px;
+}
+#main [data-docs-review-target] {
+  outline: 2px solid light-dark(#aa6504, #ffbe61);
+  outline-offset: 3px;
+}
+#main [data-docs-review-addition]::after {
+  content: attr(data-docs-review-addition);
+  color: var(--docs-color-accent, Highlight);
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  border-radius: 0.2em;
+  box-decoration-break: clone;
+  user-select: none;
+}
+[data-docs-review-covered] {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* Let the last paragraph scroll clear of the floating controls. This space
+   lives outside the editable element and never becomes part of a draft. */
+html:has(.docs-review-tray[data-compact]):not(:has(.docs-studio-preview[data-split="page"]))
+  #main::after {
+  content: "";
+  display: block;
+  block-size: var(--docs-review-clearance, 0px);
+}
+.docs-review-tray .docs-review-actions button[data-primary] {
+  background-color: var(--dev-accent);
+  color: var(--dev-accent-text);
+}
+.docs-studio .docs-studio-confirmed {
+  justify-self: start;
+  color: var(--dev-accent);
+}
+.docs-review-tray {
+  --review-gap: clamp(14px, 1.6vw, 24px);
+  position: fixed;
+  box-sizing: border-box;
+  z-index: 65;
+  left: var(--review-left);
+  top: var(--review-top);
+  width: var(--review-width);
+  max-height: var(--review-height);
+  padding: clamp(18px, 5vh, 56px) var(--review-gap) 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  svg {
+    flex: none;
+  }
+  button:not([data-slot="segmented-control-item"]) {
+    min-block-size: 32px;
+    padding: 5px 8px;
+    border-radius: var(--dev-control-radius);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    line-height: 1.45;
+    text-align: start;
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+  button:focus-visible {
+    outline: 2px solid var(--dev-accent);
+    outline-offset: 2px;
+  }
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-inline: -8px;
+    > button:first-child {
+      font-weight: 550;
+    }
+    > span {
+      margin-inline-start: auto;
+      margin-inline-end: 5px;
+      font-size: 12px;
+      color: var(--studio-secondary);
+    }
+    > button:not(:first-child) {
+      color: var(--studio-secondary);
+    }
+  }
+  &:not([data-compact]) .docs-review-collapse {
+    display: none;
+  }
+  .docs-review-body {
+    display: grid;
+    gap: 16px;
+    padding: 4px 6px;
+    margin: -4px -6px;
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scroll-padding-block: 6px;
+  }
+  .docs-review-evidence {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 6px;
+    h2 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.018em;
+    }
+    .docs-studio-inspect {
+      color: var(--studio-secondary);
+      font-size: 12px;
+      max-inline-size: 100%;
+      min-block-size: 28px;
+      margin: -6px -6px 4px;
+      padding-inline: 6px;
+      span {
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+      }
+    }
+    code {
+      white-space: pre-wrap;
+      text-wrap: balance;
+      font:
+        12px/1.6 var(--docs-typography-code, ui-monospace),
+        monospace;
+      padding: 7px 10px;
+      border-radius: var(--dev-control-radius);
+      justify-self: stretch;
+      color: var(--dev-accent);
+      background: color-mix(in srgb, currentColor 9%, transparent);
+      direction: ltr;
+      &[data-change="remove"] {
+        color: var(--studio-danger);
+      }
+    }
+  }
+  .docs-review-places {
+    display: grid;
+    gap: 3px;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block-start: 16px;
+    border-block-start: 1px solid var(--dev-divider);
+    .docs-review-locations {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-block-end: 5px;
+      > small {
+        margin-inline-end: auto;
+        flex: none;
+      }
+    }
+    > button {
+      gap: 9px;
+      padding-block: 9px;
+      justify-content: flex-start;
+      small {
+        display: block;
+      }
+      > svg {
+        color: var(--studio-secondary);
+      }
+      > span {
+        min-inline-size: 0;
+      }
+      > small {
+        flex: none;
+        margin-inline-start: auto;
+      }
+      &[aria-current] {
+        background-color: color-mix(in srgb, var(--dev-accent) 10%, transparent);
+        color: var(--dev-accent);
+        > svg {
+          color: currentColor;
+        }
+      }
+    }
+  }
+  footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding-block-start: 14px;
+    border-block-start: 1px solid var(--dev-divider);
+  }
+  [data-docs-segmented-control] {
+    --fg: var(--dev-ink);
+    --bg: var(--dev-surface);
+    --muted: var(--studio-secondary);
+    background: var(--dev-control);
+    max-inline-size: 100%;
+    overflow: auto;
+    scrollbar-width: thin;
+    justify-self: start;
+    svg {
+      inline-size: 14px;
+    }
+  }
+  .docs-review-announcement {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .docs-review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    > button {
+      flex: 1 1 auto;
+      font-weight: 500;
+      white-space: nowrap;
+      background-color: var(--dev-control);
+      min-block-size: 34px;
+    }
+  }
+  &[data-compact] {
+    left: 50%;
+    top: auto;
+    bottom: calc(76px + env(safe-area-inset-bottom) + var(--review-keyboard, 0px));
+    translate: -50% 0;
+    width: min(400px, 100dvw - 24px);
+    max-height: min(58dvh, 460px);
+    border: 1px solid var(--dev-divider);
+    padding: 8px 16px 14px;
+    border-radius: var(--dev-panel-radius);
+    gap: 10px;
+    background: var(--dev-surface);
+    box-shadow: var(--dev-shadow);
+    &[data-above] {
+      bottom: calc(12px + env(safe-area-inset-bottom) + var(--review-keyboard, 0px));
+    }
+    &[data-collapsed] {
+      width: min(298px, 100dvw - 24px);
+      padding-block: 6px;
+      .docs-review-body,
+      footer {
+        display: none;
+      }
+    }
+    .docs-review-body,
+    footer {
+      gap: 8px;
+    }
+    .docs-review-places,
+    footer {
+      padding-block-start: 8px;
+    }
+    .docs-review-evidence {
+      gap: 4px;
+      > small:first-child {
+        display: none;
+      }
+      .docs-studio-inspect {
+        margin-block-end: 0;
+      }
+    }
+    .docs-review-places > button {
+      min-block-size: 40px;
+      padding-block: 6px;
+      > span {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        column-gap: 8px;
+      }
+    }
+    .docs-review-actions > button {
+      min-block-size: 38px;
+    }
+  }
+}
+/* When the default layout hides the outline on tablets and landscape
+   phones, reserve a right column instead of obscuring the selected line. */
+@media (width >= 560px) {
+  html:has(.layout > #main):has(
+      .docs-review-tray[data-compact]:not([data-collapsed], [data-wide])
+    ):not(:has(.docs-studio-preview[data-split="page"])) {
+    --review-compact-width: clamp(250px, 31vw, 330px);
+    .layout:has(> #main) {
+      inline-size: calc(100% - var(--review-compact-width) - 6px);
+      > #main {
+        padding-inline: min(4vw, 24px);
+      }
+    }
+    .docs-review-tray[data-compact]:not([data-collapsed], [data-wide]) {
+      left: auto;
+      right: 6px;
+      translate: none;
+      width: var(--review-compact-width);
+      top: calc(6px + env(safe-area-inset-top));
+      bottom: auto;
+      max-height: calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      &[data-above] {
+        top: calc(76px + env(safe-area-inset-top));
+      }
+    }
+  }
+}
+/* With room below the passage, put the evidence and locations side by side
+   without covering navigation or narrowing the article. */
+.docs-review-tray[data-compact][data-wide]:not([data-collapsed]) {
+  left: calc(var(--review-start) + 12px);
+  right: 18px;
+  width: auto;
+  translate: none;
+  max-height: min(44dvh, 340px);
+  .docs-review-body {
+    grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+    align-items: start;
+    gap: 14px;
+  }
+  .docs-review-evidence {
+    padding-block-start: 4px;
+  }
+  .docs-review-places {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--dev-divider);
+    padding-block-start: 0;
+    padding-inline-start: 14px;
+  }
+  .docs-review-actions {
+    justify-content: flex-end;
+    > button {
+      flex: 0 1 auto;
+      padding-inline: 22px;
+    }
+  }
+}
+@media (width < 560px) {
+  .docs-review-tray[data-compact] {
+    .docs-review-body {
+      gap: 4px;
+    }
+    .docs-review-places {
+      padding-block-start: 6px;
+    }
+    .docs-review-places .docs-review-locations {
+      margin-block-end: 0;
+    }
+  }
+}
+@media (height <= 550px) {
+  .docs-review-tray[data-compact]:not([data-collapsed]) {
+    max-height: min(60dvh, 100dvh - 94px);
+    gap: 6px;
+    padding-block: 5px 9px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    .docs-review-body {
+      min-block-size: 74px;
+    }
+    .docs-review-places,
+    footer {
+      padding-block-start: 5px;
+    }
+    .docs-review-places .docs-review-locations {
+      margin-block-end: 0;
+    }
+    .docs-review-actions {
+      gap: 4px;
+    }
+  }
+}
+@media (width < 560px) {
+  .docs-review-tray[data-compact]:not([data-collapsed]) {
+    /* Keep a few lines of the article between the compact outline and the tray. */
+    --review-reserved: 262px;
+    max-height: clamp(
+      162px,
+      100dvh - var(--review-keyboard, 0px) - var(--review-reserved),
+      min(56dvh, 410px)
+    );
+    @media (height <= 550px) {
+      --review-reserved: 282px;
+    }
+    @media (height < 720px) {
+      gap: 6px;
+      padding-block: 6px 10px;
+      .docs-review-evidence {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 6px;
+        align-items: center;
+        > h2 {
+          font-size: 16px;
+          line-height: 1.25;
+        }
+        .docs-studio-inspect {
+          min-block-size: 32px;
+          min-inline-size: 32px;
+          margin: 0;
+          background: var(--dev-control);
+          span {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            clip-path: inset(50%);
+          }
+        }
+        > :is(span, code, small) {
+          grid-column: 1 / -1;
+        }
+        > code {
+          padding: 4px 6px;
+          letter-spacing: -0.01em;
+        }
+      }
+      .docs-review-places,
+      footer {
+        padding-block-start: 5px;
+      }
+      .docs-review-places > button {
+        min-block-size: 38px;
+        padding-block: 4px;
+      }
+    }
+    @media (height <= 610px) {
+      .docs-review-places {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        > .docs-review-locations,
+        > button:only-of-type {
+          grid-column: 1 / -1;
+        }
+        > button:not(:only-of-type) {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-content: start;
+          gap: 2px;
+          > svg {
+            display: none;
+          }
+          > span {
+            display: contents;
+          }
+          > span > small {
+            grid-column: 1 / -1;
+            overflow-wrap: anywhere;
+            white-space: normal;
+          }
+          > small {
+            grid-area: 1 / 2;
+          }
+        }
+      }
+    }
+  }
+}
+@media (hover: hover) {
+  .docs-review-tray
+    button:not(
+      :disabled,
+      [aria-current],
+      [data-primary],
+      [data-slot="segmented-control-item"]
+    ):hover {
+    background: var(--dev-hover);
+  }
+  .docs-review-tray .docs-review-actions button[data-primary]:not(:disabled):hover {
+    background: color-mix(in srgb, var(--dev-accent) 88%, var(--dev-ink));
+    color: var(--dev-accent-text);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-docs-motion-reduced]) .docs-review-tray {
+    animation: docs-review-enter 160ms ease-out;
+    button {
+      transition:
+        color 120ms ease,
+        background-color 120ms ease;
+    }
+  }
+  @keyframes docs-review-enter {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+}
+@media (forced-colors: active) {
+  #main ::highlight(docs-studio-reference) {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .docs-review-tray footer .docs-review-actions > button,
+  .docs-review-tray[data-compact] {
+    border: 1px solid ButtonText;
+  }
+  /* Reserve the outer ring for keyboard focus, even when focus moves away
+     from the reference that is still highlighted in the article. */
+  .docs-review-tray .docs-review-places > button[aria-current] {
+    padding-inline-start: 5px;
+    border-inline-start: 3px solid Highlight;
+    &:not(:focus-visible) {
+      outline: none;
+    }
+  }
+}

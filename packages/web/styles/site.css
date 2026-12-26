@@ -345,8 +345,57 @@
   margin-left: 0.75rem;
 }
 
-/* Nested scopes are folders: a summary line, then their pages and folders indented beneath. */
+/* Keep native keyboard behavior for static readers, including without JavaScript. */
+:where(:scope)
+  :where(
+    .nav-folder,
+    [data-slot="edition-list"],
+    .ui-mobile-outline,
+    .docs-access-menu,
+    .api-request-headers,
+    [data-docs-island] + details,
+    .prose
+      details:not(
+        [data-docs-accordions] > details,
+        [data-docs-file-list] details,
+        .project-match details
+      )
+  )
+  > summary {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  gap: 8px;
+  list-style: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  &::-webkit-details-marker {
+    display: none;
+  }
+  &::after {
+    content: "";
+    flex: none;
+    margin-inline-start: auto;
+    inline-size: 14px;
+    block-size: 14px;
+    background: currentColor;
+    mask:
+      linear-gradient(#000 0 0) center / 11px 1.5px no-repeat,
+      linear-gradient(#000 0 0) center / 1.5px 11px no-repeat;
+  }
+  &:where(details[open] > summary)::after {
+    mask-size:
+      11px 1.5px,
+      0 0;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--docs-color-focus, Highlight);
+    outline-offset: 2px;
+  }
+}
 
+/* Nested scopes are folders with a label above their indented items. */
 :where(:scope) .nav-folder {
   margin: 0.15rem 0;
 }
@@ -701,6 +750,11 @@
 
 :where(:scope) .table-scroll > table {
   margin: 0;
+}
+
+/* Keep prose columns readable beside unbreakable code. The wrapper owns overflow. */
+:where(:scope) .table-scroll > table:not([data-docs-type-table]) > thead > tr:has(> :nth-child(4)) > th {
+  min-inline-size: 12em;
 }
 
 :where(:scope) .table-scroll:focus-visible {
@@ -1157,6 +1211,12 @@
 
 /* docs:end-home */
 
+:where(:scope) .appearance [data-slot="select-trigger"] {
+  margin-inline-start: 0.4em;
+  font: inherit;
+}
+
+/* docs:chrome-controls */
 :where(:scope) .site-footer {
   display: flex;
   flex-wrap: wrap;
@@ -1173,14 +1233,16 @@
   margin-inline-start: auto;
 }
 
-:where(:scope) .appearance [data-slot="select-trigger"] {
-  margin-inline-start: 0.4em;
-  font: inherit;
-}
-
 :where(:scope) .site-footer span {
   font-weight: 600;
 }
+
+@media (max-width: /* mobile */560px) {
+  :where(:scope) .site-footer {
+    padding: 1.25rem 1rem 2rem;
+  }
+}
+/* docs:end-chrome-controls */
 
 /* docs:home */
 @media (max-width: /* narrow */900px) {
@@ -1190,12 +1252,6 @@
 }
 
 /* docs:end-home */
-
-@media (max-width: /* mobile */560px) {
-  :where(:scope) .site-footer {
-    padding: 1.25rem 1rem 2rem;
-  }
-}
 
 /* docs:examples */
 :where(:scope)
@@ -1707,9 +1763,6 @@
 :where(:scope) .prose details > summary {
   cursor: pointer;
   padding-block: 0.65rem;
-}
-
-:where(:scope) .prose details > summary {
   overflow-wrap: anywhere;
 }
 

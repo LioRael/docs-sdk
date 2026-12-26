@@ -43,10 +43,15 @@ export {
   type WithWeb,
 } from "./web-adapter.js"
 export {
+  applyArchive,
+  archivedPages,
+  previewArchive,
   applyWorkbench,
   previewWorkbench,
+  renderWorkbenchDraft,
   scaffoldWorkbenchSource,
   workbenchSource,
+  workbenchSettings,
   inlineWorkbenchSource,
   sidebarWorkbenchDraft,
 } from "./workbench.js"

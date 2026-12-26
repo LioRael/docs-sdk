@@ -624,14 +624,16 @@
       }
     }
 
-    & [data-slot="tree-label"][data-branch]:not(:has([data-slot="tree-indicator"]))::before {
+    & [data-slot="tree-label"][data-branch]:not(:has([data-slot="tree-indicator"]))::before,
+    & details > summary::before {
       flex: 0 0 16px;
       block-size: 16px;
       background: currentColor;
       clip-path: polygon(36% 21%, 66% 50%, 36% 79%, 30% 72%, 52% 50%, 30% 28%);
       content: "";
     }
-    & [data-slot="tree-item"][aria-expanded="true"] > [data-slot="tree-label"]::before {
+    & [data-slot="tree-item"][aria-expanded="true"] > [data-slot="tree-label"]::before,
+    & details[open] > summary::before {
       rotate: 90deg;
     }
 
@@ -675,9 +677,15 @@
     color: inherit;
   }
   [data-docs-file-list] summary {
-    display: list-item;
-    list-style-position: inside;
+    list-style: none;
     cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--docs-color-focus, Highlight);
+      outline-offset: -2px;
+    }
   }
 }
 
