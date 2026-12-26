@@ -1569,50 +1569,232 @@ html:has(.docs-dev-dock[data-dock="5"]) .docs-studio-preview[data-split="page"] 
       flex: none;
     }
   }
+  .docs-studio-stack:has(.docs-studio-conflicts) > .docs-studio-back {
+    display: none;
+  }
   .docs-studio-conflicts {
-    gap: 8px;
-    h2 {
-      font-variant-numeric: tabular-nums;
+    display: flex;
+    flex: auto;
+    flex-direction: column;
+    gap: 6px;
+    > header,
+    .docs-conflict-actions {
+      flex: none;
     }
-    pre {
-      margin-block: 0;
-      line-height: 1.65;
+    h2 span {
+      margin-inline-start: 4px;
+      font-size: 13px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      color: var(--studio-secondary);
+    }
+    header > .docs-studio-row {
+      flex-wrap: nowrap;
+      .docs-studio-actions {
+        gap: 0;
+        margin-inline-end: -6px;
+      }
+    }
+    .docs-conflict-location {
+      small {
+        display: flex;
+        align-items: center;
+        min-inline-size: 0;
+        gap: 7px;
+        bdi {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        span {
+          white-space: nowrap;
+          font-variant-numeric: tabular-nums;
+          &::before {
+            content: "·";
+            margin-inline-end: 7px;
+          }
+        }
+      }
+      button[data-slot] {
+        flex: none;
+        margin-inline-end: -6px;
+        font-size: 12px;
+        svg {
+          width: 14px;
+        }
+      }
+    }
+    button[data-slot="button"]:not([data-variant]) {
+      background: transparent;
+      padding-inline: 6px;
+      color: var(--studio-secondary);
+    }
+    .docs-conflict-list {
+      margin-inline: -6px;
+      [data-slot="scroll-area-viewport"] {
+        padding-inline: 6px;
+        scroll-padding-block: 8px;
+        scrollbar-width: thin;
+        &:focus-visible {
+          outline-offset: -2px;
+        }
+      }
+    }
+    .docs-conflict-original:not([hidden]),
+    .docs-conflict-option {
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr);
+      align-items: center;
+      gap: 6px 9px;
+      min-block-size: var(--studio-control-height);
+      margin-inline: -6px;
+      padding: 8px 6px;
+      border-radius: var(--dev-control-radius);
+      > strong,
+      code {
+        grid-column: 2;
+      }
+      > strong {
+        font-size: 14px;
+        font-weight: 500;
+      }
+    }
+    .docs-conflict-option {
+      cursor: pointer;
+      &:has([data-checked]) strong {
+        font-weight: 600;
+      }
+      [data-slot="radio"] {
+        display: grid;
+        place-items: center;
+        appearance: none;
+        inline-size: 16px;
+        block-size: 16px;
+        box-sizing: border-box;
+        padding: 0;
+        background: transparent;
+        border: 1px solid color-mix(in srgb, var(--studio-secondary) 75%, transparent);
+        border-radius: 50%;
+        cursor: inherit;
+        &:focus-visible {
+          outline: 2px solid var(--dev-accent);
+          outline-offset: 2px;
+        }
+        &[data-checked] {
+          border-color: var(--dev-accent);
+          background: var(--dev-accent);
+        }
+      }
+      [data-slot="radio-indicator"] {
+        display: flex;
+        color: var(--dev-accent-text);
+        svg {
+          width: 12px;
+          height: 12px;
+          stroke-width: 2.5;
+        }
+      }
+    }
+    code {
+      color: var(--studio-secondary);
+      font:
+        13px/1.6 var(--docs-typography-code, ui-monospace),
+        monospace;
+      min-inline-size: 0;
+      tab-size: 2;
+      user-select: text;
       mark {
-        color: inherit;
-        background: color-mix(in srgb, var(--dev-accent) 15%, transparent);
-        text-decoration: underline solid var(--dev-accent);
-        text-underline-offset: 2px;
+        color: var(--dev-ink);
+        font-weight: 500;
+        background: color-mix(in srgb, var(--dev-accent) 14%, transparent);
         border-radius: 2px;
       }
     }
-    .docs-studio-version {
-      display: grid;
-      gap: 6px;
-      &[data-chosen] {
-        pre,
-        small {
-          background: color-mix(in srgb, var(--dev-accent) 8%, transparent);
-          box-shadow: inset 3px 0 var(--dev-accent);
-        }
-        @media (forced-colors: active) {
-          outline: 2px solid Highlight;
-        }
-      }
-      > small {
-        padding: 7px 10px;
-      }
-    }
-    button[aria-pressed="true"] {
-      color: var(--dev-accent);
-      background: color-mix(in srgb, var(--dev-accent) 10%, transparent);
-    }
-    .docs-studio-source-actions {
-      padding-block-end: 10px;
-    }
     textarea {
+      inline-size: 100%;
+      box-sizing: border-box;
       min-block-size: 84px;
-      block-size: 104px;
-      scroll-margin-block-end: 44px;
+      block-size: 92px;
+      margin-block-end: 5px;
+    }
+    .docs-conflict-actions {
+      justify-content: space-between;
+      padding-block-start: 10px;
+      border-block-start: 1px solid var(--dev-divider);
+      margin-inline-start: -6px;
+    }
+    @media (forced-colors: active) {
+      mark {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .docs-conflict-option [data-slot="radio"]:focus-visible {
+        outline-color: Highlight;
+      }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .docs-conflict-option:hover {
+        background: var(--dev-hover);
+      }
+    }
+  }
+}
+/* Short screens scroll the entire editor instead of nesting two scroll areas. */
+@media (height >= 460px) {
+  .docs-dev-dialog[data-studio]:has(.docs-studio-conflicts) {
+    container-type: inline-size;
+    /* Fit one conflict to its text. Keep the arrows stationary when paging. */
+    &:has(.docs-studio-conflicts:not([data-multiple])) {
+      block-size: auto;
+    }
+    @media (width >= 380px) {
+      &:has(.docs-studio-conflicts[data-multiple]) {
+        block-size: min(464px, var(--inspector-height));
+      }
+    }
+    .docs-studio > .docs-dev-editor {
+      display: flex;
+      flex-direction: column;
+      flex: auto;
+    }
+    :is(
+      .docs-dev-editor > .docs-studio-stack,
+      .docs-studio-source-frame,
+      .docs-studio-source,
+      .docs-studio-conflicts
+    ) {
+      min-block-size: 0;
+      flex: auto;
+    }
+    .docs-conflict-list,
+    .docs-conflict-list
+      :is(
+        [data-slot="scroll-area-viewport"],
+        [data-slot="scroll-area-content"],
+        [role="radiogroup"]
+      ) {
+      display: flex;
+      flex-direction: column;
+      flex: auto;
+    }
+    .docs-conflict-list {
+      min-block-size: 110px;
+      .docs-conflict-option {
+        flex: auto;
+        align-content: center;
+      }
+      [data-slot="scroll-area-viewport"] {
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      @media (forced-colors: none) {
+        mask-image: linear-gradient(
+          transparent,
+          black min(12px, var(--scroll-area-overflow-y-start, 0px)),
+          black calc(100% - min(12px, var(--scroll-area-overflow-y-end, 0px))),
+          transparent
+        );
+      }
     }
   }
 }

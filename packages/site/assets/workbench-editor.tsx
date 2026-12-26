@@ -682,6 +682,7 @@ export function Workbench(props: {
           <Show when={conflicts()} keyed>
             {(state) => (
               <Conflicts
+                file={state.disk.file}
                 merge={state.merge}
                 revision={state.disk.revision}
                 progress={state.progress}

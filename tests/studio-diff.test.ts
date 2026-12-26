@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { compareSource } from "../packages/site/assets/source-diff.ts"
+import { compareSource, conflictWords } from "../packages/site/assets/source-diff.ts"
 
 test("Studio keeps unchanged paragraphs out of separate changes and tracks shifted line numbers", () => {
   const before = "# Guide\n\nSetup\n\nFirst paragraph.\n\nSecond paragraph.\n\nNext step.\n"
@@ -43,6 +43,50 @@ test("Studio highlights intact grapheme clusters, versions, insertions and delet
     added: "1",
     suffix: ".0",
   })
+})
+
+test("Studio highlights only the changed phrases in competing MDX edits", () => {
+  const mine = [
+    '  <Card title="Publish your guide" description="Check changes before publishing" />',
+  ]
+  const disk = ['  <Card title="Read the latest guide" description="View the published guide" />']
+  const parts = conflictWords(mine, disk)!
+  assert.deepEqual(
+    parts.mine.filter((word) => word.changed).map((word) => word.value),
+    ["Publish your", "Check changes before publishing"],
+  )
+  assert.deepEqual(
+    parts.disk.filter((word) => word.changed).map((word) => word.value),
+    ["Read the latest", "View the published guide"],
+  )
+})
+
+test("conflict highlighting preserves source text, whitespace and complete graphemes", () => {
+  const samples = [
+    "",
+    " ",
+    "   ",
+    "a\tb",
+    "a b",
+    "发布指南 👩🏽‍💻\r\n下一步",
+    "发布指南 👩🏻‍💻\r\n下一步",
+    "e\u0301",
+  ]
+  for (const mine of samples) {
+    for (const disk of samples) {
+      const parts = conflictWords(mine.split("\n"), disk.split("\n"))
+      if (!mine || !disk) {
+        assert.equal(parts, undefined)
+        continue
+      }
+      assert.equal(parts?.mine.map((part) => part.value).join(""), mine)
+      assert.equal(parts?.disk.map((part) => part.value).join(""), disk)
+    }
+  }
+  const different = conflictWords(["发布指南 👩🏽‍💻"], ["发布指南 👩🏻‍💻"])
+  assert.equal(different?.mine.find((part) => part.changed)?.value, "👩🏽‍💻")
+  assert.equal(conflictWords(["a b"], ["a\tb"])?.disk.find((part) => part.changed)?.value, "\t")
+  assert.equal(conflictWords(["x".repeat(8192)], ["y"]), undefined)
 })
 
 test("Studio can reconstruct each revision including repeated, blank and CRLF lines", () => {

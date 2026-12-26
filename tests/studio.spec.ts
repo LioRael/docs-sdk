@@ -128,6 +128,8 @@ test.describe.configure({ timeout: 120_000 })
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
 const tools = (page: Page) => page.getByRole("dialog", { name: "Studio", exact: true })
+const resolutionChoice = (page: Page, name: "Use draft" | "Use disk" | "Edit manually") =>
+  tools(page).getByRole("radio", { name, exact: true })
 const tab = (page: Page, name: string | RegExp) =>
   tools(page).getByRole("tab", { name, exact: true })
 const sourceEditor = (page: Page) => tools(page).getByRole("textbox", { name: "Page source" })
@@ -733,7 +735,7 @@ test("draft recovery keeps separate edits from disk, including a second conflict
   await expect(conflict).toContainText("On disk.")
   await button(page, "Show original").click()
   await expect(conflict).toContainText("Install the SDK.")
-  await button(page, "Edit manually").click()
+  await resolutionChoice(page, "Edit manually").click()
   const resolution = conflict.getByRole("textbox", { name: "Merged text" })
   await resolution.fill("Final version.")
   await button(page, "Use merged draft").click()
@@ -762,13 +764,13 @@ test("draft recovery hands a conflicting inline edit to review without replacing
   await writeFile(file, disk)
   await button(page, "Save page").click()
   await button(page, "Merge changes").click()
-  await expect(button(page, "Use draft")).toBeVisible()
+  await expect(resolutionChoice(page, "Use draft")).toBeVisible()
   await button(page, "Cancel").click()
   await button(page, "Close Studio").click()
   await expect(paragraph).toHaveText("Install the SDK. Draft.")
   await expect(button(page, "Save page")).toBeEnabled()
   await button(page, "Merge changes").click()
-  await button(page, "Use draft").click()
+  await resolutionChoice(page, "Use draft").click()
   await button(page, "Use merged draft").click()
   const candidate = source.replace("SDK.", "SDK. Draft.")
   await expect(sourceEditor(page)).toHaveValue(candidate)
@@ -1122,6 +1124,84 @@ test("a full browser store never closes an unsaved source or discards the previo
   expect(await readFile(file, "utf8")).toBe(source)
 })
 
+test("a narrow conflict view keeps both MDX choices readable and keyboard accessible", async ({
+  page,
+  startStudio,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
+  const card = (title: string, description: string) =>
+    '  <Card title="' + title + '" description="' + description + '" href="/guide/start/" />'
+  const original = card("Read the guide", "Start here")
+  const mine = card("Publish your guide", "Check changes before publishing")
+  const disk = card("Read the latest guide", "View the published guide")
+  const markdown = "# Start\n\n<Cards>\n" + original + "\n</Cards>\n"
+  const { url, file, root } = await startStudio({ markdown, mdx: true })
+  const agent = await observeStudio(page, root)
+  await page.goto(url)
+  const panel = await studio(page)
+  await button(page, "View source").click()
+  await sourceEditor(page).fill(markdown.replace(original, mine))
+  const external = markdown.replace(original, disk)
+  await writeFile(file, external)
+  await button(page, "Preview changes").click()
+  const region = panel.getByRole("region", { name: "Conflicting text" })
+  const group = region.getByRole("radiogroup", { name: "Choose the text to keep" })
+  await expect(group.getByRole("radio")).toHaveCount(3)
+  await expect(panel.getByText("start.mdx", { exact: true })).toBeVisible()
+  await expect(region.getByText(/Start here/)).toHaveCount(0)
+  await expect(group.locator("mark")).toHaveText([
+    "Publish your",
+    "Check changes before publishing",
+    "Read the latest",
+    "View the published guide",
+  ])
+  await expect(group.locator("code")).toHaveText([mine, disk])
+  expect(await region.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const accept = button(page, "Use merged draft")
+  await expect(accept).toBeDisabled()
+  await expect(accept).toBeInViewport({ ratio: 0.99 })
+  await button(page, "Show original").click()
+  await expect(region.getByText(/Start here/)).toBeInViewport()
+  await expect(button(page, "Hide original")).toHaveAttribute("aria-expanded", "true")
+  await button(page, "Hide original").click()
+  expect(await agent()).toContain("Choose the text to keep")
+  const draft = resolutionChoice(page, "Use draft")
+  await group.getByText("Publish your", { exact: true }).click()
+  await expect(draft).toBeChecked()
+  await expect(accept).toBeEnabled()
+  const phrase = await group.getByText("Read the latest", { exact: true }).boundingBox()
+  if (!phrase) throw new Error("Missing disk text")
+  await page.mouse.move(phrase.x + 1, phrase.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(phrase.x + phrase.width - 1, phrase.y + 5, { steps: 8 })
+  await page.mouse.up()
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toContain("latest")
+  await expect(draft).toBeChecked()
+  await draft.press("ArrowDown")
+  const current = resolutionChoice(page, "Use disk")
+  await expect(current).toBeChecked()
+  await expect(current).toBeFocused()
+  if (browserName === "chromium") {
+    await page.emulateMedia({ forcedColors: "active" })
+    await expect(current.locator("svg")).toBeVisible()
+    await expect(group.locator("mark").first()).toHaveCSS("text-decoration-line", "underline")
+  }
+  await page.keyboard.press("ArrowDown")
+  await expect(resolutionChoice(page, "Edit manually")).toBeFocused()
+  await page.keyboard.press("Tab")
+  const input = region.getByRole("textbox", { name: "Merged text" })
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue(disk)
+  const combined = card("Publish your guide", "View the published guide")
+  await input.fill(combined)
+  await expect(accept).toBeInViewport({ ratio: 0.99 })
+  await accept.click()
+  await expect(sourceEditor(page)).toHaveValue(markdown.replace(original, combined))
+  expect(await readFile(file, "utf8")).toBe(external)
+})
+
 test("a restored draft resolves multiple conflicts and rechecks a moving target", async ({
   page,
   startStudio,
@@ -1145,10 +1225,17 @@ test("a restored draft resolves multiple conflicts and rechecks a moving target"
   await button(page, "Restore draft").click()
   const panel = tools(page)
   await expect(panel.getByRole("heading", { name: "Resolve conflict 1 / 2" })).toBeVisible()
-  await button(page, "Use draft").click()
+  const next = button(page, "Next conflict")
+  const position = () => next.evaluate((el) => el.getBoundingClientRect().top)
+  await next.click({ trial: true })
+  const arrowTop = await position()
+  await resolutionChoice(page, "Use draft").click()
   await button(page, "Next unresolved").click()
-  await button(page, "Edit manually").click()
+  await resolutionChoice(page, "Edit manually").click()
   const manual = panel.getByRole("textbox", { name: "Merged text" })
+  await expect(manual).toBeFocused()
+  expect(Math.abs((await position()) - arrowTop)).toBeLessThan(1)
+  await expect(button(page, "Use merged draft")).toBeInViewport({ ratio: 0.99 })
   if (browserName === "chromium") {
     await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" })
     await expect(manual).toHaveCSS("border-top-style", "solid")
@@ -1159,12 +1246,12 @@ test("a restored draft resolves multiple conflicts and rechecks a moving target"
   await expect(panel.getByRole("heading", { name: "Resolve conflict 2 / 2" })).toBeVisible()
   await expect(manual).toHaveValue("My partial merge.")
   await expect.poll(() => backups(page)).toEqual([mine])
-  await button(page, "Use disk").click()
-  await button(page, "Edit manually").click()
+  await resolutionChoice(page, "Use disk").click()
+  await resolutionChoice(page, "Edit manually").click()
   await expect(manual).toHaveValue("My partial merge.")
-  await button(page, "Use disk").click()
+  await resolutionChoice(page, "Use disk").click()
   await button(page, "Previous conflict").click()
-  await expect(button(page, "Use draft")).toHaveAttribute("aria-pressed", "true")
+  await expect(resolutionChoice(page, "Use draft")).toBeChecked()
   await button(page, "Use merged draft").click()
   const merged = external.replace("External instructions.", "Local instructions.")
   await expect(sourceEditor(page)).toHaveValue(merged)
@@ -1217,7 +1304,7 @@ test("page settings stay attached to the visible article during a background reb
   const conflict = tools(page).getByRole("region", { name: "Merge changes" })
   await expect(conflict).toContainText("My next title")
   await expect(conflict).toContainText("Another title")
-  await button(page, "Use draft").click({ timeout: 4000 })
+  await resolutionChoice(page, "Use draft").click({ timeout: 4000 })
   await button(page, "Use merged draft").click()
   await expect(sourceEditor(page)).toHaveValue(source.replace("# Start", "# My next title"))
   expect(await readFile(file, "utf8")).toBe(external)
@@ -1350,7 +1437,7 @@ test("a full browser store preserves the last inline backup when accepting a man
   await writeFile(file, disk)
   await button(page, "Save page").click()
   await button(page, "Merge changes").click()
-  await button(page, "Edit manually").click()
+  await resolutionChoice(page, "Edit manually").click()
   const manual = tools(page).getByRole("textbox", { name: "Merged text" })
   await manual.fill("Install and check the SDK.")
   await fillStorage(page)
@@ -1375,16 +1462,16 @@ test("draft recovery does not reuse stale conflict choices after another disk ch
   await sourceEditor(page).fill(mine)
   await writeFile(file, source.replace("Install", "Check"))
   await button(page, "Preview changes").click()
-  await button(page, "Use disk").click()
-  await expect(button(page, "Use disk")).toHaveAttribute("aria-pressed", "true")
+  await resolutionChoice(page, "Use disk").click()
+  await expect(resolutionChoice(page, "Use disk")).toBeChecked()
   const latest = source.replace("Install", "Update")
   await writeFile(file, latest)
   page.once("dialog", (dialog) => void dialog.accept())
   await page.reload()
   await button(page, "Restore draft").click()
   await expect(tools(page)).toContainText("The file changed again")
-  await expect(button(page, "Use disk")).toHaveAttribute("aria-pressed", "false")
-  await expect(button(page, "Use draft")).toHaveAttribute("aria-pressed", "false")
+  await expect(resolutionChoice(page, "Use disk")).not.toBeChecked()
+  await expect(resolutionChoice(page, "Use draft")).not.toBeChecked()
   await expect(tools(page)).toContainText("Update the SDK.")
   expect(await readFile(file, "utf8")).toBe(latest)
   expect(await backups(page)).toEqual([mine])
@@ -1499,6 +1586,40 @@ export default {
 
 test.describe("Studio on touch screens", () => {
   test.use({ hasTouch: true })
+  test("a long conflict keeps actions in reach and cancels safely after rotation", async ({
+    page,
+    startStudio,
+  }) => {
+    const { url, file } = await startStudio()
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto(url)
+    const panel = await studio(page)
+    await button(page, "View source").tap()
+    const insert = (line: string) => source.replace("Install the SDK.", "Install the SDK.\n" + line)
+    const mine = insert("Check your project. ".repeat(40))
+    const line = "Keep the installed package in sync."
+    const disk = insert(line)
+    await sourceEditor(page).fill(mine)
+    await writeFile(file, disk)
+    await button(page, "Preview changes").tap()
+    const comparison = panel.getByRole("region", { name: "Conflicting text" })
+    const accept = button(page, "Use merged draft")
+    await expect(accept).toBeInViewport({ ratio: 0.99 })
+    await button(page, "Show original").tap()
+    await expect(comparison.getByText("No text")).toBeInViewport()
+    await comparison.getByText("Use disk", { exact: true }).tap()
+    await expect(resolutionChoice(page, "Use disk")).toBeChecked()
+    await comparison.getByText("Edit manually", { exact: true }).tap()
+    const editor = comparison.getByRole("textbox", { name: "Merged text" })
+    await expect(editor).toHaveValue(line)
+    await expect(editor).toBeInViewport({ ratio: 0.99 })
+    await expect(accept).toBeInViewport({ ratio: 0.99 })
+    await page.setViewportSize({ width: 568, height: 320 })
+    await panel.getByRole("button", { name: "Cancel", exact: true }).tap()
+    await expect(sourceEditor(page)).toHaveValue(mine)
+    expect(await readFile(file, "utf8")).toBe(disk)
+  })
+
   test("adding a control shows the full placement and keeps its selection through rotation", async ({
     page,
     startStudio,
@@ -2951,11 +3072,7 @@ test("Studio drives the existing live theme and layout tools on three viewport w
   await expect(page.getByRole("textbox", { name: "docs.config.ts" })).toHaveValue(/Georgia,serif/)
 })
 
-test("the UI SDK agent can find Studio controls and needs approval for a build", async ({
-  page,
-  startStudio,
-}) => {
-  const { url, root } = await startStudio()
+async function observeStudio(page: Page, root: string) {
   const entry = join(root, ".docs-sdk/entry.ts")
   await writeFile(
     entry,
@@ -2967,11 +3084,7 @@ test("the UI SDK agent can find Studio controls and needs approval for a build",
   await page.route("**/workbench/studio.js", (route) =>
     route.fulfill({ body, contentType: "text/javascript" }),
   )
-  await page.goto(url)
-  await studio(page)
-  await tab(page, /Review/).click()
-  await expect(page.getByRole("button", { name: "Check now" })).toBeEnabled()
-  const agent = () =>
+  return () =>
     page.evaluate(() => {
       const instance = (
         window as unknown as {
@@ -2983,6 +3096,18 @@ test("the UI SDK agent can find Studio controls and needs approval for a build",
         .filter((entry) => !entry.offPage && entry.component !== "more")
         .map((item) => item.label)
     })
+}
+
+test("the UI SDK agent can find Studio controls and needs approval for a build", async ({
+  page,
+  startStudio,
+}) => {
+  const { url, root } = await startStudio()
+  const agent = await observeStudio(page, root)
+  await page.goto(url)
+  await studio(page)
+  await tab(page, /Review/).click()
+  await expect(page.getByRole("button", { name: "Check now" })).toBeEnabled()
   const labels = await agent()
   expect(labels).toEqual(expect.arrayContaining(["Check now", "New run"]))
   await tab(page, "Project").click()

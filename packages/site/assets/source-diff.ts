@@ -32,6 +32,48 @@ export function inlineChange(removed: string[], added: string[]) {
   }
 }
 
+// Conflicts show two complete alternatives. Keep the shared words between
+// edits (in particular MDX attribute names) out of the highlights.
+export function conflictWords(mine: string[], disk: string[]) {
+  const left = mine.join("\n")
+  const right = disk.join("\n")
+  if (!left || !right || left.length + right.length > 8192 || typeof Intl.Segmenter !== "function")
+    return
+  const words = new Intl.Segmenter(undefined, { granularity: "word" })
+  const tokens = (text: string) => Array.from(words.segment(text), (part) => part.segment)
+  const a = tokens(left)
+  const b = tokens(right)
+  const changes = lineChanges(a, b)
+  function parts(side: "mine" | "disk", source: string[]) {
+    const result: { value: string; changed: boolean }[] = []
+    let start = 0
+    for (const change of changes) {
+      let at = side === "mine" ? change.from : change.to
+      const edit = side === "mine" ? change.removed : change.added
+      if (!edit.length) continue
+      let end = at + edit.length
+      // Keep spaces between changed words together, but leave spaces beside
+      // unchanged words unmarked. An edit to whitespace alone still matters.
+      if (edit.some((word) => word.trim())) {
+        while (!source[at]!.trim()) at++
+        while (!source[end - 1]!.trim()) end--
+      }
+      const value = source.slice(at, end).join("")
+      const shared = source.slice(start, at).join("")
+      const last = result.at(-1)
+      if (last && !shared.trim()) last.value += shared + value
+      else {
+        if (shared) result.push({ value: shared, changed: false })
+        result.push({ value, changed: true })
+      }
+      start = end
+    }
+    if (start < source.length) result.push({ value: source.slice(start).join(""), changed: false })
+    return result
+  }
+  return { mine: parts("mine", a), disk: parts("disk", b) }
+}
+
 export function lineChanges(previous: string[], next: string[]) {
   const { head, tail } = sharedEnds(previous, next)
   const rows = previous.length - head - tail
