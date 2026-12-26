@@ -9,7 +9,7 @@ function sharedEnds(a: string[], b: string[]) {
   return { head, tail }
 }
 
-function inlineChange(removed: string[], added: string[]) {
+export function inlineChange(removed: string[], added: string[]) {
   if (
     removed.length !== 1 ||
     added.length !== 1 ||
@@ -32,9 +32,7 @@ function inlineChange(removed: string[], added: string[]) {
   }
 }
 
-export function compareSource(before: string | null, after: string | null) {
-  const previous = before?.split("\n") ?? []
-  const next = after?.split("\n") ?? []
+export function lineChanges(previous: string[], next: string[]) {
   const { head, tail } = sharedEnds(previous, next)
   const rows = previous.length - head - tail
   const cols = next.length - head - tail
@@ -79,7 +77,12 @@ export function compareSource(before: string | null, after: string | null) {
     }
   }
   finish(previous.length - tail, next.length - tail)
+  return ranges
+}
 
+export function compareSource(before: string | null, after: string | null) {
+  const previous = before?.split("\n") ?? []
+  const ranges = lineChanges(previous, after?.split("\n") ?? [])
   return ranges.map(({ from, to, removed, added }, index) => {
     const prior = ranges[index - 1]
     const end = from + removed.length
