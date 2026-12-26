@@ -1174,7 +1174,7 @@
         "variant": "document:site/navigation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "5d07c097a499c3a4912b59c772fe1f44ebde06b082753ba1638158b12968f95f"
+        "revision": "e0e21f9317e962c77d552afd1e7900e82afaf654896d684682708a0927c64bee"
       }
     },
     "document:site/playground@locale=zh-CN": {
@@ -1222,7 +1222,7 @@
         "variant": "document:site/studio@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "c7d350eb06063f674e2583ee22c58df59038e6e23b91fb84e1d1c87468f14c68"
+        "revision": "d07e0e356873fb4d1a2b65a936480aa6341df7e576f65790ee32741eca5a01e8"
       }
     },
     "document:site/tokens/reference@locale=zh-CN": {

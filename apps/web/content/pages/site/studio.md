@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Review API changes in the affected paragraphs and preview a draft at desktop, tablet and phone widths before saving."
+description: "Adjust a page and its MDX components, recover local drafts, resolve conflicts and review API changes in context."
 ---
 
 # Edit with Docs Studio
@@ -17,17 +17,35 @@ Open the address in the terminal, usually `http://localhost:4173/__docs/studio`.
 
 Use **Studio** → **Page** to find a page by title, route or source path. Press Enter to open the first result. Escape clears the search before it closes Studio.
 
-If your project includes the private `@docs-sdk-dev/editor` package, Studio opens an authored Markdown page in **Edit** mode. Click a paragraph, make a change and choose **Save**. You can also press ⌘S on macOS or Ctrl+S on Windows or Linux. Once the page refreshes, check the file with `git diff`. Edit mode stays on through saves and page links. Turn off **Edit** to return to reading. If you have unsaved edits, choose **Keep editing** or **Discard changes**.
+If your project includes the private `@docs-sdk-dev/editor` package, Studio opens an authored Markdown page in **Edit** mode. Click a paragraph, make a change and choose **Save**. You can also press ⌘S on macOS or Ctrl+S on Windows or Linux. Once the page refreshes, check the file with `git diff`. Edit mode stays on through saves and page links. Turn off **Edit** to return to reading. If you have unsaved edits, choose **Keep editing**, **Keep draft** or **Discard changes**.
 
 ### Review a source edit [#source]
 
-The public Starter includes the source panel. Save or discard any inline edits before opening it.
+The public Starter includes the source panel. If you’re editing text on the page, save it, keep a draft or discard your changes before opening the panel.
 
 1. In **Page**, choose **View source** and edit the draft. To check the layout as you type, open [**Preview sizes**](#design) beside the source controls.
 2. Choose **Preview changes** or press ⌘S or Ctrl+S in the source field. Here the shortcut opens a comparison. You can read the diff while Studio checks the project, or choose **Edit draft** to keep writing.
 3. When the check finishes, review the affected pages and choose **Save reviewed changes**. Close Studio to see the updated site.
 
-If a conflict blocks saving, open **Source actions** (•••) beside the draft controls and choose **Download source**. Use **Reload source** to get the current file, merge your changes and preview again. If you clicked **Discard edits** by mistake, choose **Undo discard** before you leave the draft.
+Use **Source actions** (•••) → **Download source** to take a copy with you. If you clicked **Discard edits** by mistake, choose **Undo discard** before leaving the draft.
+
+### Adjust the page and its components [#settings]
+
+On a Markdown or MDX page, open **Studio** → **Page** → **Page settings**. In Edit mode you can also use the sliders beside **Live preview**.
+
+- **Page** changes the title, description and automatic navigation. Lower order numbers come first. An explicit sidebar list takes priority.
+- **Layout** controls the sidebar, table of contents and outline actions for this page. Choose **View page** to hide the controls. A different sidebar loads after saving.
+- **Components** lists editable MDX elements by source line. Select a callout on the page or in the list, then change its title or type. Use **Settings actions** → **Continue in source** for changes outside the form.
+
+Choose **Preview changes** to review the diff and run checks. **Save changes** writes the reviewed file. To pause instead, choose **Settings actions** → **Keep draft and exit**.
+
+To change navigation across the site, open **Layout** → **Site layout**. Use an item’s menu to edit it, or choose **Add item** in the header and select a **Placement**. Dragging an item reveals the available destinations. These changes update [layout regions](/site/navigation/#place-controls-by-region) in `docs.config.ts`, so save or keep your page draft first.
+
+### Recover a draft or merge edits [#recover]
+
+Studio keeps a copy of the original file and your edits in browser storage. To pause a source edit, use **Source actions** → **Keep draft and return**. Reopen the project in the same browser at the same address and port. Choose **Restore draft** on the page, or find the copy under **Studio** → **Page** → **Drafts in this browser**. You can also download or delete it there. Saving or discarding clears that draft.
+
+A simple text edit can reopen directly on the page. More complex edits open in the source panel. If the file changed on disk, Studio combines edits to separate lines. For each conflict, compare both versions with **Show original**, then choose **Use draft**, **Use disk** or **Edit manually**. **Use merged draft** updates the draft only. [Preview and save](#source) to write the file.
 
 ### Create, move or archive a page [#manage]
 
