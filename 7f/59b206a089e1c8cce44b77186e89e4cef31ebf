@@ -1,0 +1,27 @@
+tests/dev.test.ts
+  s_056384d32fc3cd::t_596acefb089677 362,390-405
+  s_056384d32fc3cd::t_5f12a23a300054 363-368,406-410
+tests/watch-inputs.test.ts
+  s_056384d32fc3cd::t_5f12a23a300054 120-124,127
+  s_056384d32fc3cd::t_328bd88a02b6b5 117-119,125-126,128-140
+packages/site/src/dev.ts
+  s_056384d32fc3cd::t_fadb4505abb13d 530
+packages/node/src/watch-inputs.ts
+  s_056384d32fc3cd::t_fadb4505abb13d 25,41-49,52,55,57,183,192,199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f59b206a089e1c8cce44b77186e89e4cef31ebf",
+  "prompts": {},
+  "sessions": {
+    "s_056384d32fc3cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a347-6d89-7c41-90c4-8f829718c4ae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
