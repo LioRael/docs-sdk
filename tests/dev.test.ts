@@ -359,7 +359,13 @@ test("SSR dev builds a request renderer without prebuilding page HTML and refres
     source,
     "# Request-time guide\n\nFirst version.\n\n```ts\nconst count = 42\n```\n",
   )
-  const server = await serveDev(root, { ssr: true, port: 0, workbench: true })
+  const lines: string[] = []
+  const server = await serveDev(root, {
+    ssr: true,
+    port: 0,
+    workbench: true,
+    log: (line) => lines.push(line),
+  })
   try {
     const page = () => fetch(new URL("/guide/start/", server.url))
     const site = resolve(root, ".docs-sdk/dev-ssr/dist/site")
@@ -381,6 +387,27 @@ test("SSR dev builds a request renderer without prebuilding page HTML and refres
     assert.equal(result.type, "built")
     assert.match(await (await page()).text(), /Second version\./)
     assert.equal((await fetch(new URL("/missing/", server.url))).status, 404)
+
+    // Workbench publishes before replying. The watcher must not publish the
+    // same atomic write again, even when creating the first configuration.
+    await server.settled()
+    lines.length = 0
+    const layout = await fetch(new URL("/__docs/workbench/chrome-layout", server.url), {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: new URL(server.url).origin },
+      body: JSON.stringify({
+        revision: "missing",
+        changes: { article: [{ href: "/guide/start/", label: "Start here" }] },
+      }),
+    })
+    assert.equal(layout.status, 200, await layout.text())
+    assert.match(await (await page()).text(), /Start here/)
+    await server.settled()
+    assert.equal(
+      lines.filter((line) => line.startsWith("Prepared SSR for")).length,
+      1,
+      lines.join("\n"),
+    )
   } finally {
     await server.close()
   }

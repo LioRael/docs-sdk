@@ -22,6 +22,7 @@ export function watchInputs(
   let previousInputs: Map<string, BigIntStats> | undefined
   let structuralChange = false
   let closed = false
+  const requests: (() => void)[] = []
   const inputStat = (directory: string) =>
     lstatSync(resolve(root, directory), { bigint: true, throwIfNoEntry: false })
   const windows = process.platform === "win32"
@@ -37,19 +38,23 @@ export function watchInputs(
     // Keep the longer quiet period through the whole burst when an editor replaces a file.
     structuralChange ||= structural
     clearTimeout(timer)
-    timer = setTimeout(
-      () => {
-        structuralChange = false
-        onChange()
-      },
-      structuralChange ? 80 : 40,
-    )
+    timer = setTimeout(notify, structuralChange ? 80 : 40)
   }
 
-  function notifyReplacement() {
+  // A local editor knows it wrote a file. Join the same event burst as the
+  // filesystem, including on hosts that only see the change at the next poll.
+  function requestChange() {
+    if (closed) return Promise.resolve()
+    schedule(true)
+    return new Promise<void>((resolve) => requests.push(resolve))
+  }
+
+  function notify() {
     clearTimeout(timer)
     structuralChange = false
+    const pending = requests.splice(0)
     onChange()
+    for (const resolve of pending) resolve()
   }
 
   // Exhausted native watches cannot be repaired by rebuilding. Switch once and compare
@@ -175,7 +180,7 @@ export function watchInputs(
             } catch {
               // Let refresh report the filesystem error through the normal build path.
             }
-            notifyReplacement()
+            notify()
             break
           }
         }, 250).unref()
@@ -184,13 +189,14 @@ export function watchInputs(
   function close() {
     closed = true
     clearTimeout(timer)
+    for (const resolve of requests.splice(0)) resolve()
     clearInterval(reconcile)
     clearInterval(polling)
     clearInterval(backstop)
     for (const { watcher } of watchers.values()) watcher.close()
     watchers.clear()
   }
-  return { refresh, close, poll }
+  return { refresh, close, poll, requestChange }
 }
 
 /** Run serial rebuilds from project inputs, keeping the previous output when an edit fails. */

@@ -114,6 +114,30 @@ test("atomic file replacement is observed without following external directory l
   assert.equal(built.length, settled)
 })
 
+test("editor requests join one watch notification and never wait on a closed watcher", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-watch-editor-"))
+  let count = 0
+  const watcher = watchInputs(
+    root,
+    () => true,
+    () => count++,
+  )
+  t.after(async () => {
+    watcher.close()
+    await rm(root, { recursive: true, force: true })
+  })
+  watcher.refresh()
+  await Promise.all([watcher.requestChange(), watcher.requestChange()])
+  assert.equal(count, 1)
+  await watcher.requestChange()
+  assert.equal(count, 2)
+  const pending = watcher.requestChange()
+  watcher.close()
+  await pending
+  await watcher.requestChange()
+  assert.equal(count, 2)
+})
+
 test("exhausted watches switch to polling without queuing another initial build", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-watch-limit-"))
   let attempts = 0

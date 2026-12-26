@@ -527,7 +527,7 @@ export async function serveDev(
         root,
         editor,
         async () => {
-          schedule()
+          await watcher.requestChange()
           await running
         },
         options.studio,
