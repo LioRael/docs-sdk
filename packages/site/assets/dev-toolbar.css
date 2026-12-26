@@ -599,6 +599,17 @@
 .docs-dev-dialog[data-dock-row="bottom"] {
   transform: translateY(-100%);
 }
+@media (forced-colors: active) {
+  .docs-dev-dialog,
+  .docs-dev-dock,
+  .docs-dev-dock-target {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .docs-dev-dock-target[data-selected] {
+    outline: 3px solid Highlight;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-docs-motion-reduced], [data-docs-ui-motion-off]) .docs-dev-dialog {
     transition:

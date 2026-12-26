@@ -1643,6 +1643,34 @@ html:has(.docs-dev-dock[data-dock="5"]) .docs-studio-preview[data-split="page"] 
   }
 }
 @media (forced-colors: active) {
+  :is(.docs-studio-run, .docs-studio-confirm, .docs-studio-preview, .docs-studio-detail),
+  .docs-studio-stage :is(.docs-studio-screen, .docs-preview-state) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  /* The search border also encloses the clear button. */
+  .docs-studio {
+    :is(
+      [data-slot="input"]:not([type="search"]),
+      textarea,
+      [data-slot="select-trigger"],
+      button[data-variant],
+      .docs-studio-search
+    ) {
+      border: 1px solid ButtonText;
+    }
+    button[data-slot]:disabled {
+      opacity: 1;
+      border-color: GrayText;
+      &[data-variant] {
+        border-style: dashed;
+      }
+    }
+    :is(input:not([type="search"]), textarea, button):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
   .docs-studio :is([aria-selected="true"], [aria-current], [aria-checked="true"]) {
     outline: 2px solid Highlight;
     outline-offset: -2px;

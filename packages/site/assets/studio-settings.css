@@ -432,8 +432,16 @@ html:has(.docs-arrange[data-compact]) [data-docs-compact-outline] {
   }
 }
 @media (forced-colors: active) {
-  :is(.docs-arrange, .docs-arrange-dock, .docs-studio-recall) :is(button, textarea, input) {
-    border: 1px solid ButtonText;
+  .docs-arrange-dock {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  :is(.docs-arrange, .docs-arrange-dock) {
+    [aria-pressed="true"],
+    [aria-checked="true"]:focus-visible {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
   #main [data-docs-picked] {
     outline-color: Highlight;

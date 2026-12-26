@@ -1125,6 +1125,7 @@ test("a full browser store never closes an unsaved source or discards the previo
 test("a restored draft resolves multiple conflicts and rechecks a moving target", async ({
   page,
   startStudio,
+  browserName,
 }) => {
   const { url, file } = await startStudio()
   await page.goto(url)
@@ -1148,6 +1149,10 @@ test("a restored draft resolves multiple conflicts and rechecks a moving target"
   await button(page, "Next unresolved").click()
   await button(page, "Edit manually").click()
   const manual = panel.getByRole("textbox", { name: "Merged text" })
+  if (browserName === "chromium") {
+    await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" })
+    await expect(manual).toHaveCSS("border-top-style", "solid")
+  }
   await manual.fill("My partial merge.")
   await page.reload()
   await button(page, "Restore draft").click()
@@ -1221,16 +1226,34 @@ test("page settings stay attached to the visible article during a background reb
 test("page settings return keyboard focus to Studio and reveal invalid fields across sections", async ({
   page,
   startStudio,
+  browserName,
 }) => {
   const { url, file } = await startStudio()
   await page.goto(url)
   const toolsPanel = await studio(page)
+  if (browserName === "chromium") {
+    await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" })
+    await expect(toolsPanel).toHaveCSS("outline-style", "solid")
+    await expect(page.locator(".docs-dev-dock")).toHaveCSS("outline-style", "solid")
+  }
   await toolsPanel.getByRole("button", { name: "Page settings" }).press("Enter")
   const panel = inspector(page)
   const order = settingsField(page, "Navigation order")
+  if (browserName === "chromium") {
+    await expect(order).toHaveCSS("border-top-style", "solid")
+    await expect(settingsField(page, "Description")).toHaveCSS("border-top-style", "solid")
+    await expect(button(page, "Preview changes")).toHaveCSS("border-top-style", "dashed")
+  }
   await order.fill("later")
   await expect(order).toHaveAttribute("aria-invalid", "true")
   await panel.getByRole("radio", { name: "Layout" }).click()
+  if (browserName === "chromium") {
+    await page.keyboard.press("Tab")
+    const sidebar = panel.getByRole("combobox", { name: "Sidebar" })
+    await expect(sidebar).toBeFocused()
+    await expect(sidebar).toHaveCSS("border-top-style", "solid")
+    await expect(sidebar).toHaveCSS("outline-style", "solid")
+  }
   await page.keyboard.press("Control+s")
   await expect(order).toBeFocused()
   await expect(order).toHaveValue("later")
