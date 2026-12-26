@@ -3,6 +3,7 @@ import { sourceReview, sourceReviewId } from "./source-review.js"
 import { readdir, readFile } from "node:fs/promises"
 import { extname, join } from "node:path"
 import type { OutlineView } from "@docs-sdk-dev/reader"
+import { editableMdxElements } from "@docs-sdk-dev/core/edit"
 import {
   createProjectionCache,
   canonicalJson,
@@ -138,6 +139,33 @@ export async function inlineWorkbenchSource(
     ...(title && !source.slice(bodyStart).trim() && { emptyBody: true }),
     ...editorial,
   }
+}
+
+/** Only describe literal positions. The visual controls share the source editor's preview and write lock. */
+export function workbenchSettings(file: string, source: string) {
+  const metadata = inspectPageFrontmatter(source.split("\n"), file)
+  const fields = metadata.fieldSlots()
+  const heading = markdownPageTitleSpan(source, file)
+  const components: ReturnType<typeof editableMdxElements> = []
+  let unsupported = false
+  if (file.endsWith(".mdx")) {
+    try {
+      const elements = editableMdxElements(source, { file, page: true })
+      for (const element of elements) {
+        if (
+          ["Callout", "Card", "Accordion", "Tab", "File", "Folder", "Release"].includes(
+            element.component,
+          )
+        ) {
+          components.push(element)
+        }
+      }
+    } catch {
+      // Custom MDX still has editable frontmatter. Never guess at expression spans.
+      unsupported = true
+    }
+  }
+  return { fields, heading, frontmatter: metadata.end !== 0, components, unsupported }
 }
 
 function workbenchTemplates(

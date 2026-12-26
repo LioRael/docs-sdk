@@ -51,6 +51,7 @@ export {
   renderWorkbenchDraft,
   scaffoldWorkbenchSource,
   workbenchSource,
+  workbenchSettings,
   inlineWorkbenchSource,
   sidebarWorkbenchDraft,
 } from "./workbench.js"
