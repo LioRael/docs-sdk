@@ -2268,6 +2268,12 @@ test("DevTools closes inline marks immediately and formats a selection in place"
   })
 })
 
+// macOS WebKit coalesces typed Markdown and the following block edits into
+// one native undo step. Linux WebKit keeps them separate, as do Firefox and Chromium.
+function undoIncludesTypedPrefix(browserName: string) {
+  return browserName === "webkit" && process.platform === "darwin"
+}
+
 test("DevTools continues from a quote through a divider and a typed code fence @editor", async ({
   page,
   root,
@@ -2283,11 +2289,12 @@ test("DevTools continues from a quote through a divider and a typed code fence @
     await page.keyboard.press("Enter")
     await expect(prose.locator("blockquote + p")).toHaveText("")
     await page.keyboard.press("ControlOrMeta+z")
-    if (browserName === "webkit") {
-      // WebKit undoes the entire typing group including the quote marker.
+    if (undoIncludesTypedPrefix(browserName)) {
       await expect(prose.locator(":scope > p")).toHaveText(["Keep this", "After"])
       await page.keyboard.type("> ")
       await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
+    } else {
+      await expect(prose.locator(":scope > p")).toHaveText(["After"])
     }
     await page.keyboard.type("!")
     await expect(prose.locator("blockquote")).toHaveText("Keep this!")
@@ -2462,7 +2469,7 @@ test("DevTools indents and toggles tasks across native undo and a reload @editor
     await page.keyboard.type("[x] ")
     await expect(boxes).toHaveCount(2)
     await page.keyboard.press("ControlOrMeta+z")
-    await expect(boxes).toHaveCount(browserName === "webkit" ? 0 : 1)
+    await expect(boxes).toHaveCount(undoIncludesTypedPrefix(browserName) ? 0 : 1)
     await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(boxes).toHaveCount(2)
     await page.keyboard.type("Write")
@@ -2699,8 +2706,9 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
     await expect(page.locator("#main .prose")).toHaveAttribute("data-test-resized", "true")
     await expect(page.locator("#main h2")).toHaveText("First section")
     await page.keyboard.press("ControlOrMeta+z")
-    // WebKit groups the typed prefix and the heading conversion in one undo.
-    await expect(first).toHaveText(browserName === "webkit" ? "First section" : "#First section")
+    await expect(first).toHaveText(
+      undoIncludesTypedPrefix(browserName) ? "First section" : "#First section",
+    )
     expect(await first.evaluate(() => getSelection()?.isCollapsed)).toBe(true)
     await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(page.locator("#main h2")).toHaveText("First section")
