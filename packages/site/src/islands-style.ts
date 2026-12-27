@@ -2,8 +2,11 @@ import { readFile } from "node:fs/promises"
 
 export const islandsSource = new URL(import.meta.resolve("@docs-sdk-dev/web/islands.css"))
 
-export const themeScopeEnd =
-  " to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *)"
+export function themeScopeEnd(extra?: string) {
+  const boundaries =
+    "[data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *"
+  return ` to (${boundaries}${extra ? ", " + extra : ""})`
+}
 
 export function withoutThemeScope(css: string) {
   return css
@@ -12,7 +15,7 @@ export function withoutThemeScope(css: string) {
 }
 
 export function siteThemeScope(css: string) {
-  return `@scope (html[data-docs-site-root])${themeScopeEnd} {${css}}`
+  return `@scope (html[data-docs-site-root])${themeScopeEnd()} {${css}}`
 }
 
 export function islandsRules(

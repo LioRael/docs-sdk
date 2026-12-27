@@ -309,6 +309,15 @@ test("Reference is opt-in and validates the scope boundary", () => {
   const scopes = ["api/client", "lib"]
   assert.deepEqual(resolveTheme({ referenceScopes: scopes }).referenceScopes, scopes)
   assert.equal(resolveTheme().referenceScopes, undefined)
+  for (const guideSidebar of ["auto", true, false] as const) {
+    const mixed = resolveTheme({ referenceScopes: scopes, guideSidebar, referenceStyle: "islands" })
+    assert.equal(mixed.guideSidebar, guideSidebar)
+    assert.equal(mixed.referenceStyle, "islands")
+  }
+  const islands = resolveTheme({ preset: "reference", referenceStyle: "islands" })
+  assert.equal(islands.light.colors.canvas, resolveTheme().light.colors.canvas)
+  assert.throws(() => resolveTheme({ referenceStyle: "other" as never }), /referenceStyle/)
+  assert.throws(() => resolveTheme({ guideSidebar: "yes" as never }), /guideSidebar/)
   for (const invalid of [[], ["/api"], ["a//b"], ["api/../guide"]]) {
     assert.throws(() => resolveTheme({ referenceScopes: invalid }), /referenceScopes/)
   }

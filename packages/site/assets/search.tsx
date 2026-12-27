@@ -1,4 +1,5 @@
 import { scoped, pageContext } from "./package-manager.ts"
+import { referenceSearch } from "./reference-search.ts"
 import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
 import type {
   Marked,
@@ -82,6 +83,7 @@ function Search(props: {
   onMount: (close: () => void) => void
 }) {
   const labels = readClientLabels()
+  const catalog = referenceSearch()
   const [open, setOpen] = createSignal(false)
   const [morph, setMorph] = createSignal<{
     style: ReturnType<typeof mobileSearchMorphStyle>
@@ -220,6 +222,12 @@ function Search(props: {
     setQuery(text)
     setResultCount(0)
     setQueryLocale(language)
+    if (catalog) {
+      const hits = await catalog.search(text, signal)
+      signal.throwIfAborted()
+      setResultCount(hits.length)
+      return hits
+    }
     const context = {
       ...props.context,
       ...pageContext(),
@@ -287,9 +295,13 @@ function Search(props: {
         onPointerEnter={prepareCommand}
         onFocus={prepareCommand}
         class={fumadocs ? "search-trigger" : undefined}
-        aria-label={fumadocs || uiSdk ? labels.search : undefined}
+        aria-label={catalog?.label ?? (fumadocs || uiSdk ? labels.search : undefined)}
       >
-        <SearchTriggerContent search={labels.search} searchDocs={labels.searchDocs} skin={skin}>
+        <SearchTriggerContent
+          search={labels.search}
+          searchDocs={catalog?.label ?? labels.searchDocs}
+          skin={skin}
+        >
           {fumadocs ? (
             <DialogShortcut class="shortcut" aria-hidden="true">
               {({ text }) =>
@@ -351,7 +363,10 @@ function Search(props: {
         )}
         <SectionSearch
           label={labels.searchQuery}
-          placeholder={fumadocs ? labels.search : labels.searchPlaceholder}
+          searchOnEmpty={!!catalog}
+          placeholder={
+            catalog?.placeholder ?? (fumadocs ? labels.search : labels.searchPlaceholder)
+          }
           initialQuery={props.draft?.query}
           inputRef={(element) => {
             const draft = props.draft

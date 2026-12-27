@@ -23,6 +23,8 @@ export interface SectionSearchOptions {
   label?: string
   placeholder?: string
   initialQuery?: string
+  /** Allow the source to suggest results before the first keystroke. */
+  searchOnEmpty?: boolean
   inputId?: string
   inputRef?(input: HTMLInputElement): void
   empty?(query: string): string
@@ -107,6 +109,8 @@ export interface SearchBehaviorOptions<Hit, Filters> {
     request: { signal: AbortSignal; filters: Filters | undefined },
   ): Promise<readonly Hit[]>
   initialQuery?: string
+  /** Allow the source to suggest results before the first keystroke. */
+  searchOnEmpty?: boolean
   filters?: Filters
   select?(hit: Hit): void
   events?: Omit<DocumentationClientEvents, "subject"> & {
@@ -151,7 +155,7 @@ export function createSearchStore<Hit, Filters = undefined>(
     if (disposed) return
     pending?.abort()
     resultsFromPublicScope = false
-    if (!text.trim()) {
+    if (!text.trim() && !options.searchOnEmpty) {
       pending = undefined
       update({ text, filters, results: [], status: "idle" })
       return
@@ -194,7 +198,8 @@ export function createSearchStore<Hit, Filters = undefined>(
       }
     },
     start() {
-      if (state.status === "idle" && state.text.trim()) return run(state.text, state.filters)
+      if (state.status === "idle" && (state.text.trim() || options.searchOnEmpty))
+        return run(state.text, state.filters)
     },
     query: (text: string) => run(text, state.filters),
     retry: () => run(state.text, state.filters),
@@ -203,8 +208,8 @@ export function createSearchStore<Hit, Filters = undefined>(
       if (!disposed && state.history.length) update({ history: [] })
     },
     select(hit: Hit) {
-      if (disposed || pending || !state.text.trim() || !state.results.includes(hit)) return
-      if (historyLimit > 0)
+      if (disposed || pending || !state.results.includes(hit)) return
+      if (historyLimit > 0 && state.text.trim())
         update({
           history: [state.text, ...state.history.filter((value) => value !== state.text)].slice(
             0,

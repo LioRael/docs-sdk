@@ -1,4 +1,4 @@
-import { usesReference } from "./reference-model.ts"
+import { usesReference, referenceSections, referenceNavigation } from "./reference-model.ts"
 import { referenceLayout } from "./react-reference-layout.ts"
 import { themeChromeAttributes } from "@docs-sdk-dev/core/theme"
 import { resolvePresentationLayout } from "@docs-sdk-dev/web/document"
@@ -81,7 +81,7 @@ function renderPage(
   const {
     canonicalDocument,
     document,
-    navigation,
+    navigation: siteNavigation,
     outline,
     lang,
     direction,
@@ -97,13 +97,46 @@ function renderPage(
     applicable,
     markdownHref,
   } = resolvePageState(input, documents, site, snapshot)
-  const presentation = resolveDocumentPresentation(document, navigation)
+  const presentation = resolveDocumentPresentation(document, siteNavigation)
   const scoped = themeFor(canonicalDocument, presentation.theme)
   const theme = scoped?.theme ?? baseTheme
   const reference = usesReference(document, assets.theme) && !resolveCustomDocsLayout(theme)
+  const sections = resolveCustomDocsLayout(theme)
+    ? undefined
+    : referenceSections(siteNavigation, documents, assets.theme, lang, reference, document.route)
+  const {
+    navigation,
+    navigationPreset,
+    chrome: configuredChrome,
+  } = referenceNavigation(
+    siteNavigation,
+    assets.theme,
+    presentation.sidebar,
+    theme.navigationPreset,
+    reference,
+    !!sections,
+  )
+  const switcher =
+    sections &&
+    element(
+      "div",
+      {
+        role: "navigation",
+        "aria-label": labels.primaryNavigation,
+        "data-reference-switch": "",
+        "data-docs-nav": "reference-switch",
+      },
+      sections.map((tab) =>
+        element(
+          "a",
+          { key: tab.href, href: tab.href, "aria-current": tab.current ? "true" : undefined },
+          tab.label,
+        ),
+      ),
+    )
   const scopeStyle = scopedTokenStyles(scoped, assets.themeConfig)
   const { auth } = site
-  const chrome = assets.theme?.chrome
+  const chrome = configuredChrome
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
   const quickstart = siteQuickstart(documents)
@@ -348,6 +381,17 @@ function renderPage(
           documents: documents.some(({ key }) => key === document.key) ? documents : [document],
         }).byDocument.get(document.key)!.metadata)
   const content = prepareReactCode(document, assets, theme, baseTheme)
+  const afterBrand = content.theme.slots?.["brand.after"]
+  const pageTheme = switcher
+    ? {
+        ...content.theme,
+        slots: {
+          ...content.theme.slots,
+          "brand.after": (props: import("@docs-sdk-dev/react/theme").ThemeRegionProps) =>
+            element(Fragment, null, afterBrand && element(afterBrand, props), switcher),
+        },
+      }
+    : content.theme
   const markup = renderToStaticMarkup(
     element(
       "html",
@@ -359,8 +403,8 @@ function renderPage(
         "data-docs-theme-scope": "",
         "data-docs-site-root": "",
         "data-docs-renderer": "react",
-        "data-docs-islands-site": islands ? "" : undefined,
-        "data-docs-islands-theme": islands ? "" : undefined,
+        "data-docs-islands-site": islands || reference ? "" : undefined,
+        "data-docs-islands-theme": islands || reference ? "" : undefined,
         "data-docs-preset": assets.theme?.preset,
         "data-docs-ui-motion-off":
           site.motion === false || assets.theme?.cssMode === "none" ? "" : undefined,
@@ -497,17 +541,21 @@ function renderPage(
               },
               theme: reference
                 ? {
-                    ...content.theme,
+                    ...pageTheme,
                     Layout: referenceLayout(
                       presentation.sidebar !== false && theme.Sidebar !== null,
                       theme.referenceEntry,
+                      theme.reference,
+                      switcher,
+                      assets.theme?.referenceStyle === "islands",
                     ),
                   }
-                : content.theme,
+                : pageTheme,
               siteTitle: site.title,
               access: auth,
               search,
               searchInLayout: !!(
+                (reference && theme.reference) ||
                 (native && view?.layout === "custom") ||
                 resolveCustomDocsLayout(
                   theme,
@@ -518,10 +566,7 @@ function renderPage(
               reading,
               presentation: assets.theme?.presentation,
               sidebarMode: site.sidebar ?? "all",
-              navigationPreset:
-                assets.theme?.navigationPreset ??
-                theme.navigationPreset ??
-                (reference || assets.theme?.skin === "fumadocs" ? "sidebar" : undefined),
+              navigationPreset,
               quickstart:
                 quickstart &&
                 element("a", { href: quickstart, className: "ui-quickstart" }, labels.quickstart),

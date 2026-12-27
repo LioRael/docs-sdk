@@ -10,7 +10,7 @@ export function createSearchBehavior<Hit, Filters = undefined>(
   const store = createSearchStore(options)
   const [state, setState] = createSignal(store.snapshot())
   store.subscribe(() => setState(store.snapshot()))
-  if (!isServer && options.initialQuery)
+  if (!isServer && (options.initialQuery || options.searchOnEmpty))
     queueMicrotask(() => {
       void store.start()
     })

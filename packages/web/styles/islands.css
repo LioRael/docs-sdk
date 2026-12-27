@@ -17,7 +17,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
 }
 /* docs:end-framework-shell */
 
-@scope (html[data-docs-islands-site][data-docs-preset="default"], [data-docs-theme-scope][data-docs-preset="default"]:not(html), html[data-docs-preset="default"] [data-docs-islands-shell][data-docs-theme-scope]:not([data-docs-preset])) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *) {
+@scope (html[data-docs-islands-site]:is([data-docs-preset="default"], [data-docs-preset="reference"]), [data-docs-theme-scope][data-docs-preset="default"]:not(html), html[data-docs-preset="default"] [data-docs-islands-shell][data-docs-theme-scope]:not([data-docs-preset])) to ([data-docs-theme-scope]:not(html), [data-docs-style-isolate], [data-docs-example-fallback] > *) {
   :scope {
     --islands-control-radius: 10px;
     --islands-component-radius: 8px;
@@ -1051,7 +1051,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
 
   /* docs:article */
   .prose {
-    :is(table, .table-scroll, [data-docs-api-endpoint], [data-docs-file-list], [data-slot="tree"]) {
+    :is([data-docs-api-endpoint], [data-docs-file-list], [data-slot="tree"]) {
       border: 0;
       border-radius: var(--islands-component-radius);
       background: var(--islands-block);
@@ -1059,12 +1059,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       box-shadow: none;
     }
 
-    :is(table, .table-scroll, [data-docs-api-endpoint]) {
+    [data-docs-api-endpoint] {
       --docs-reference-subtle: var(--muted);
       --docs-reference-ink: var(--fg);
-    }
-
-    [data-docs-api-endpoint] {
       --docs-reference-divider: var(--line);
     }
 
@@ -1531,6 +1528,16 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
   /* docs:end-article-tasks */
 
   /* docs:article-tables */
+  .prose :is(table, .table-scroll) {
+    --docs-reference-subtle: var(--muted);
+    --docs-reference-ink: var(--fg);
+    border: 0;
+    border-radius: var(--islands-component-radius);
+    background: var(--islands-block);
+    color: var(--fg);
+    box-shadow: none;
+  }
+
   .prose table {
     --islands-table-divider-width: 1px;
     --islands-table-divider-color: color-mix(in srgb, var(--fg) 22%, transparent);

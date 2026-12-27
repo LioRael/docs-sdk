@@ -300,6 +300,10 @@ export interface ThemeConfig {
   clientModule?: string
   /** Apply the reference browser to these document scopes and their descendants. */
   referenceScopes?: readonly string[]
+  /** Frame shared by the reference browser and its guide pages. Defaults to classic. */
+  referenceStyle?: "classic" | "islands"
+  /** Automatic guide directory on mixed sites. By default it appears for multiple guides. */
+  guideSidebar?: boolean | "auto"
   preset?: string
   skin?: "default" | "fumadocs"
   presets?: readonly ThemePreset[]
@@ -322,6 +326,8 @@ export interface ThemeConfig {
 export interface ResolvedTheme {
   preset: string
   referenceScopes?: readonly string[]
+  referenceStyle?: ThemeConfig["referenceStyle"]
+  guideSidebar?: ThemeConfig["guideSidebar"]
   skin: NonNullable<ThemeConfig["skin"]>
   appearance: Appearance
   density: Density
@@ -564,6 +570,8 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
   checkFields(config, "site.theme", [
     "preset",
     "referenceScopes",
+    "referenceStyle",
+    "guideSidebar",
     "presets",
     "skin",
     "appearance",
@@ -603,7 +611,10 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     )
       invalid("site.theme." + field, "expected an installed package name or public package subpath")
   }
-  const { referenceScopes } = config
+  const { referenceScopes, referenceStyle, guideSidebar } = config
+  if (referenceStyle !== undefined) choice(referenceStyle, ["classic", "islands"], "referenceStyle")
+  if (guideSidebar !== undefined && guideSidebar !== "auto" && typeof guideSidebar !== "boolean")
+    invalid("site.theme.guideSidebar", "expected true, false or auto")
   if (
     referenceScopes !== undefined &&
     (!Array.isArray(referenceScopes) ||
@@ -639,7 +650,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
   validateTokens(themeTokens, "theme.tokens")
   validateTokens(config.tokens, "site.theme.tokens")
   const layers: (ThemeTokens | undefined)[] = [
-    builtInPresets.get(preset),
+    builtInPresets.get(preset === "reference" && referenceStyle === "islands" ? "default" : preset),
     density === "compact"
       ? {
           spacing: {
@@ -725,6 +736,8 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
   return {
     preset,
     ...(referenceScopes && { referenceScopes }),
+    ...(referenceStyle && { referenceStyle }),
+    ...(guideSidebar !== undefined && { guideSidebar }),
     skin: choice(config.skin, ["default", "fumadocs"], "skin"),
     density,
     contrast,

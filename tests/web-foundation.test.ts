@@ -367,6 +367,27 @@ test("React access slots render only the status and account supplied by the host
   )
 })
 
+test("search suggestions are opt-in and never add blank queries to history", async () => {
+  const selected: string[] = []
+  const options = {
+    historyLimit: 3,
+    search: async (text: string) => [text.trim() || "suggestion"],
+    select: (item: string) => selected.push(item),
+  }
+  const regular = createSearchStore(options)
+  await regular.start()
+  await regular.query(" ")
+  assert.equal(regular.snapshot().status, "idle")
+  const catalog = createSearchStore({ ...options, searchOnEmpty: true })
+  await catalog.start()
+  assert.deepEqual(catalog.snapshot().results, ["suggestion"])
+  await catalog.query("join")
+  await catalog.query("")
+  catalog.select("suggestion")
+  assert.deepEqual(selected, ["suggestion"])
+  assert.deepEqual(catalog.snapshot().history, [])
+})
+
 test("the shared search store keeps stable snapshots and drops canceled and stale responses", async () => {
   const requests = new Map<string, { signal: AbortSignal; answer(values: string[]): void }>()
   const store = createSearchStore<string>({

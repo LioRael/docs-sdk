@@ -78,7 +78,11 @@ export function mount(signal: AbortSignal) {
   let preferEnd: ((targets: readonly Element[]) => Element | undefined) | undefined
   const spy = createScrollSpyBehavior({
     surface: document,
-    maxOffset: scrollRoot?.closest("[data-docs-reference]") ? 60 : undefined,
+    maxOffset: scrollRoot?.closest('[data-reference-kind="module"]')
+      ? 112
+      : scrollRoot?.closest("[data-docs-reference]")
+        ? 60
+        : undefined,
     ...(outlineRange && { preferredTarget: (targets) => preferEnd?.(targets) }),
     scrollRoot,
     signal,

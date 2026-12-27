@@ -1,3 +1,4 @@
+import { referenceSearch } from "./reference-search.ts"
 import { watchBrand, watchVisibility } from "./dimension-visibility.ts"
 import { createElement } from "react"
 import { createRoot } from "react-dom/client"
@@ -14,6 +15,7 @@ export function mountSearch(
   if (signal.aborted) return
   const index = search?.dataset.docsSearchIndex
   if (search && index) {
+    const catalog = referenceSearch()
     const host = search
     const fallback = Array.from(host.childNodes)
     const root = createRoot(host)
@@ -21,7 +23,9 @@ export function mountSearch(
     root.render(
       createElement(SearchDialog, {
         initialOpen: true,
-        label: host.dataset.docsSearchLabel,
+        label: catalog?.label ?? host.dataset.docsSearchLabel,
+        placeholder: catalog?.placeholder,
+        searchOnEmpty: !!catalog,
         locale: document.documentElement.lang,
         product: scope?.docsSearchProduct
           ? {
@@ -30,6 +34,7 @@ export function mountSearch(
             }
           : undefined,
         search: async (text, querySignal, options) => {
+          if (catalog) return catalog.search(text, querySignal)
           const { search } = await import("./search-index.ts")
           const context = JSON.parse(host.dataset.docsContext ?? "{}") as Record<string, string>
           const selected = scoped?.current()?.state.effective ?? context
