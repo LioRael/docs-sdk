@@ -1,0 +1,25 @@
+.changeset/steady-page-styles.md
+  s_c52e749dd8ff9e::t_fd25b87dd68930 1-5
+.github/workflows/ci.yml
+  s_c52e749dd8ff9e::t_3781dc6f24dbe6 25,42-44,70-74
+packages/site/assets/route-transition.ts
+  s_c52e749dd8ff9e::t_d195f6c6120c6b 397-402
+tests/site-style-planning.spec.ts
+  s_c52e749dd8ff9e::t_43d0593016e365 75-78,98,121,127-128,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c4a2d060251dd2aa3e770c8f9c756e9049bafe4f",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
