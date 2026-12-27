@@ -198,6 +198,32 @@ export interface ExampleStatusProps {
   readonly labels?: Labels
 }
 
+export interface ReferenceOptions {
+  brand?: string
+  logo?: string
+  home?: string
+  caption?: string
+  version?: string
+  links?: readonly { label: string; href: string }[]
+  repository?: { label: string; href: string }
+  modules?: readonly { group: string; label: string; href: string; count?: number }[]
+  title?: string
+  description?: string
+  kind?: "module" | "guide" | "changes"
+  entries?: readonly {
+    anchor: string
+    label: string
+    detail?: string
+    tone?: "added" | "removed"
+  }[]
+  filterLabel?: string
+  indexLabel?: string
+  navigationLabel?: string
+  searchLabel?: string
+  searchIndex?: { url: string; suggestions?: readonly string[]; placeholder?: string }
+  keywords?: readonly string[]
+}
+
 export type NativeDocsTheme<Node> = Partial<
   Record<RegionName, ((props: ThemeRegionProps<Node>) => Node) | null>
 > &
@@ -206,6 +232,7 @@ export type NativeDocsTheme<Node> = Partial<
     slots?: Partial<Record<ThemeSlot, ((props: ThemeRegionProps<Node>) => Node) | null>>
     /** Default navigation preset for this Site theme. The project configuration can override it. */
     navigationPreset?: ThemeConfig["navigationPreset"]
+    reference?: (document: DocsLayoutProps<Node>["document"]) => ReferenceOptions
     /** Customize the label and optional detail in a Site reference index without changing its link. */
     referenceEntry?(
       entry: OutlineItem & { route: string },

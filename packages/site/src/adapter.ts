@@ -656,6 +656,8 @@ export async function buildSiteAssets(
     skin,
     navigationPreset: design.navigationPreset,
     ...(design.referenceScopes && { referenceScopes: design.referenceScopes }),
+    ...(design.referenceStyle && { referenceStyle: design.referenceStyle }),
+    ...(design.guideSidebar !== undefined && { guideSidebar: design.guideSidebar }),
     ...(design.presentation && { presentation: design.presentation }),
     code: {
       light: design.light.code.syntax,

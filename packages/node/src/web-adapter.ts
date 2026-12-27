@@ -18,6 +18,8 @@ export type SiteRenderTheme = Pick<
   | "contrast"
   | "preset"
   | "referenceScopes"
+  | "referenceStyle"
+  | "guideSidebar"
   | "skin"
   | "chrome"
   | "navigationPreset"

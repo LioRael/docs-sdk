@@ -22443,6 +22443,380 @@
       ],
       "from": "Customize the label and optional detail in a Site reference index without changing its link.",
       "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-theme/ThemeConfig::property:guideSidebar"],
+      "from": "Automatic guide directory on mixed sites. By default it appears for multiple guides.",
+      "value": "混合站点的指南侧栏。默认有多篇可见指南时自动显示。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-theme/ThemeConfig::property:referenceStyle"],
+      "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
+      "value": "参考浏览器和指南页共用的外观，默认为 classic。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-theme/resolveTheme::property:().config.guideSidebar"
+      ],
+      "from": "Automatic guide directory on mixed sites. By default it appears for multiple guides.",
+      "value": "混合站点的指南侧栏。默认有多篇可见指南时自动显示。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-theme/resolveTheme::property:().config.referenceStyle"
+      ],
+      "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
+      "value": "参考浏览器和指南页共用的外观，默认为 classic。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/node-config/ThemeConfig::property:guideSidebar"],
+      "from": "Automatic guide directory on mixed sites. By default it appears for multiple guides.",
+      "value": "混合站点的指南侧栏。默认有多篇可见指南时自动显示。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/node-config/ThemeConfig::property:referenceStyle"],
+      "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
+      "value": "参考浏览器和指南页共用的外观，默认为 classic。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-client/SearchBehaviorOptions::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-client/SearchDialog::property:().props.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-client/SearchDialogProps::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-client/SectionSearch::property:().props.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-client/SectionSearchProps::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-client/createSearchStore::property:().options.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-client/useSearchBehavior::property:().options.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-search-dialog/SearchDialog::property:().props.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-search-dialog/SearchDialogProps::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-search/SearchBehaviorOptions::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-search/SearchDialog::property:().props.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-search/SearchDialogProps::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-search/SectionSearch::property:().props.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-search/SectionSearchProps::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-search/createSearchStore::property:().options.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-search/useSearchBehavior::property:().options.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/resolveTheme::property:().config.guideSidebar"
+      ],
+      "from": "Automatic guide directory on mixed sites. By default it appears for multiple guides.",
+      "value": "混合站点的指南侧栏。默认有多篇可见指南时自动显示。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/resolveTheme::property:().config.referenceStyle"
+      ],
+      "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
+      "value": "参考浏览器和指南页共用的外观，默认为 classic。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/resolveTheme::property:().config.guideSidebar"
+      ],
+      "from": "Automatic guide directory on mixed sites. By default it appears for multiple guides.",
+      "value": "混合站点的指南侧栏。默认有多篇可见指南时自动显示。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/resolveTheme::property:().config.referenceStyle"
+      ],
+      "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
+      "value": "参考浏览器和指南页共用的外观，默认为 classic。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-build/withWeb::property:().theme.guideSidebar"
+      ],
+      "from": "Automatic guide directory on mixed sites. By default it appears for multiple guides.",
+      "value": "混合站点的指南侧栏。默认有多篇可见指南时自动显示。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-build/withWeb::property:().theme.referenceStyle"
+      ],
+      "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
+      "value": "参考浏览器和指南页共用的外观，默认为 classic。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site-config/ThemeConfig::property:guideSidebar"],
+      "from": "Automatic guide directory on mixed sites. By default it appears for multiple guides.",
+      "value": "混合站点的指南侧栏。默认有多篇可见指南时自动显示。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site-config/ThemeConfig::property:referenceStyle"],
+      "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
+      "value": "参考浏览器和指南页共用的外观，默认为 classic。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search-behavior/createSearchBehavior::property:().options.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search-dialog/SearchDialog::property:().props.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search-dialog/SearchDialogProps::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search-ui/SectionSearch::property:().props.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search-ui/SectionSearchProps::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search/SearchBehaviorOptions::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search/SearchDialog::property:().props.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search/SearchDialogProps::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search/SectionSearch::property:().props.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search/SectionSearchProps::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search/createSearchBehavior::property:().options.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-search/createSearchStore::property:().options.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/resolveTheme::property:().config.guideSidebar"
+      ],
+      "from": "Automatic guide directory on mixed sites. By default it appears for multiple guides.",
+      "value": "混合站点的指南侧栏。默认有多篇可见指南时自动显示。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/resolveTheme::property:().config.referenceStyle"
+      ],
+      "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
+      "value": "参考浏览器和指南页共用的外观，默认为 classic。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-search-behavior/SearchBehaviorOptions::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-search-behavior/SectionSearchOptions::property:searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-search-behavior/createSearchStore::property:().options.searchOnEmpty"
+      ],
+      "from": "Allow the source to suggest results before the first keystroke.",
+      "value": "允许搜索源在用户输入前提供建议结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/scopedTokenStyles::property:().config.guideSidebar"
+      ],
+      "from": "Automatic guide directory on mixed sites. By default it appears for multiple guides.",
+      "value": "混合站点的指南侧栏。默认有多篇可见指南时自动显示。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/scopedTokenStyles::property:().config.referenceStyle"
+      ],
+      "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
+      "value": "参考浏览器和指南页共用的外观，默认为 classic。"
     }
   ]
 }

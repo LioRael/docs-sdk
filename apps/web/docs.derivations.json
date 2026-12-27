@@ -1198,7 +1198,7 @@
         "variant": "document:site/reference-theme@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "babc45c15c453826757041cf520ea73421f19b36281a57d3ff829847155813d2"
+        "revision": "d3461c74d69bdedde3c29eb7eeecb04df81b2e7c962da83c3a4acca3839d54e6"
       }
     },
     "document:site/search@locale=zh-CN": {

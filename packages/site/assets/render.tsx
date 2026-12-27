@@ -1,4 +1,4 @@
-import { usesReference } from "./reference-model.ts"
+import { usesReference, referenceSections, referenceNavigation } from "./reference-model.ts"
 import { referenceLayout } from "./reference-layout.tsx"
 import { controlMotionOffStyles } from "./motion-policy.ts"
 import { ContentsIcon, IslandsOutline } from "./islands-outline.tsx"
@@ -181,7 +181,7 @@ function defaultHtmlPage(
     direction,
     labels,
     clientLabels,
-    navigation,
+    navigation: siteNavigation,
     outline: baseOutline,
   } = resolvePageState(inputDocument, documents, site, snapshot)
   const {
@@ -191,18 +191,46 @@ function defaultHtmlPage(
     theme: groupTheme,
   } = resolveDocumentPresentation(
     { key: canonicalDocument.key, presentation: document.presentation },
-    navigation,
+    siteNavigation,
   )
   const scopedTheme = themeFor(canonicalDocument, groupTheme)
   const theme = scopedTheme ? { ...baseTheme, ...scopedTheme.theme } : baseTheme
   const reference = usesReference(document, assets.theme) && !resolveCustomDocsLayout(theme)
+  const sections = resolveCustomDocsLayout(theme)
+    ? undefined
+    : referenceSections(siteNavigation, documents, assets.theme, lang, reference, document.route)
+  const {
+    navigation,
+    navigationPreset,
+    chrome: configuredChrome,
+  } = referenceNavigation(
+    siteNavigation,
+    assets.theme,
+    sidebarSetting,
+    theme.navigationPreset,
+    reference,
+    !!sections,
+  )
+  const switcher = () =>
+    sections && (
+      <div
+        role="navigation"
+        aria-label={labels.primaryNavigation}
+        data-reference-switch=""
+        data-docs-nav="reference-switch"
+      >
+        {sections.map((tab) => (
+          <a href={tab.href} aria-current={tab.current ? "true" : undefined}>
+            {tab.label}
+          </a>
+        ))}
+      </div>
+    )
   const Icon = theme.NavigationIcon
   const navigationIcon = Icon ? (name: string) => createComponent(Icon, { name }) : undefined
   const scopedStyles = scopedTokenStyles(scopedTheme, assets.themeConfig)
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
-  const navigationPreset =
-    assets.theme?.navigationPreset ?? theme.navigationPreset ?? (reference ? "sidebar" : undefined)
   const automaticSidebar = navigationPreset === "sidebar" || assets.theme?.skin === "fumadocs"
   const {
     viewState,
@@ -219,7 +247,7 @@ function defaultHtmlPage(
     navigation,
     document.key,
     sidebarSetting,
-    assets.theme?.chrome,
+    configuredChrome,
     navigationPreset,
   )
   const navigationView = (name: string, options: ThemeNavigationOptions = {}) => {
@@ -525,7 +553,13 @@ function defaultHtmlPage(
     native?.view.layout === "custom"
       ? (native.page.Layout ?? themeLayout)
       : reference
-        ? referenceLayout(showSidebar, theme.referenceEntry)
+        ? referenceLayout(
+            showSidebar,
+            theme.referenceEntry,
+            theme.reference,
+            switcher,
+            assets.theme?.referenceStyle === "islands",
+          )
         : themeLayout
   const home = document.presentation?.layout === "home"
   const actions = home ? (document.presentation?.actions ?? []) : []
@@ -537,7 +571,6 @@ function defaultHtmlPage(
   const uiSdk = !fumadocs
   const islandsSite = uiSdk && useBuiltInStyles && !customLayout
   const islands = islandsSite && assets.theme?.preset === "default"
-  const configuredChrome = assets.theme?.chrome
   const chrome =
     islands && configuredChrome
       ? {
@@ -1158,6 +1191,7 @@ function defaultHtmlPage(
         </a>
       )}
       <Slot name="brand.after" />
+      {switcher()}
       {compose("brand")}
       {fumadocs && (
         <button
@@ -2219,9 +2253,9 @@ function defaultHtmlPage(
         dir={direction}
         data-docs-root="/"
         data-docs-site-root=""
-        data-docs-islands-site={islandsSite ? "" : undefined}
+        data-docs-islands-site={islandsSite || reference ? "" : undefined}
         data-docs-chrome-layout={islandsSite ? "" : undefined}
-        data-docs-islands-theme={islands ? "" : undefined}
+        data-docs-islands-theme={islands || reference ? "" : undefined}
         data-docs-ui-motion-off={
           site.motion === false || assets.theme?.cssMode === "none" ? "" : undefined
         }

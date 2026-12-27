@@ -125,8 +125,14 @@ export async function themeStyles(
   const presetStyles = split(presetSource, sharedFeatures)
   const documentStyles = documentComponents && split(documentComponents, sharedFeatures)
   const tokens = themeTokenStyles(theme)
-  const includeIslands = !frameworkShell || theme.preset === "default"
-  const needsGeist = !pruneFonts || !includeIslands || /\bGeist\b/i.test(tokens)
+  const includeIslands =
+    !frameworkShell || theme.preset === "default" || theme.preset === "reference"
+  const islandReference = theme.referenceStyle === "islands"
+  const needsGeist =
+    !pruneFonts ||
+    !includeIslands ||
+    (theme.preset === "reference" && !islandReference) ||
+    /\bGeist\b/i.test(tokens)
   const fontFiles = ["Geist", "Geist-Latin", "Geist-Mono", "Geist-Mono-Latin"]
   const fonts =
     theme.skin === "default" && needsGeist
@@ -154,8 +160,11 @@ export async function themeStyles(
           notice: `Geist: SIL Open Font License 1.1, see ./${noticeFile}`,
         }))
       : undefined
-  const islandsLayout =
-    theme.preset === "default" ? theme.light.layout : resolveTheme().light.layout
+  const islandsTheme =
+    theme.preset === "default"
+      ? theme
+      : resolveTheme({ contrast: theme.contrast, density: theme.density })
+  const islandsLayout = islandsTheme.light.layout
   const islands =
     includeIslands && theme.skin === "default"
       ? await Promise.all([
@@ -241,8 +250,15 @@ ${rules}
         ) +
         "}"
       : ""
+    // Only Classic replaces the article. Islands uses the same reader on both sides of the switcher.
+    const boundary =
+      feature === "article" &&
+      !islandReference &&
+      (theme.preset === "reference" || theme.referenceScopes)
+        ? themeScopeEnd("[data-reference-grid]")
+        : themeScopeEnd()
     const islandsCss = scoped
-      ? `@scope (html[data-docs-islands-site][data-docs-preset="default"])${themeScopeEnd} {` +
+      ? `@scope (html[data-docs-islands-site]:is([data-docs-preset="default"], [data-docs-preset="reference"]))${boundary} {` +
         islandsRules(
           scoped,
           islandsLayout.mobileBreakpoint,
@@ -258,8 +274,34 @@ ${rules}
         compileGeneratedStyle(islandsCss, { scopedNesting: true }),
     }
   })
+  let sectionStyles = ""
   if (theme.preset === "reference" || theme.referenceScopes) {
-    const css = (await readShared("internal/reference.css")).toString("utf8")
+    const stylesheet = islandReference ? "internal/reference-islands.css" : "internal/reference.css"
+    const source = (await readShared(stylesheet)).toString("utf8")
+    // A mixed site also needs the header controls on its guide pages.
+    const [header, layout] = source.split("/* docs:reference-layout */")
+    if (theme.referenceScopes) sectionStyles = siteThemeScope(header)
+    // The standalone catalog uses its own palette and typeface. Keep the native
+    // dialog on the Islands tokens even when it mounts inside that header.
+    const dialogTokens =
+      theme.preset === "reference" && !islandReference
+        ? `.ui-search-dialog {
+          ${(["elevated", "surface", "muted", "text", "border", "control"] as const)
+            .map(
+              (key) =>
+                `--docs-color-${key}:light-dark(${islandsTheme.light.colors[key]},${islandsTheme.dark.colors[key]});`,
+            )
+            .join("")}
+          --docs-typography-body:${islandsTheme.light.typography.body};
+          --docs-shape-panel-radius:${islandsTheme.light.shape.panelRadius};
+          --fg:var(--docs-color-text);
+          --muted:var(--docs-color-muted);
+          font-family:var(--docs-typography-body);
+          color:var(--fg);
+          letter-spacing:normal;
+        }`
+        : ""
+    const css = (islandReference && !theme.referenceScopes ? header : "") + layout + dialogTokens
     features.push({
       feature: "reference",
       css: compileGeneratedStyle(siteThemeScope(responsive(css)), { scopedNesting: true }),
@@ -295,13 +337,13 @@ ${rules}
     if (media) features.push({ feature: "article-rich-media", css: media.css + "\n" + css })
   }
   return {
-    base: styles(),
+    base: styles() + sectionStyles,
     features: features.flatMap(({ feature, css }) =>
       feature === "sidebar-disclosure" ? [] : [{ feature, css }],
     ),
     sidebarDisclosure: features.find(({ feature }) => feature === "sidebar-disclosure")?.css,
     islands,
-    documentComponents: documentStyles && styles(documentStyles),
+    documentComponents: documentStyles && styles(documentStyles) + sectionStyles,
     codeLines: "@layer docs.components { " + siteThemeScope(codeLines) + " }",
   }
 }

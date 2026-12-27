@@ -73,7 +73,7 @@ export function useSearchBehavior<Hit, Filters = undefined>(
         search: (text, request) => latest.current.search(text, request),
         select: (hit) => latest.current.select?.(hit),
       }),
-    [initialQuery, historyLimit],
+    [initialQuery, historyLimit, options.searchOnEmpty],
   )
   const snapshot = useSyncExternalStore(store.subscribe, store.snapshot, store.serverSnapshot)
   useEffect(() => {
@@ -162,6 +162,7 @@ export type SectionSearchProps = SectionSearchOptions & SectionSearchSlots<React
 export function SectionSearch(props: SectionSearchProps): ReactNode {
   const state = useSearchBehavior<SectionSearchHit>({
     initialQuery: props.initialQuery,
+    searchOnEmpty: props.searchOnEmpty,
     events: props.events,
     search: (text, { signal }) => props.search(text, signal),
     select: (hit) => props.navigate(hit.route),
