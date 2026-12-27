@@ -1,0 +1,36 @@
+tests/fixtures/framework-api.snapshot.json
+  s_7c0cd942c0ef2f::t_02f997682c1b55 32,48,76,105,108,148,224,231
+apps/web/docs.derivations.json
+  s_7c0cd942c0ef2f::t_b9be51ffc611fe 1089
+  s_7c0cd942c0ef2f::t_f50a47ac3b0c14 1196-1203
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_7c0cd942c0ef2f::t_f8dde45c58cfb5 7
+apps/web/content/pages/site/@locale=zh-CN/reference-theme.md
+  s_7c0cd942c0ef2f::t_58e7a7e9bd1f59 1-25
+apps/web/content/pages/site/appearance.md
+  s_7c0cd942c0ef2f::t_ed518036123adc 8
+apps/web/content/pages/site/reference-theme.md
+  s_7c0cd942c0ef2f::t_b2e5beed767e4f 1-26
+apps/web/content/products.navigation.ts
+  s_7c0cd942c0ef2f::t_cd378ce09c75b4 59
+packages/site/docs/site/appearance.md
+  s_7c0cd942c0ef2f::t_551021dfc684d3 3
+packages/site/docs/zh-CN/site/appearance.md
+  s_7c0cd942c0ef2f::t_9b88cf37c19661 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e23881621c920aa5572940f2563e5160f57128c3",
+  "prompts": {},
+  "sessions": {
+    "s_7c0cd942c0ef2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b804-c843-7f12-9924-3f4f90865c91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
