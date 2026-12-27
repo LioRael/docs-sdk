@@ -298,3 +298,23 @@ test("brand seeds keep readable surfaces and honor individual semantic overrides
   )
   assert.throws(() => resolveTheme({ chrome: { tree: { view: "guides", depth: -1 } } }), /depth/)
 })
+
+test("Reference is opt-in and validates the scope boundary", () => {
+  const reference = resolveTheme({
+    preset: "reference",
+    tokens: { layout: { sidebarWidth: "270px" } },
+  })
+  assert.equal(reference.light.layout.sidebarWidth, "270px")
+  assert.equal(reference.dark.layout.outlineWidth, "390px")
+  const scopes = ["api/client", "lib"]
+  assert.deepEqual(resolveTheme({ referenceScopes: scopes }).referenceScopes, scopes)
+  assert.equal(resolveTheme().referenceScopes, undefined)
+  for (const invalid of [[], ["/api"], ["a//b"], ["api/../guide"]]) {
+    assert.throws(() => resolveTheme({ referenceScopes: invalid }), /referenceScopes/)
+  }
+  assert.throws(
+    () => resolveTheme({ preset: "reference", referenceScopes: scopes }),
+    /referenceScopes/,
+  )
+  assert.throws(() => resolveTheme({ preset: "reference", skin: "fumadocs" }), /skin/)
+})

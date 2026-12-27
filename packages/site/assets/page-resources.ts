@@ -8,6 +8,7 @@ export function planPageResources(
   assets: SitePageRenderInput["assets"],
   options: {
     native?: { module: string; interactive?: boolean }
+    reference?: boolean
     customRenderers: boolean
     restricted: boolean
     inlineExamples: boolean
@@ -29,6 +30,7 @@ export function planPageResources(
   const availableFeatures = Object.values(assets.featureStyles ?? {})
   const customFeatures = availableFeatures.filter(
     (feature) =>
+      feature !== "reference" &&
       feature !== "code-lines" &&
       feature !== "dimension-motion" &&
       feature !== "dimension-motion-outline" &&
@@ -52,6 +54,7 @@ export function planPageResources(
       feature !== "sidebar-document-components-callout" &&
       feature !== "search-overlay",
   )
+  if (options.reference) features.add("reference")
   let diagram = false
   if (options.dimensions) features.add("dimensions")
   if (options.repository) features.add("repository")

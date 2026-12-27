@@ -298,6 +298,8 @@ export interface ThemeConfig {
   module?: string
   /** Optional lazily mounted browser enhancement from an installed package. */
   clientModule?: string
+  /** Apply the reference browser to these document scopes and their descendants. */
+  referenceScopes?: readonly string[]
   preset?: string
   skin?: "default" | "fumadocs"
   presets?: readonly ThemePreset[]
@@ -319,6 +321,7 @@ export interface ThemeConfig {
 }
 export interface ResolvedTheme {
   preset: string
+  referenceScopes?: readonly string[]
   skin: NonNullable<ThemeConfig["skin"]>
   appearance: Appearance
   density: Density
@@ -332,6 +335,31 @@ export interface ResolvedTheme {
 }
 
 const builtInPresets = new Map<string, ThemeTokens>([
+  [
+    "reference",
+    {
+      ...paletteTokens({ palette: "slate" }),
+      colors: {
+        canvas: { light: "#f5f5f7", dark: "#131416" },
+        elevated: { light: "#ffffff", dark: "#1a1b1d" },
+        text: { light: "#191a20", dark: "#f4f4f5" },
+        muted: { light: "#595c66", dark: "#b4b6c3" },
+        border: { light: "#e7e7eb", dark: "#313236" },
+        accent: { light: "#355bc4", dark: "#96b4ff" },
+      },
+      layout: {
+        sidebarWidth: "252px",
+        outlineWidth: "390px",
+        contentWidth: "810px",
+        headerHeight: "72px",
+        columnGap: "8px",
+        mobileBreakpoint: "720px",
+        narrowBreakpoint: "960px",
+      },
+      typography: { titleSize: "32px", sectionSize: "24px", codeSize: "14px" },
+      shape: { panelRadius: "18px" },
+    },
+  ],
   [
     "default",
     {
@@ -535,6 +563,7 @@ export function defineTokens(preset: ThemePreset): ThemePreset {
 export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens): ResolvedTheme {
   checkFields(config, "site.theme", [
     "preset",
+    "referenceScopes",
     "presets",
     "skin",
     "appearance",
@@ -574,6 +603,18 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     )
       invalid("site.theme." + field, "expected an installed package name or public package subpath")
   }
+  const { referenceScopes } = config
+  if (
+    referenceScopes !== undefined &&
+    (!Array.isArray(referenceScopes) ||
+      !referenceScopes.length ||
+      referenceScopes.some(
+        (scope) =>
+          typeof scope !== "string" ||
+          scope.split("/").some((part: string) => !part.trim() || part === "." || part === ".."),
+      ))
+  )
+    invalid("site.theme.referenceScopes", "expected nonempty document scope paths")
   const presets = new Map<string, ThemeTokens | undefined>()
   if (config.presets !== undefined && !Array.isArray(config.presets))
     invalid("site.theme.presets", "expected an array")
@@ -584,6 +625,13 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     presets.set(preset.id, preset.tokens)
   }
   const preset = config.preset === undefined ? "default" : config.preset
+  if (preset === "reference" && referenceScopes)
+    invalid(
+      "site.theme.referenceScopes",
+      "use the reference preset for all pages or referenceScopes for selected scopes",
+    )
+  if ((preset === "reference" || referenceScopes) && config.skin === "fumadocs")
+    invalid("site.theme.skin", "the reference browser uses the default skin")
   if (!builtInPresets.has(preset) && !presets.has(preset))
     invalid("site.theme.preset", "unknown preset " + String(preset))
   const density = choice(config.density, ["comfortable", "compact"], "density")
@@ -676,6 +724,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
   }
   return {
     preset,
+    ...(referenceScopes && { referenceScopes }),
     skin: choice(config.skin, ["default", "fumadocs"], "skin"),
     density,
     contrast,

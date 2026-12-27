@@ -1,3 +1,5 @@
+import { usesReference } from "./reference-model.ts"
+import { referenceLayout } from "./react-reference-layout.ts"
 import { themeChromeAttributes } from "@docs-sdk-dev/core/theme"
 import { resolvePresentationLayout } from "@docs-sdk-dev/web/document"
 import type { ThemeDimensionOptions } from "@docs-sdk-dev/web/theme"
@@ -98,6 +100,7 @@ function renderPage(
   const presentation = resolveDocumentPresentation(document, navigation)
   const scoped = themeFor(canonicalDocument, presentation.theme)
   const theme = scoped?.theme ?? baseTheme
+  const reference = usesReference(document, assets.theme) && !resolveCustomDocsLayout(theme)
   const scopeStyle = scopedTokenStyles(scoped, assets.themeConfig)
   const { auth } = site
   const chrome = assets.theme?.chrome
@@ -134,6 +137,7 @@ function renderPage(
       },
     )
   const islands =
+    !reference &&
     assets.theme?.preset === "default" &&
     assets.theme.skin === "default" &&
     assets.theme.cssMode === "extend" &&
@@ -150,6 +154,7 @@ function renderPage(
       chrome?.scrollToTop,
     )
   const resources = planPageResources(document, assets, {
+    reference,
     outlineRange: islands && outlineTop,
     presentation:
       resolvePresentationLayout(document, {
@@ -310,6 +315,7 @@ function renderPage(
       : rendered
   }
   const softNavigation =
+    !reference &&
     applicable &&
     !auth?.dynamic &&
     !view &&
@@ -489,7 +495,15 @@ function renderPage(
                 persistence: site.persistenceId ? { projectId: site.persistenceId } : undefined,
                 ...(auth?.dynamic && { private: true as const }),
               },
-              theme: content.theme,
+              theme: reference
+                ? {
+                    ...content.theme,
+                    Layout: referenceLayout(
+                      presentation.sidebar !== false && theme.Sidebar !== null,
+                      theme.referenceEntry,
+                    ),
+                  }
+                : content.theme,
               siteTitle: site.title,
               access: auth,
               search,
@@ -507,7 +521,7 @@ function renderPage(
               navigationPreset:
                 assets.theme?.navigationPreset ??
                 theme.navigationPreset ??
-                (assets.theme?.skin === "fumadocs" ? "sidebar" : undefined),
+                (reference || assets.theme?.skin === "fumadocs" ? "sidebar" : undefined),
               quickstart:
                 quickstart &&
                 element("a", { href: quickstart, className: "ui-quickstart" }, labels.quickstart),

@@ -4,7 +4,7 @@ import type { ResolvedPresentationItem } from "./presentation.js"
 import type { Labels } from "./labels-runtime.js"
 import type { Document } from "@docs-sdk-dev/core"
 import type { PageModel, RuntimeVisibility } from "./runtime.js"
-import type { Navigation } from "@docs-sdk-dev/core"
+import type { Navigation, OutlineItem } from "@docs-sdk-dev/core"
 import { composeTheme, type ThemeContent } from "./renderers.js"
 import type { ThemeConfig, ThemeTokens } from "@docs-sdk-dev/core/theme"
 
@@ -148,6 +148,8 @@ export function docsLayoutMode(home: boolean, full = false) {
 }
 
 export interface DocsLayoutProps<Node> {
+  /** The visible document outline, after applying the presentation and TOC settings. */
+  outline?: readonly OutlineItem[]
   document: Pick<
     Document,
     | "identity"
@@ -204,6 +206,10 @@ export type NativeDocsTheme<Node> = Partial<
     slots?: Partial<Record<ThemeSlot, ((props: ThemeRegionProps<Node>) => Node) | null>>
     /** Default navigation preset for this Site theme. The project configuration can override it. */
     navigationPreset?: ThemeConfig["navigationPreset"]
+    /** Customize the label and optional detail in a Site reference index without changing its link. */
+    referenceEntry?(
+      entry: OutlineItem & { route: string },
+    ): { label?: string; detail?: string } | undefined
     tokens?: ThemeTokens
     /** In Site, wait for the document markup before capturing an incoming view transition. */
     blockPaintUntilDocumentReady?: boolean

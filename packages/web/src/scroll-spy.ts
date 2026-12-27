@@ -11,6 +11,8 @@ import {
 export function createScrollSpyBehavior(options: {
   surface: Document | HTMLElement
   scrollRoot?: HTMLElement
+  /** Limit the activation line for compact lists of adjacent headings. */
+  maxOffset?: number
   links(): HTMLAnchorElement[]
   target?(anchor: string): Element | null
   preferredTarget?(targets: readonly Element[]): Element | undefined
@@ -30,8 +32,11 @@ export function createScrollSpyBehavior(options: {
   let activeAnchor: string | undefined
   function update() {
     frame = 0
+    if (scrollRoot?.inert) return
     const cutoff = scrollRoot
-      ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop + scrollRoot.clientHeight / 4
+      ? scrollRoot.getBoundingClientRect().top +
+        scrollRoot.clientTop +
+        Math.min(scrollRoot.clientHeight / 4, options.maxOffset ?? Infinity)
       : win.innerHeight / 4
     const current =
       options.preferredTarget?.(ordered) ??

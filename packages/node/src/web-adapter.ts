@@ -17,6 +17,7 @@ export type SiteRenderTheme = Pick<
   | "density"
   | "contrast"
   | "preset"
+  | "referenceScopes"
   | "skin"
   | "chrome"
   | "navigationPreset"
@@ -24,6 +25,7 @@ export type SiteRenderTheme = Pick<
 > & { code: CodePresentation; cssMode?: ResolvedTheme["cssMode"] }
 
 export type SiteStyleFeature =
+  | "reference"
   | "twoslash"
   | "image-zoom"
   | "page-actions"

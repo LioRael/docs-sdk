@@ -1,3 +1,5 @@
+import { usesReference } from "./reference-model.ts"
+import { referenceLayout } from "./reference-layout.tsx"
 import { controlMotionOffStyles } from "./motion-policy.ts"
 import { ContentsIcon, IslandsOutline } from "./islands-outline.tsx"
 import { themeChromeAttributes, type ChromeRegion, type ChromeItem } from "@docs-sdk-dev/core/theme"
@@ -193,12 +195,14 @@ function defaultHtmlPage(
   )
   const scopedTheme = themeFor(canonicalDocument, groupTheme)
   const theme = scopedTheme ? { ...baseTheme, ...scopedTheme.theme } : baseTheme
+  const reference = usesReference(document, assets.theme) && !resolveCustomDocsLayout(theme)
   const Icon = theme.NavigationIcon
   const navigationIcon = Icon ? (name: string) => createComponent(Icon, { name }) : undefined
   const scopedStyles = scopedTokenStyles(scopedTheme, assets.themeConfig)
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
-  const navigationPreset = assets.theme?.navigationPreset ?? theme.navigationPreset
+  const navigationPreset =
+    assets.theme?.navigationPreset ?? theme.navigationPreset ?? (reference ? "sidebar" : undefined)
   const automaticSidebar = navigationPreset === "sidebar" || assets.theme?.skin === "fumadocs"
   const {
     viewState,
@@ -518,7 +522,11 @@ function defaultHtmlPage(
   const bare = native?.view.layout === false
   const themeLayout = resolveCustomDocsLayout(theme, full)
   const customLayout =
-    native?.view.layout === "custom" ? (native.page.Layout ?? themeLayout) : themeLayout
+    native?.view.layout === "custom"
+      ? (native.page.Layout ?? themeLayout)
+      : reference
+        ? referenceLayout(showSidebar, theme.referenceEntry)
+        : themeLayout
   const home = document.presentation?.layout === "home"
   const actions = home ? (document.presentation?.actions ?? []) : []
   const { edit, repository } = siteDocumentLinks(document, site)
@@ -717,10 +725,11 @@ function defaultHtmlPage(
     (hasOutlineActions || hasOutlineSupplement)
   const quickstartHref = uiSdk ? siteQuickstart(documents) : undefined
   const pageResources = planPageResources(document, assets, {
+    reference,
     native: native?.view,
     customRenderers: !!(
       localPage ||
-      customLayout ||
+      (customLayout && !reference) ||
       renderers ||
       theme.islandPreviews ||
       theme.Header ||
@@ -1221,7 +1230,7 @@ function defaultHtmlPage(
               </div>
             )}
             {islandsSite && appearanceSlot("header")}
-            {!customLayout && searchControl()}
+            {(!customLayout || reference) && searchControl()}
             {!placed.has("repository") && repoLink()}
             {compose("actions")}
           </Slot>
@@ -2134,6 +2143,7 @@ function defaultHtmlPage(
   const themeLayoutContent = Layout
     ? () => (
         <DocsLayout
+          outline={toc ? outline : []}
           surface="page"
           theme={full ? { FullLayout: Layout } : { Layout }}
           full={full}
