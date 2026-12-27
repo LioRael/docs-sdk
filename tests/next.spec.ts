@@ -94,6 +94,14 @@ test.afterAll(async () => {
 
 test("Next restores derived instance state in its native App Router document", async ({ page }) => {
   await expectDocumentSession(page, origin + "/guide/document-session/")
+  // Document controls must remain in normal article flow, not overlap the docked search and dimension rows.
+  await expect(
+    page.locator("main").getByRole("button", { name: "Restore instance state" }),
+  ).toBeVisible()
+  await expect(page.locator(".bar").getByRole("link", { name: "GitHub" })).toBeVisible()
+  await expect(
+    page.locator(".bar").getByRole("button", { name: "Search documentation" }),
+  ).toBeVisible()
 })
 
 test("Next publishes RSC static routes, Reader Markdown and a private request-time page", async ({
