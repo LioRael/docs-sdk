@@ -1,0 +1,23 @@
+.changeset/follow-current-outline.md
+  s_26601fccf225ab::t_f98d3aa02aa25e 1-5
+packages/site/assets/outline.ts
+  s_26601fccf225ab::t_30029a2d8956b2 9-57,59-63
+tests/site-outline-parity.spec.ts
+  s_26601fccf225ab::t_57116d2226d2be 37-44,115-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0f741eff46025f285a6a7f2653f2ded90e214f8",
+  "prompts": {},
+  "sessions": {
+    "s_26601fccf225ab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe5-52f0-72b1-8f9e-f02745d5a60a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
