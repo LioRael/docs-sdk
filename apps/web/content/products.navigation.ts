@@ -56,6 +56,7 @@ export default defineNavigation([
           pages(
             "site/appearance",
             "site/sketch",
+            "site/reference-theme",
             "site/presentation",
             "site/tokens/reference",
             "site/search",
