@@ -394,8 +394,12 @@ async function prepareStylesheets(
   return () => {
     signal.removeEventListener("abort", discard)
     signal.throwIfAborted()
-    // Moving existing stylesheet nodes can begin a new fetch and temporarily remove their rules.
-    for (const { link, media } of staged) link.media = media
+    // Changing the link's media attribute can refetch the CSS in WebKit. Activate
+    // the loaded rules in place before removing the previous page's styles.
+    for (const { link, media } of staged) {
+      if (link.sheet) link.sheet.media.mediaText = media || "all"
+      else link.media = media
+    }
     // Activated Vite example modules reuse the stylesheets that were loaded for their first frame.
     for (const link of current)
       if (!incoming.has(link) && !link.hasAttribute("data-docs-example-style")) link.remove()
