@@ -34,6 +34,14 @@ ${"Install the package.\n\n".repeat(30)}
           "# Usage\n\n## Reading\n\nText.\n\n## Writing\n\nMore.",
         )
         await writeFile(join(root, "content/guide/index.md"), "# Guide catalog")
+        await writeFile(
+          join(root, "content/guide/long.md"),
+          "# Reference\n\n" +
+            Array.from(
+              { length: 60 },
+              (_, i) => `## Item ${i}\n\n${"Description.\n\n".repeat(10)}`,
+            ).join("\n"),
+        )
         await buildSite(root)
         server = await servePreview(root, { host: "127.0.0.1", port: 0 })
         await page.emulateMedia({ reducedMotion: "reduce" })
@@ -104,6 +112,28 @@ ${"Install the package.\n\n".repeat(30)}
           /usage.*\.md/,
         )
         await expect(compact.locator(".edit")).toHaveAttribute("href", /edit\/.*usage\.md/)
+
+        await page.setViewportSize({ width: 1280, height: 650 })
+        await page.goto(new URL("/guide/long/", server.url).href)
+        const article = page.locator("main")
+        const goTo = async (index: number) => {
+          const link = toc.locator(`a[href="#item-${index}"]`)
+          const position = await article.evaluate((pane, id) => {
+            const heading = pane.querySelector(id)!
+            pane.scrollTop +=
+              heading.getBoundingClientRect().top - pane.getBoundingClientRect().top - 40
+            return pane.scrollTop
+          }, `#item-${index}`)
+          await expect(link).toHaveAttribute("aria-current", "location")
+          await expect(link).toBeInViewport({ ratio: 1, timeout: 2500 })
+          expect(await article.evaluate((pane) => pane.scrollTop)).toBe(position)
+        }
+        await goTo(48)
+        await goTo(3)
+        await goTo(39)
+        await page.setViewportSize({ width: 390, height: 800 })
+        await compact.locator("summary").click()
+        await expect(compact.locator('a[aria-current="location"]')).toBeInViewport({ ratio: 1 })
       } finally {
         await server?.close()
         await rm(root, { recursive: true, force: true })

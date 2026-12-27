@@ -6,7 +6,61 @@ import { mountConfiguredOutlineDock } from "./outline-dock-entry.ts"
 import { outlineTitle } from "./outline-title.ts"
 import { outlineRange } from "virtual:docs-client-features"
 
+// Move only the outline's own scrollport. scrollIntoView can also move the reading pane.
+function followOutline(panel: HTMLElement, signal: AbortSignal) {
+  function reveal() {
+    const height = panel.clientHeight
+    if (!height || panel.scrollHeight <= height || panel.inert) return
+    const current = panel.querySelector<HTMLElement>('[data-docs-toc] a[aria-current="location"]')
+    const range = panel.querySelectorAll<HTMLElement>("[data-docs-toc] a[data-viewport-active]")
+    const active = current ?? range[0]
+    if (!active) {
+      panel.scrollTop = 0
+      return
+    }
+    const rect = active.getBoundingClientRect()
+    if (!rect.height) return
+    const top = panel.getBoundingClientRect().top + panel.clientTop
+    const margin = Math.min(rect.height * 1.5, height / 6)
+    let start = Math.min(rect.top, range[0]?.getBoundingClientRect().top ?? rect.top)
+    let end = Math.max(
+      rect.bottom,
+      range[range.length - 1]?.getBoundingClientRect().bottom ?? rect.bottom,
+    )
+    // A dense page can highlight more headings than fit. Keep the current one in view.
+    if (end - start > height - 2 * margin) {
+      start = rect.top
+      end = rect.bottom
+    }
+    const before = start - top - margin
+    const after = end - top - height + margin
+    if (before < -1 || after > 1) panel.scrollTop += before < -1 ? before : after
+  }
+  // A compact outline can open or change size without a change of heading.
+  const resize = new ResizeObserver(reveal)
+  resize.observe(panel)
+  const changes = new MutationObserver(reveal)
+  changes.observe(panel, {
+    attributes: true,
+    attributeFilter: ["aria-current", "data-viewport-active"],
+    subtree: true,
+  })
+  signal.addEventListener(
+    "abort",
+    () => {
+      resize.disconnect()
+      changes.disconnect()
+    },
+    { once: true },
+  )
+}
+
 export function mount(signal: AbortSignal) {
+  for (const panel of document.querySelectorAll<HTMLElement>(
+    '[data-slot="docs-outline"], [data-docs-compact-outline] > nav',
+  )) {
+    if (panel.querySelector("[data-docs-toc]")) followOutline(panel, signal)
+  }
   const scrollRoot = siteReadingPane()
   const details = document.querySelector<HTMLDetailsElement>("[data-docs-compact-outline]")
   if (details) {
