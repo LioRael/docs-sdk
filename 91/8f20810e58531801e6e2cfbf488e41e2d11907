@@ -1,0 +1,81 @@
+packages/site/assets/mount-chrome.ts
+  s_7c0cd942c0ef2f::t_d26c86f4f40562 7-8
+packages/site/assets/reference-client.ts
+  s_7c0cd942c0ef2f::t_d26c86f4f40562 1-2,6-39,41-43,45-51,53-54,56-58,60-64,66-69,71-86,88,90-91,94-109,111-112,114-116,118-120,122-123,125,127-129,131-133
+  s_7c0cd942c0ef2f::t_4317c8a60ebcbb 3-5,40,44,52,55,59,65,70,87,89,92-93,110,113,117,121,124,126,130
+packages/site/assets/reference-layout.tsx
+  s_7c0cd942c0ef2f::t_24082131cf0462 9-45
+  s_7c0cd942c0ef2f::t_f795d460094635 1-8,46-50
+.changeset/reference-browser.md
+  s_7c0cd942c0ef2f::t_a457302502f9e4 1-10
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_7c0cd942c0ef2f::t_c1a8287f933c44 29-46
+apps/web/content/pages/site/appearance.md
+  s_7c0cd942c0ef2f::t_5dcf414b635835 30-47
+apps/web/docs.derivations.json
+  s_26601fccf225ab::t_37a93cd95ffdcc 1089
+packages/core/src/theme.ts
+  s_7c0cd942c0ef2f::t_6cf08a9731c633 301-302,324,338-362,566,606-617,628-634,727
+packages/node/src/web-adapter.ts
+  s_7c0cd942c0ef2f::t_383cf6538afa4f 20,28
+packages/react/src/server.ts
+  s_7c0cd942c0ef2f::t_4961e4b080dad6 853
+packages/site/assets/outline.ts
+  s_7c0cd942c0ef2f::t_cf803bc76f9fe3 81
+packages/site/assets/page-resources.ts
+  s_7c0cd942c0ef2f::t_51746de6ac74d4 11,33,57
+packages/site/assets/react-reference-layout.ts
+  s_7c0cd942c0ef2f::t_ace0b9001bcfa7 1-71
+packages/site/assets/react-render.ts
+  s_7c0cd942c0ef2f::t_ce49542cb37a14 1-2,103,140,157,318,498-506,524
+packages/site/assets/reference-model.ts
+  s_7c0cd942c0ef2f::t_b846dfaa4a824f 1-57
+packages/site/assets/render.tsx
+  s_7c0cd942c0ef2f::t_d7aef1612fb945 1-2,198,204-205,525-529,728,732,1233,2146
+packages/site/docs/site/appearance.md
+  s_26601fccf225ab::t_e726574a8084ea 25-42
+packages/site/docs/zh-CN/site/appearance.md
+  s_26601fccf225ab::t_5b45e3a10e148d 25-42
+packages/site/src/adapter-theme.ts
+  s_7c0cd942c0ef2f::t_efceadbe6828d9 261-267
+packages/site/src/adapter.ts
+  s_7c0cd942c0ef2f::t_3b517f1e73641c 658
+packages/solid/src/theme.tsx
+  s_7c0cd942c0ef2f::t_c4f62eb13ffdaa 120-122
+packages/web/package.json
+  s_7c0cd942c0ef2f::t_945986714b098c 256
+packages/web/src/scroll-spy.ts
+  s_7c0cd942c0ef2f::t_09154d57d1c342 14-15,35,37-39
+packages/web/src/theme.ts
+  s_7c0cd942c0ef2f::t_300ed4fe904ab2 7,151-152,209-212
+packages/web/styles/reference.css
+  s_7c0cd942c0ef2f::t_705b83aa61902c 1-335
+tests/reference-theme.spec.ts
+  s_7c0cd942c0ef2f::t_bffb8756ead7d3 1-114
+tests/theme.test.ts
+  s_7c0cd942c0ef2f::t_475275d3380bdc 301-320
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "918f20810e58531801e6e2cfbf488e41e2d11907",
+  "prompts": {},
+  "sessions": {
+    "s_26601fccf225ab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe5-52f0-72b1-8f9e-f02745d5a60a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_7c0cd942c0ef2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b804-c843-7f12-9924-3f4f90865c91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
