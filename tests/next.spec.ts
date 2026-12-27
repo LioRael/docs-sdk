@@ -506,6 +506,24 @@ test("Next hydrates the shared appearance control with a saved preference", asyn
   expect(errors).toEqual([])
 })
 
+test("Next keeps the Islands repository action free of fallback UI SDK paint", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(origin + "/guide/start")
+  const repository = page.locator(".bar").getByRole("link", { name: "GitHub" })
+  const appearance = page.getByRole("group", { name: "Appearance" })
+
+  for (const mode of ["Light", "Dark"]) {
+    await appearance.getByRole("button", { name: mode }).click()
+    await expect(repository).toHaveCSS("border-top-width", "0px")
+    await expect(repository).toHaveCSS("border-radius", "10px")
+    await expect(repository).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await repository.hover()
+    await expect(repository).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await expect(repository).toHaveCSS("border-top-width", "0px")
+    await page.mouse.move(800, 100)
+  }
+})
+
 test("Next uses the Islands rail, article and drawer for outline appearance", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(origin + "/guide/runtime")

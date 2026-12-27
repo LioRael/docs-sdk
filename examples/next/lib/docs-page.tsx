@@ -82,6 +82,15 @@ export function renderDocsPage(page: PresentedPage | null) {
         islandPreviews={islandPreviews}
         appearance={runtime ? "outline" : undefined}
         theme={reference ? referenceTheme : siteTheme}
+        headerActions={
+          <a
+            className="ui-repository"
+            href="https://github.com/LioRael/docs-sdk"
+            aria-label="GitHub"
+          >
+            Git
+          </a>
+        }
         search={
           <>
             <SearchDialog endpoint="/api/search" />
