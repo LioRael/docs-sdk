@@ -21945,6 +21945,504 @@
       "path": ["descriptions", "symbol:reference/web-sketch/sketchTokens"],
       "from": "Cotton paper in light mode and warm charcoal in dark mode, with the pastel inks of the icon set as accents.\nBody text keeps the Islands sans serif so long pages stay easy to read.",
       "value": "浅色模式用棉纸色，深色模式用暖炭灰，点缀色取自图标的柔和墨色。正文保留 Islands 的无衬线字体，方便阅读长文。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-theme/ThemeConfig::property:referenceScopes"],
+      "from": "Apply the reference browser to these document scopes and their descendants.",
+      "value": "为指定的文档范围及其子范围启用 Reference 浏览器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-theme/resolveTheme::property:().config.referenceScopes"
+      ],
+      "from": "Apply the reference browser to these document scopes and their descendants.",
+      "value": "为指定的文档范围及其子范围启用 Reference 浏览器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/node-config/ThemeConfig::property:referenceScopes"
+      ],
+      "from": "Apply the reference browser to these document scopes and their descendants.",
+      "value": "为指定的文档范围及其子范围启用 Reference 浏览器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-outline/createScrollSpyBehavior::property:().options.maxOffset"
+      ],
+      "from": "Limit the activation line for compact lists of adjacent headings.",
+      "value": "限制滚动时判定当前标题的参考线与容器顶部的距离，适用于标题间距较小的列表。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-server/DocsLayout::property:().__0.outline"],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-server/DocsLayoutProps::property:outline"],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/ReactDocsTheme::property:EmbeddedLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/ReactDocsTheme::property:FullLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/ReactDocsTheme::property:Layout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/ReactDocsTheme::property:referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/ReactDocsTheme::property:referenceEntry().entry.hidden"
+      ],
+      "from": "The heading is in a document State branch that starts hidden. Hosts show the entry with its heading.",
+      "value": "标题位于初始隐藏的文档 State 分支中。宿主在显示标题时一并显示对应的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/defineTheme::property:().__0.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/resolveTheme::property:().config.referenceScopes"
+      ],
+      "from": "Apply the reference browser to these document scopes and their descendants.",
+      "value": "为指定的文档范围及其子范围启用 Reference 浏览器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/uiSdkTheme::property:EmbeddedLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/uiSdkTheme::property:FullLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/uiSdkTheme::property:Layout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-server/uiSdkTheme::property:referenceEntry"],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/uiSdkTheme::property:referenceEntry().entry.hidden"
+      ],
+      "from": "The heading is in a document State branch that starts hidden. Hosts show the entry with its heading.",
+      "value": "标题位于初始隐藏的文档 State 分支中。宿主在显示标题时一并显示对应的目录项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-theme/DocsLayout::property:().__0.outline"],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-theme/DocsLayoutProps::property:outline"],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/ReactDocsTheme::property:EmbeddedLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/ReactDocsTheme::property:FullLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/ReactDocsTheme::property:Layout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/ReactDocsTheme::property:referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/ReactDocsTheme::property:referenceEntry().entry.hidden"
+      ],
+      "from": "The heading is in a document State branch that starts hidden. Hosts show the entry with its heading.",
+      "value": "标题位于初始隐藏的文档 State 分支中。宿主在显示标题时一并显示对应的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/defineTheme::property:().__0.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/resolveTheme::property:().config.referenceScopes"
+      ],
+      "from": "Apply the reference browser to these document scopes and their descendants.",
+      "value": "为指定的文档范围及其子范围启用 Reference 浏览器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/uiSdkTheme::property:EmbeddedLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/uiSdkTheme::property:FullLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/uiSdkTheme::property:Layout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-theme/uiSdkTheme::property:referenceEntry"],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/uiSdkTheme::property:referenceEntry().entry.hidden"
+      ],
+      "from": "The heading is in a document State branch that starts hidden. Hosts show the entry with its heading.",
+      "value": "标题位于初始隐藏的文档 State 分支中。宿主在显示标题时一并显示对应的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-build/withWeb::property:().theme.referenceScopes"
+      ],
+      "from": "Apply the reference browser to these document scopes and their descendants.",
+      "value": "为指定的文档范围及其子范围启用 Reference 浏览器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-config/ThemeConfig::property:referenceScopes"
+      ],
+      "from": "Apply the reference browser to these document scopes and their descendants.",
+      "value": "为指定的文档范围及其子范围启用 Reference 浏览器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-theme-plugins/composeSiteTheme::property:().base.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-outline/createScrollSpyBehavior::property:().options.maxOffset"
+      ],
+      "from": "Limit the activation line for compact lists of adjacent headings.",
+      "value": "限制滚动时判定当前标题的参考线与容器顶部的距离，适用于标题间距较小的列表。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/DocsLayout::property:().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-theme/DocsLayoutProps::property:outline"],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/SolidDocsTheme::property:EmbeddedLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/SolidDocsTheme::property:FullLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/SolidDocsTheme::property:Layout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/SolidDocsTheme::property:referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/SolidDocsTheme::property:referenceEntry().entry.hidden"
+      ],
+      "from": "The heading is in a document State branch that starts hidden. Hosts show the entry with its heading.",
+      "value": "标题位于初始隐藏的文档 State 分支中。宿主在显示标题时一并显示对应的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/defineTheme::property:().__0.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/resolveTheme::property:().config.referenceScopes"
+      ],
+      "from": "Apply the reference browser to these document scopes and their descendants.",
+      "value": "为指定的文档范围及其子范围启用 Reference 浏览器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/uiSdkTheme::property:EmbeddedLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/uiSdkTheme::property:FullLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/uiSdkTheme::property:Layout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-theme/uiSdkTheme::property:referenceEntry"],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/uiSdkTheme::property:referenceEntry().entry.hidden"
+      ],
+      "from": "The heading is in a document State branch that starts hidden. Hosts show the entry with its heading.",
+      "value": "标题位于初始隐藏的文档 State 分支中。宿主在显示标题时一并显示对应的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-scroll-spy/createScrollSpyBehavior::property:().options.maxOffset"
+      ],
+      "from": "Limit the activation line for compact lists of adjacent headings.",
+      "value": "限制滚动时判定当前标题的参考线与容器顶部的距离，适用于标题间距较小的列表。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-theme/DocsLayoutProps::property:outline"],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/NativeDocsTheme::property:EmbeddedLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/NativeDocsTheme::property:FullLayout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/NativeDocsTheme::property:Layout().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/NativeDocsTheme::property:referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/NativeDocsTheme::property:referenceEntry().entry.hidden"
+      ],
+      "from": "The heading is in a document State branch that starts hidden. Hosts show the entry with its heading.",
+      "value": "标题位于初始隐藏的文档 State 分支中。宿主在显示标题时一并显示对应的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/composeNativeTheme::property:().overrides.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/composeNativeTheme::property:().parent.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/createScopedThemes::property:().base.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/resolveCustomDocsLayout::property:()().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/resolveCustomDocsLayout::property:().theme.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/resolveDocsLayout::property:()().props.outline"
+      ],
+      "from": "The visible document outline, after applying the presentation and TOC settings.",
+      "value": "应用页面布局和目录设置后，文档中可见的目录项。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/resolveDocsLayout::property:().theme.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/scopedTokenStyles::property:().config.referenceScopes"
+      ],
+      "from": "Apply the reference browser to these document scopes and their descendants.",
+      "value": "为指定的文档范围及其子范围启用 Reference 浏览器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/themeSupportsSoftNavigation::property:().theme.referenceEntry"
+      ],
+      "from": "Customize the label and optional detail in a Site reference index without changing its link.",
+      "value": "自定义 Site 参考目录项的名称和可选说明，保留原有链接。"
     }
   ]
 }

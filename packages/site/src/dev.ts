@@ -160,7 +160,10 @@ export async function servePreview(root: string, options: { port?: number; host?
   >
   const readingPage = await loadPublishedReading(base)
   const host = options.host ?? "127.0.0.1"
+  // Node 22 can wait for a browser preconnect until its first HTTP request.
+  const preconnected = new Set<IncomingMessage["socket"]>()
   const server = createServer((request, response) => {
+    preconnected.delete(request.socket)
     Promise.resolve()
       .then(() =>
         servePublishedFile(
@@ -178,6 +181,10 @@ export async function servePreview(root: string, options: { port?: number; host?
         response.end("Invalid preview request.")
       })
   })
+  server.on("connection", (socket) => {
+    preconnected.add(socket)
+    socket.once("close", () => preconnected.delete(socket))
+  })
   await new Promise<void>((done, fail) => {
     server.once("error", fail)
     server.listen(options.port ?? 4173, host, done)
@@ -186,7 +193,10 @@ export async function servePreview(root: string, options: { port?: number; host?
   return {
     url: `http://${host}:${typeof address === "object" && address ? address.port : options.port}/`,
     close: () =>
-      new Promise<void>((done, fail) => server.close((error) => (error ? fail(error) : done()))),
+      new Promise<void>((done, fail) => {
+        server.close((error) => (error ? fail(error) : done()))
+        for (const socket of preconnected) if (!socket.bytesRead) socket.destroy()
+      }),
   }
 }
 

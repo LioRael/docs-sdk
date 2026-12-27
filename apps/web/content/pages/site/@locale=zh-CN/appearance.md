@@ -4,7 +4,7 @@ description: "设置强调色、添加样式表，或组合原生主题。"
 
 # 自定义阅读体验
 
-Islands 默认使用 `slate`，官网用 `palette: "green"`。也可以选择 `blue`、`indigo`、`violet`、`amber`、`rose` 或 `teal`。用六位十六进制 `accent` 设置品牌色，`neutral` 控制底色。明暗模式独立派生，`tokens.colors.accent` 可逐项覆盖。警告、危险和成功状态沿用各自的颜色。想要手绘风格，可以使用 [Sketch 主题](/zh-CN/site/sketch/)。
+Islands 默认用 `slate`，官网用 `palette: "green"`。还可选 `blue`、`indigo`、`violet`、`amber`、`rose` 或 `teal`。用六位十六进制色值设置链接与控件的 `accent` 和底色 `neutral`。可用 `tokens.colors.accent` 分别覆盖明暗两种颜色。警告、危险和成功色独立。手绘风格用 [Sketch](/zh-CN/site/sketch/)，API 浏览器用 [Reference](/zh-CN/site/reference-theme/)（`preset: "reference"`）。
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"

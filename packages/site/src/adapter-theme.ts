@@ -258,6 +258,13 @@ ${rules}
         compileGeneratedStyle(islandsCss, { scopedNesting: true }),
     }
   })
+  if (theme.preset === "reference" || theme.referenceScopes) {
+    const css = (await readShared("internal/reference.css")).toString("utf8")
+    features.push({
+      feature: "reference",
+      css: compileGeneratedStyle(siteThemeScope(responsive(css)), { scopedNesting: true }),
+    })
+  }
   const baseDimensions = features.find(({ feature }) => feature === "dimensions")
   const animatedDimensions = features.find(({ feature }) => feature === "dimension-motion")
   if (baseDimensions && animatedDimensions) {

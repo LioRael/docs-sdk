@@ -117,6 +117,9 @@ export function DocsLayout(
     () => resolveDocsLayout(props.theme, props.surface ?? "embedded", props.full) || articleOnly,
   )
   return Layout({
+    get outline() {
+      return props.outline
+    },
     get document() {
       return props.document
     },

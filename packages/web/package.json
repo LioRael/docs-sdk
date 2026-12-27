@@ -253,6 +253,7 @@
     "./sketch.css": "./styles/sketch.css",
     "./ask-ai.css": "./styles/ask-ai.css",
     "./verified-examples.css": "./styles/verified-examples.css",
+    "./internal/reference.css": "./styles/reference.css",
     "./default-theme.css": "./styles/default-theme.css",
     "./islands.css": "./styles/islands.css",
     "./islands-fonts.css": "./styles/islands-fonts.css",

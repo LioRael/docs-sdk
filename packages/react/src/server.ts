@@ -850,6 +850,7 @@ function documentShell({
       ? content()
       : createElement(Layout, {
           ...region,
+          outline,
           regions: {
             header:
               surface === "embedded"

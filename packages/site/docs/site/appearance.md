@@ -1,6 +1,6 @@
 # Customize the reading experience
 
-Islands defaults to `slate`. The official site uses `palette: "green"`. Other palettes are `blue`, `indigo`, `violet`, `amber`, `rose` and `teal`. Set a six-digit `accent` for links and controls and `neutral` for surfaces. Override either derived accent with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Warning, danger and success colors stay independent. For a hand-drawn look, use [the Sketch theme](https://docs-sdk.dev/site/sketch/).
+Islands uses `slate` by default. Other palettes include `green` (this site), `blue`, `indigo`, `violet`, `amber`, `rose` and `teal`. Set six-digit hex colors for `accent` (links and controls) and `neutral` (surfaces). Override light or dark accents with `tokens.colors.accent`, e.g. `{ light: "#354590", dark: "#b9c7ff" }`. Status colors stay independent. For hand-drawn pages use [Sketch](https://docs-sdk.dev/site/sketch/). For APIs use [Reference](https://docs-sdk.dev/site/reference-theme/) (`preset: "reference"`).
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
