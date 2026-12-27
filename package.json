@@ -53,7 +53,7 @@
   },
   "wireit": {
     "build:package-artifacts": {
-      "command": "bun --bun run tsdown && bun scripts/build-portable.mjs && bun scripts/build-diagnostic-guide.mjs && bun --silent run build:types",
+      "command": "bun --bun run tsdown && bun scripts/build-portable.mjs && bun scripts/build-diagnostic-guide.mjs && bun packages/next/scripts/build-styles.mjs && bun --silent run build:types",
       "files": [
         "package.json",
         "tsconfig.package.json",
@@ -67,6 +67,8 @@
         "packages/*/src/**",
         "scripts/build-portable.mjs",
         "scripts/build-diagnostic-guide.mjs",
+        "packages/next/scripts/build-styles.mjs",
+        "packages/web/styles/*.css",
         "apps/web/content/pages/reference/diagnostics.md"
       ],
       "output": [

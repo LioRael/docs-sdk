@@ -35,6 +35,14 @@ const siteTheme = defineTheme({
   ),
 })
 
+// Instance state controls belong to the document, not the fixed-size search row.
+const sessionTheme = defineTheme({
+  extends: siteTheme,
+  slots: {
+    "article.before": ({ document }) => <DocumentSession key={document.key} />,
+  },
+})
+
 const referenceTheme = defineTheme({
   extends: siteTheme,
   renderers: {
@@ -74,6 +82,7 @@ export function renderDocsPage(page: PresentedPage | null) {
   )
   const reference = page.document.identity.id === "reference"
   const runtime = page.document.identity.id === "runtime"
+  const session = page.document.identity.id === "document-session"
   return (
     <>
       <DocsMetadata metadata={page.metadata} />
@@ -81,15 +90,20 @@ export function renderDocsPage(page: PresentedPage | null) {
         page={page}
         islandPreviews={islandPreviews}
         appearance={runtime ? "outline" : undefined}
-        theme={reference ? referenceTheme : siteTheme}
+        theme={reference ? referenceTheme : session ? sessionTheme : siteTheme}
+        headerActions={
+          <a
+            className="ui-repository"
+            href="https://github.com/LioRael/docs-sdk"
+            aria-label="GitHub"
+          >
+            Git
+          </a>
+        }
         search={
           <>
             <SearchDialog endpoint="/api/search" />
-            {page.document.identity.id === "document-session" ? (
-              <DocumentSession key={page.document.key} />
-            ) : (
-              islands && <PreviewBindings key={page.document.key} />
-            )}
+            {!session && islands && <PreviewBindings key={page.document.key} />}
           </>
         }
         footer={

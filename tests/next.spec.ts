@@ -94,6 +94,14 @@ test.afterAll(async () => {
 
 test("Next restores derived instance state in its native App Router document", async ({ page }) => {
   await expectDocumentSession(page, origin + "/guide/document-session/")
+  // Document controls must remain in normal article flow, not overlap the docked search and dimension rows.
+  await expect(
+    page.locator("main").getByRole("button", { name: "Restore instance state" }),
+  ).toBeVisible()
+  await expect(page.locator(".bar").getByRole("link", { name: "GitHub" })).toBeVisible()
+  await expect(
+    page.locator(".bar").getByRole("button", { name: "Search documentation" }),
+  ).toBeVisible()
 })
 
 test("Next publishes RSC static routes, Reader Markdown and a private request-time page", async ({
@@ -504,6 +512,24 @@ test("Next hydrates the shared appearance control with a saved preference", asyn
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(article).toHaveCSS("padding-top", "24px")
   expect(errors).toEqual([])
+})
+
+test("Next keeps the Islands repository action free of fallback UI SDK paint", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(origin + "/guide/start")
+  const repository = page.locator(".bar").getByRole("link", { name: "GitHub" })
+  const appearance = page.getByRole("group", { name: "Appearance" })
+
+  for (const mode of ["Light", "Dark"]) {
+    await appearance.getByRole("button", { name: mode }).click()
+    await expect(repository).toHaveCSS("border-top-width", "0px")
+    await expect(repository).toHaveCSS("border-radius", "10px")
+    await expect(repository).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await repository.hover()
+    await expect(repository).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await expect(repository).toHaveCSS("border-top-width", "0px")
+    await page.mouse.move(800, 100)
+  }
 })
 
 test("Next uses the Islands rail, article and drawer for outline appearance", async ({ page }) => {

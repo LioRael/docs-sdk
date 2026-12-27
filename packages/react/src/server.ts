@@ -206,6 +206,7 @@ interface PageOptions {
   profile?: string
   siteTitle?: string
   link?: DocsLink
+  /** Search control for the header; put unrelated page controls in theme slots. */
   search?: ReactNode
   /** Allow a Site layout to request search while keeping its header fallback. */
   searchInLayout?: boolean
