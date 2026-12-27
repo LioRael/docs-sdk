@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/cli",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Node host and command-line tools for Docs SDK",
   "license": "MIT",
   "type": "module",
@@ -61,20 +61,20 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.17.0",
-    "@docs-sdk-dev/node": "0.17.0",
-    "@docs-sdk-dev/reader": "0.17.0",
+    "@docs-sdk-dev/core": "0.18.0",
+    "@docs-sdk-dev/node": "0.18.0",
+    "@docs-sdk-dev/reader": "0.18.0",
     "acorn": "8.19.0",
-    "create-docs-sdk": "0.17.0",
+    "create-docs-sdk": "0.18.0",
     "parse5": "8.1.1",
     "tsx": "4.23.15",
     "vscode-languageserver": "11.0.2",
     "vscode-languageserver-textdocument": "1.0.16"
   },
   "peerDependencies": {
-    "@docs-sdk-dev/linker": "0.17.0",
-    "@docs-sdk-dev/site": "0.17.0",
-    "@docs-sdk-dev/typescript": "0.17.0"
+    "@docs-sdk-dev/linker": "0.18.0",
+    "@docs-sdk-dev/site": "0.18.0",
+    "@docs-sdk-dev/typescript": "0.18.0"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/linker": {

@@ -72,6 +72,10 @@ test("mixed theme styles keep their order while unused component styles stay off
         await staticReading.close()
       }
       const requests = new Map<string, number>()
+      function checkRequests() {
+        for (const [url, count] of requests) expect(count, url).toBe(1)
+        requests.clear()
+      }
       await page.route("**/*.css", async (route) => {
         const url = route.request().url()
         requests.set(url, (requests.get(url) ?? 0) + 1)
@@ -91,6 +95,7 @@ test("mixed theme styles keep their order while unused component styles stay off
         const observer = new MutationObserver(() => {
           const annotated = document.querySelector("pre [data-docs-type]")
           if (!annotated) return
+          // Inspect the commit itself. A later frame can hide a flash of unstyled content.
           document.documentElement.dataset.testAnnotationCursor = getComputedStyle(annotated).cursor
           observer.disconnect()
         })
@@ -113,18 +118,21 @@ test("mixed theme styles keep their order while unused component styles stay off
         page.locator('pre [data-docs-token="3"]').filter({ hasText: /^const\s*$/ }),
       ).toBeVisible()
       await expect(page.locator("main")).toHaveCSS("--fixture-cascade", "after")
-      expect([...requests.values()]).toEqual(new Array(requests.size).fill(1))
+      checkRequests()
       await page.goBack()
       await expect(page.getByRole("heading", { name: "Plain article" })).toBeVisible()
       await expect(
         page.locator("head [data-docs-page-style]:not([data-docs-page-style=theme])"),
       ).toHaveCount(0)
+      await expect(page.locator("main")).toHaveCSS("--fixture-cascade", "after")
+      checkRequests()
       await page.getByRole("link", { name: "Open cards" }).click()
       await expect(page.getByRole("heading", { name: "Cards article" })).toBeVisible()
       await expect(page.locator("html")).toHaveAttribute("data-test-visit", "original")
       await expect(page.locator("[data-docs-cards]")).toHaveCSS("display", "grid")
       await expect(page.locator('head [data-docs-page-style="document-components"]')).toHaveCount(1)
       await expect(page.locator('head [data-docs-page-style="theme"]')).toHaveCount(0)
+      checkRequests()
     } finally {
       await server.close()
     }

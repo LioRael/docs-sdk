@@ -1,5 +1,35 @@
 # @docs-sdk-dev/cli
 
+## 0.18.0
+
+### Minor Changes
+
+- 6fc982b: Match a local project to a guide with `docs connect --adapt` or `ProjectGuidePicker`. Use `@docs-sdk-dev/core/adaptive` to check installed versions, handle ambiguous selectors and offer package-manager-specific commands for your own guides.
+- 6fc982b: Build multi-page Markdown tutorials with live previews, per-step feedback, opt-in local progress and downloads for `docs verify-guide`. Use `docsStarterManifest` to match a downloadable project to the CLI release. Activated islands can replace code examples even when their copy icons use SVG masks.
+- 6fc982b: Run `docs autopilot` to review changes in tracked code, documentation, examples, translations and search feedback. Preview checked edits with their source evidence, apply them by review ID, and undo them while the inputs still match. Optional local commands and model endpoints can propose edits when explicitly requested.
+- 6fc982b: Run `docs studio` to open your local site with Studio in the DevTools toolbar. Projects with the private inline editor enter Edit mode on an authored page. Preview unsaved edits at desktop, tablet and phone widths, compare with the saved page, or keep the preview beside the editor. The panel follows the language of English and Simplified Chinese pages. Source previews show the diff while project checks run. Archiving checks links and keeps a restorable copy.
+
+  Recover drafts in the same browser and resolve conflicting edits before saving. Use Page settings to change metadata, layout and supported MDX components in context. Edit existing links, dimension selectors and navigation views from their on-page menus.
+
+  Review affected passages, examples and API references directly on the page. Check translations together and confirm each one independently. Use `docs autopilot references` and `docs autopilot acknowledge` to inspect or undo local decisions. Studio can suggest a draft note for a newly added optional parameter. Inspect checked proposals before applying or reverting them.
+
+### Patch Changes
+
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [c349d09]
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [e97d727]
+- Updated dependencies [c4a2d06]
+  - @docs-sdk-dev/core@0.18.0
+  - @docs-sdk-dev/site@0.18.0
+  - @docs-sdk-dev/node@0.18.0
+  - @docs-sdk-dev/typescript@0.18.0
+  - create-docs-sdk@0.18.0
+  - @docs-sdk-dev/linker@0.18.0
+  - @docs-sdk-dev/reader@0.18.0
+
 ## 0.17.0
 
 ### Patch Changes
