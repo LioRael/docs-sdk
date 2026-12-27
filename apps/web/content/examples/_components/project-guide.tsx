@@ -1,7 +1,6 @@
 import type { ContextController } from "@docs-sdk-dev/core/context"
 import { docsSdkGuides } from "@docs-sdk-dev/cli/project-guide"
 import { ProjectGuidePicker, type ProjectGuideDraft } from "@docs-sdk-dev/solid/project-guide"
-import "@docs-sdk-dev/web/project-guide.css"
 
 // Context can replace the article, including this island. Keep the filtered choices only
 // across that replacement. Discard them on navigation, including soft navigation.
