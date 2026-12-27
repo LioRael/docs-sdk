@@ -1,5 +1,34 @@
 # @docs-sdk-dev/node
 
+## 0.18.0
+
+### Minor Changes
+
+- e97d727: Browse API documentation in a three-column Reference layout on Solid and React Sites. Set `site.theme.preset` to `"reference"` or select document scopes with `site.theme.referenceScopes`. The filterable index uses the article's existing anchors, follows scrolling and collapses on narrow screens.
+
+  Site preview now closes idle browser preconnections on shutdown so that Node 22 can finish serving a preview without waiting for a request that may never arrive.
+
+### Patch Changes
+
+- 6fc982b: Run `docs autopilot` to review changes in tracked code, documentation, examples, translations and search feedback. Preview checked edits with their source evidence, apply them by review ID, and undo them while the inputs still match. Optional local commands and model endpoints can propose edits when explicitly requested.
+- 6fc982b: Run `docs studio` to open your local site with Studio in the DevTools toolbar. Projects with the private inline editor enter Edit mode on an authored page. Preview unsaved edits at desktop, tablet and phone widths, compare with the saved page, or keep the preview beside the editor. The panel follows the language of English and Simplified Chinese pages. Source previews show the diff while project checks run. Archiving checks links and keeps a restorable copy.
+
+  Recover drafts in the same browser and resolve conflicting edits before saving. Use Page settings to change metadata, layout and supported MDX components in context. Edit existing links, dimension selectors and navigation views from their on-page menus.
+
+  Review affected passages, examples and API references directly on the page. Check translations together and confirm each one independently. Use `docs autopilot references` and `docs autopilot acknowledge` to inspect or undo local decisions. Studio can suggest a draft note for a newly added optional parameter. Inspect checked proposals before applying or reverting them.
+
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [e97d727]
+- Updated dependencies [6fc982b]
+  - @docs-sdk-dev/core@0.18.0
+  - @docs-sdk-dev/web@0.18.0
+  - @docs-sdk-dev/linker@0.18.0
+  - @docs-sdk-dev/reader@0.18.0
+
 ## 0.17.0
 
 ### Patch Changes

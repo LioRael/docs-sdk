@@ -1,5 +1,25 @@
 # @docs-sdk-dev/core
 
+## 0.18.0
+
+### Minor Changes
+
+- 6fc982b: Match a local project to a guide with `docs connect --adapt` or `ProjectGuidePicker`. Use `@docs-sdk-dev/core/adaptive` to check installed versions, handle ambiguous selectors and offer package-manager-specific commands for your own guides.
+- 6fc982b: Build multi-page Markdown tutorials with live previews, per-step feedback, opt-in local progress and downloads for `docs verify-guide`. Use `docsStarterManifest` to match a downloadable project to the CLI release. Activated islands can replace code examples even when their copy icons use SVG masks.
+- e97d727: Browse API documentation in a three-column Reference layout on Solid and React Sites. Set `site.theme.preset` to `"reference"` or select document scopes with `site.theme.referenceScopes`. The filterable index uses the article's existing anchors, follows scrolling and collapses on narrow screens.
+
+  Site preview now closes idle browser preconnections on shutdown so that Node 22 can finish serving a preview without waiting for a request that may never arrive.
+
+### Patch Changes
+
+- 6fc982b: Run `docs studio` to open your local site with Studio in the DevTools toolbar. Projects with the private inline editor enter Edit mode on an authored page. Preview unsaved edits at desktop, tablet and phone widths, compare with the saved page, or keep the preview beside the editor. The panel follows the language of English and Simplified Chinese pages. Source previews show the diff while project checks run. Archiving checks links and keeps a restorable copy.
+
+  Recover drafts in the same browser and resolve conflicting edits before saving. Use Page settings to change metadata, layout and supported MDX components in context. Edit existing links, dimension selectors and navigation views from their on-page menus.
+
+  Review affected passages, examples and API references directly on the page. Check translations together and confirm each one independently. Use `docs autopilot references` and `docs autopilot acknowledge` to inspect or undo local decisions. Studio can suggest a draft note for a newly added optional parameter. Inspect checked proposals before applying or reverting them.
+
+- @docs-sdk-dev/reader@0.18.0
+
 ## 0.17.0
 
 ### Minor Changes

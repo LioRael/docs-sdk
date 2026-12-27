@@ -1,5 +1,30 @@
 # @docs-sdk-dev/solid
 
+## 0.18.0
+
+### Minor Changes
+
+- 6fc982b: Match a local project to a guide with `docs connect --adapt` or `ProjectGuidePicker`. Use `@docs-sdk-dev/core/adaptive` to check installed versions, handle ambiguous selectors and offer package-manager-specific commands for your own guides.
+- 6fc982b: Build multi-page Markdown tutorials with live previews, per-step feedback, opt-in local progress and downloads for `docs verify-guide`. Use `docsStarterManifest` to match a downloadable project to the CLI release. Activated islands can replace code examples even when their copy icons use SVG masks.
+- e97d727: Browse API documentation in a three-column Reference layout on Solid and React Sites. Set `site.theme.preset` to `"reference"` or select document scopes with `site.theme.referenceScopes`. The filterable index uses the article's existing anchors, follows scrolling and collapses on narrow screens.
+
+  Site preview now closes idle browser preconnections on shutdown so that Node 22 can finish serving a preview without waiting for a request that may never arrive.
+
+### Patch Changes
+
+- 6fc982b: Search once when an input method commits text in Solid and React. The search controls wait for composition to finish and ignore the duplicate input event that can follow a commit. Explicit refreshes still run.
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [6fc982b]
+- Updated dependencies [e97d727]
+- Updated dependencies [6fc982b]
+  - @docs-sdk-dev/core@0.18.0
+  - @docs-sdk-dev/web@0.18.0
+  - @docs-sdk-dev/typescript@0.18.0
+  - @docs-sdk-dev/reader@0.18.0
+
 ## 0.17.0
 
 ### Minor Changes
