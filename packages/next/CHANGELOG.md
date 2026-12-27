@@ -1,5 +1,17 @@
 # @docs-sdk-dev/next
 
+## 0.19.0
+
+### Patch Changes
+
+- 07718ee: Preserve the shared component cascade layer in Next.js CSS builds. Islands controls and other theme styles now take precedence over the fallback UI SDK presentation in both Turbopack and webpack, matching the React and standalone Site hosts.
+- Updated dependencies [62c4299]
+  - @docs-sdk-dev/core@0.19.0
+  - @docs-sdk-dev/node@0.19.0
+  - @docs-sdk-dev/web@0.19.0
+  - @docs-sdk-dev/react@0.19.0
+  - @docs-sdk-dev/reader@0.19.0
+
 ## 0.18.0
 
 ### Patch Changes

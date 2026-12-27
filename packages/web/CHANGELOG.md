@@ -1,5 +1,17 @@
 # @docs-sdk-dev/web
 
+## 0.19.0
+
+### Minor Changes
+
+- 62c4299: Customize the Reference theme on Solid and React sites with grouped modules, symbol counts, branded navigation, guide and change pages, and an optional symbol search index. Readers can switch modules on mobile and keep their place in long API pages. Mixed sites with `referenceScopes` now show a Guides and API switcher for editions with both kinds of content. Choose a classic or Islands frame with referenceStyle. The guideSidebar option controls a guide-only directory that appears automatically for multiple guides. Both sections share the Islands tables and search dialog. SectionSearch can opt into suggestions with searchOnEmpty.
+
+### Patch Changes
+
+- Updated dependencies [62c4299]
+  - @docs-sdk-dev/core@0.19.0
+  - @docs-sdk-dev/reader@0.19.0
+
 ## 0.18.0
 
 ### Minor Changes
