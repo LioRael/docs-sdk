@@ -1,0 +1,23 @@
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_7c0cd942c0ef2f::t_a48e2fd786478b 2
+apps/web/content/pages/framework/host-guide.theme.tsx
+  s_7c0cd942c0ef2f::t_db6f24150e0a4f 1-6
+apps/web/content/pages/framework/hosts.mdx
+  s_7c0cd942c0ef2f::t_48fede744a3235 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00b5e3eebf9fd74b76a5b5db29d1ca5258ced1b4",
+  "prompts": {},
+  "sessions": {
+    "s_7c0cd942c0ef2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b804-c843-7f12-9924-3f4f90865c91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
