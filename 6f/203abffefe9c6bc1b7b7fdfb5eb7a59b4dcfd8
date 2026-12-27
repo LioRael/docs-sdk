@@ -1,0 +1,24 @@
+tests/progressive-start.test.ts
+  s_7c0cd942c0ef2f::t_19e12922e2ae0e 3,5,8,48-52,54,62-65
+  s_7c0cd942c0ef2f::t_5556eef2c1d362 66
+.changeset/reference-browser.md
+  s_7c0cd942c0ef2f::t_0f84b8086ccc2b 11-12
+packages/site/src/dev.ts
+  s_7c0cd942c0ef2f::t_dbfc147dc51675 163-164,166,184-187,196-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6f203abffefe9c6bc1b7b7fdfb5eb7a59b4dcfd8",
+  "prompts": {},
+  "sessions": {
+    "s_7c0cd942c0ef2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b804-c843-7f12-9924-3f4f90865c91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
