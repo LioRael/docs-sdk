@@ -1,8 +1,11 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
+import { once } from "node:events"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { createConnection } from "node:net"
 import { join, resolve } from "node:path"
 import test from "node:test"
+import { setTimeout as delay } from "node:timers/promises"
 import { execute, parseCommand } from "@docs-sdk-dev/cli"
 import { servePreview } from "../packages/cli/src/dev.ts"
 
@@ -42,7 +45,13 @@ test("a plain Markdown directory builds without initialization and keeps relativ
   )
   assert.ok(JSON.stringify(manifest.documents).includes("Tutorials/First steps.md"))
   const preview = await servePreview(root, { port: 0 })
+  // Chromium can open a second TCP connection without sending a request.
+  const idle = createConnection(Number(new URL(preview.url).port), "127.0.0.1")
+  t.after(() => {
+    idle.destroy()
+  })
   try {
+    await once(idle, "connect")
     const legacy = await fetch(preview.url + "guide/index/")
     assert.match(await legacy.text(), /<meta http-equiv="refresh" content="0; url=\/guide\/">/)
     const page = await (await fetch(preview.url + "guide/")).text()
@@ -50,7 +59,11 @@ test("a plain Markdown directory builds without initialization and keeps relativ
     assert.doesNotMatch(page, /data-docs-dev-inspect|__docs\/events/)
     assert.equal((await fetch(preview.url + "missing/")).status, 404)
   } finally {
-    await preview.close()
+    const closed = await Promise.race([
+      preview.close().then(() => true),
+      delay(3000, false, { ref: false }),
+    ])
+    assert.ok(closed, "preview shutdown waited for a speculative browser connection")
   }
   const doctor = await execute(root, parseCommand("doctor", [])!, ["read"], false)
   assert.ok((doctor.result as { published: boolean }).published)
