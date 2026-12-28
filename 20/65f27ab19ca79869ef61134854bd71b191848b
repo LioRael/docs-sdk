@@ -1,0 +1,19 @@
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_7c0cd942c0ef2f::t_92530b19ffbfbe 48-274
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2065f27ab19ca79869ef61134854bd71b191848b",
+  "prompts": {},
+  "sessions": {
+    "s_7c0cd942c0ef2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b804-c843-7f12-9924-3f4f90865c91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
