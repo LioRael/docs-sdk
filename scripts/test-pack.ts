@@ -40,6 +40,7 @@ const packages = [
   "linker",
   "core",
   "typescript",
+  "blood",
   "openapi",
   "cli",
   "node",
@@ -98,7 +99,7 @@ const callout = { ...disclosure, id: "callout" }
 
 try {
   const release = packedRelease(scratch)
-  assert.equal(release.length, 15)
+  assert.equal(release.length, 16)
   assert.ok(release.every(({ name }) => name !== "@docs-sdk-dev/editor"))
   for (const pkg of release) {
     const docs = pkg.files.filter(({ path }) => path.startsWith("docs/"))
@@ -1081,7 +1082,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     ],
     headless,
   )
-  install(headless, ["typescript", "openapi"])
+  install(headless, ["typescript", "openapi", "blood"])
   await cp(
     join(checkout, "apps/playground/content/api/components.openapi.json"),
     join(headless, "components.openapi.json"),
@@ -1115,6 +1116,13 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     assert.deepEqual(component.props.map(prop => prop.name), ["title", "children", "defaultOpen"])
     const { entities } = componentEntities(component, { id: "component:components/disclosure" })
     assert.equal(entities.filter(entity => entity.type === "prop").length, 3)
+    const { blood, bloodEntities } = await import("@docs-sdk-dev/blood")
+    const { captureBlood } = await import("@docs-sdk-dev/blood/capture")
+    assert.equal(typeof captureBlood, "function")
+    const lib = await blood("std.sig").load({ scope: "std", read: async () => ({
+      text: "fn std.text.trim(s: str) -> str", revision: "v1"
+    }) })
+    assert.equal(bloodEntities(lib.records[0].data, { scope: "std" })[1].id, "symbol:std/std.text.trim")
     const { extractOpenApi, openApiEntities } = await import("@docs-sdk-dev/openapi")
     const api = await extractOpenApi(read, "components.openapi.json")
     assert.deepEqual(api.operations.map(operation => operation.operationId), ["listComponents", "getComponent", "updateComponent"])
@@ -1899,7 +1907,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
 
   console.log(
-    "Packed Core, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the CLI command guide, migrations from the repository Skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.",
+    "Packed Core, Blood, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free Blood, TypeScript and OpenAPI extraction, the operation contract, the CLI command guide, migrations from the repository Skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.",
   )
 } finally {
   await rm(scratch, { recursive: true, force: true })

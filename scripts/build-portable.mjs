@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 
 // Reader remains on tsdown: its package feeds both the browser size budget and
 // the self-contained hybrid deployment selector.
-const packages = ["linker", "openapi"]
+const packages = ["blood", "linker", "openapi"]
 
 for (const name of packages) {
   const cwd = fileURLToPath(new URL(`../packages/${name}/`, import.meta.url))
