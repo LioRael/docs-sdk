@@ -1,0 +1,37 @@
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_7c0cd942c0ef2f::t_eb3b9786e91c09 3888-3897
+apps/web/content/pages/reference/@locale=zh-CN/cli.md
+  s_7c0cd942c0ef2f::t_86a6368877ca61 86-87
+apps/web/content/pages/reference/api-modules.ts
+  s_7c0cd942c0ef2f::t_713cd69466ce17 6-7
+apps/web/content/pages/reference/api.extension.ts
+  s_7c0cd942c0ef2f::t_41ec23d240681b 9
+apps/web/content/pages/reference/cli.md
+  s_7c0cd942c0ef2f::t_2bb310762ff5de 87-88
+apps/web/content/pages/sdk/@locale=zh-CN/sources.md
+  s_7c0cd942c0ef2f::t_f59b36819b131e 125-138
+apps/web/content/pages/sdk/sources.md
+  s_7c0cd942c0ef2f::t_9e63ef1d096558 126-139
+apps/web/package.json
+  s_7c0cd942c0ef2f::t_4ebb8ad0ed4232 11
+bun.lock
+  s_7c0cd942c0ef2f::t_be54d91f1976f3 61
+tests/fixtures/official-documentation-registry.json
+  s_7c0cd942c0ef2f::t_74ef90a17a0bbd 20-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e88d606af106cf057e1ef24077af5e3585d624e2",
+  "prompts": {},
+  "sessions": {
+    "s_7c0cd942c0ef2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b804-c843-7f12-9924-3f4f90865c91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
