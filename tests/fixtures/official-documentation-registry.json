@@ -18,6 +18,11 @@
       }
     },
     {
+      "name": "@docs-sdk-dev/blood",
+      "version": null,
+      "entries": {}
+    },
+    {
       "name": "@docs-sdk-dev/cli",
       "version": "0.8.1",
       "integrity": "sha512-q1T6QzBanRCYIV0pHfoTpCW+ohRdnA0VTCvSNA/D2bpJWsu4qAD4dqkv9jtBTCWCbafFzkF3hcG5gV+remRU4A==",

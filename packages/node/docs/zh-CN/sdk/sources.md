@@ -118,6 +118,20 @@ export default defineConfig({
 
 已安装声明的提取器可使用宿主提供的 `memoizeDeclarations`。缓存键应包含提取器实现和选项，结果应是可移植数据。声明文件与包清单都通过回调提供的 reader 读取。宿主跨构建复核已命中和未命中的路径探测。项目数据继续通过常规 Source 输入读取。
 
+## 生成 Blood API 参考页
+
+安装 `@docs-sdk-dev/blood` 后，在文档项目中运行 `npx docs-blood --cwd ../library --out content/api/blood.json`。要采集本机 Blood 标准库，将 `--cwd ../library` 换成 `--stdlib`。在 `docs.config.ts` 中注册集合。
+
+```ts
+import { bloodReference } from "@docs-sdk-dev/blood"
+
+export default {
+  collections: [bloodReference({ id: "library", scope: "api", input: "content/api/blood.json" })],
+}
+```
+
+运行 `npx docs build` 后，`/api/` 下会为每个命名空间生成一页。提交 JSON 后，构建环境无需安装 Blood 编译器。如果快照中包含其他工作区成员，请从工作区根目录重新采集，并加上 `--directory pkg/library`。详见 [Blood 参考](https://docs-sdk.dev/zh-CN/reference/api/blood/)和[编译器采集](https://docs-sdk.dev/zh-CN/reference/api/blood-capture/)。
+
 ## 发布 GraphQL 和 AsyncAPI 参考文档
 
 以下 schema 入口自 0.4.0 起可用。使用前请核对已安装软件包的公开入口。[软件包兼容性](https://docs-sdk.dev/zh-CN/reference/compatibility/)

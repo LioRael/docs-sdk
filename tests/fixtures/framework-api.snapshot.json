@@ -2,6 +2,8 @@
   "@docs-sdk-dev/astro": "SHA-256 ab7111b3 3ac889f1 5a49b275 4723a4d9 9ddef8a3 4ba672bd f5904a7f 62e7fce6",
   "@docs-sdk-dev/astro/client": "SHA-256 4f53cda1 8c2baa0c 0354bb5f 9a3ecbe5 ed12ab4d 8e11ba87 3c2f1116 1202b945",
   "@docs-sdk-dev/astro/server": "SHA-256 3493a9e4 8114ada2 4e8cf47f 3701e9f1 cecf80f4 e8d485f4 26f13d57 5f9b197e",
+  "@docs-sdk-dev/blood": "SHA-256 e1a12354 d69acc35 9adbdba8 49577f59 18c67a1e 5efe0cc8 1d7097e3 a67243a1",
+  "@docs-sdk-dev/blood/capture": "SHA-256 acc7c981 48226f35 f5fb369c d5b9f14b a1bdbf28 65abea74 3256b78a bc2d2ca9",
   "@docs-sdk-dev/cli": "SHA-256 59e938db f2a27bdc acfaab75 cfdeef69 221f6625 60e9d2d0 6c07a23b 8857e708",
   "@docs-sdk-dev/cli/audit": "SHA-256 3fad19bb b91c1ce4 3215e4ad a7305574 b8b611c1 bff2b878 174fa24c a6b5ac3d",
   "@docs-sdk-dev/cli/command": null,

@@ -46,6 +46,233 @@
       "value": "`{specifier}` 提供的公开声明，包括 {exports}。"
     },
     {
+      "path": ["descriptions", "symbol:reference/blood/BloodOptions::property:namespaces"],
+      "from": "Match complete namespace segments, including descendants.",
+      "value": "按完整的命名空间片段匹配，包含所有子命名空间。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/BloodOptions::property:directories"],
+      "from": "Workspace-relative directories, e.g. [\"pkg/regex\"].",
+      "value": "相对于工作区根目录的路径，例如 [\"pkg/regex\"]。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/BloodOptions::property:explicitPublicOnly"],
+      "from": "Require a literal pub modifier in addition to compiler visibility.",
+      "value": "除编译器的可见性判断外，还要求声明显式带有 pub 修饰符。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/BloodReferenceOptions::property:namespaces"],
+      "from": "Match complete namespace segments, including descendants.",
+      "value": "按完整的命名空间片段匹配，包含所有子命名空间。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood/BloodReferenceOptions::property:directories"
+      ],
+      "from": "Workspace-relative directories, e.g. [\"pkg/regex\"].",
+      "value": "相对于工作区根目录的路径，例如 [\"pkg/regex\"]。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood/BloodReferenceOptions::property:explicitPublicOnly"
+      ],
+      "from": "Require a literal pub modifier in addition to compiler visibility.",
+      "value": "除编译器的可见性判断外，还要求声明显式带有 pub 修饰符。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/BloodSelection::property:namespaces"],
+      "from": "Match complete namespace segments, including descendants.",
+      "value": "按完整的命名空间片段匹配，包含所有子命名空间。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/BloodSelection::property:directories"],
+      "from": "Workspace-relative directories, e.g. [\"pkg/regex\"].",
+      "value": "相对于工作区根目录的路径，例如 [\"pkg/regex\"]。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood/BloodSelection::property:explicitPublicOnly"
+      ],
+      "from": "Require a literal pub modifier in addition to compiler visibility.",
+      "value": "除编译器的可见性判断外，还要求声明显式带有 pub 修饰符。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/BloodSnapshot::property:unresolved"],
+      "from": "Names in the release index without a compiler documentation record.",
+      "value": "发布索引中没有对应编译器文档记录的名称。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/BloodSymbol::property:line"],
+      "from": "1-based input line for a declaration read directly from a release index.",
+      "value": "直接读取发布索引时，声明所在的行号，从 1 开始。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/blood::property:().options.namespaces"],
+      "from": "Match complete namespace segments, including descendants.",
+      "value": "按完整的命名空间片段匹配，包含所有子命名空间。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/blood::property:().options.directories"],
+      "from": "Workspace-relative directories, e.g. [\"pkg/regex\"].",
+      "value": "相对于工作区根目录的路径，例如 [\"pkg/regex\"]。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood/blood::property:().options.explicitPublicOnly"
+      ],
+      "from": "Require a literal pub modifier in addition to compiler visibility.",
+      "value": "除编译器的可见性判断外，还要求声明显式带有 pub 修饰符。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/bloodReference::property:().__0.namespaces"],
+      "from": "Match complete namespace segments, including descendants.",
+      "value": "按完整的命名空间片段匹配，包含所有子命名空间。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood/bloodReference::property:().__0.directories"
+      ],
+      "from": "Workspace-relative directories, e.g. [\"pkg/regex\"].",
+      "value": "相对于工作区根目录的路径，例如 [\"pkg/regex\"]。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood/bloodReference::property:().__0.explicitPublicOnly"
+      ],
+      "from": "Require a literal pub modifier in addition to compiler visibility.",
+      "value": "除编译器的可见性判断外，还要求声明显式带有 pub 修饰符。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/extractBlood"],
+      "from": "Read a compiler map, a docs-blood snapshot or a standard library release index.",
+      "value": "读取编译器生成的符号表、docs-blood 快照或标准库发布索引。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/extractBlood::property:().read.external"],
+      "from": "Read a host-authorized, pinned external snapshot.",
+      "value": "读取宿主已授权且版本固定的外部快照。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood/extractBlood::property:().options.namespaces"
+      ],
+      "from": "Match complete namespace segments, including descendants.",
+      "value": "按完整的命名空间片段匹配，包含所有子命名空间。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood/extractBlood::property:().options.directories"
+      ],
+      "from": "Workspace-relative directories, e.g. [\"pkg/regex\"].",
+      "value": "相对于工作区根目录的路径，例如 [\"pkg/regex\"]。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood/extractBlood::property:().options.explicitPublicOnly"
+      ],
+      "from": "Require a literal pub modifier in addition to compiler visibility.",
+      "value": "除编译器的可见性判断外，还要求声明显式带有 pub 修饰符。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood/parseStandardLibrary"],
+      "from": "Read named std.* declarations. The upstream index also lists unrelated packages and impls.",
+      "value": "读取 std.* 下的具名声明，跳过上游索引中的其他包和实现块。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/CaptureBloodOptions::property:stdlib"
+      ],
+      "from": "Discover share/skill/std.sig in the installed Blood toolchain.",
+      "value": "在已安装的 Blood 工具链中查找 share/skill/std.sig。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/CaptureBloodOptions::property:signatures"
+      ],
+      "from": "A matching release std.sig. Omit for ordinary projects.",
+      "value": "与当前版本匹配的 std.sig 文件。普通项目无需填写。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/CaptureBloodOptions::property:namespaces"
+      ],
+      "from": "Match complete namespace segments, including descendants.",
+      "value": "按完整的命名空间片段匹配，包含所有子命名空间。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/CaptureBloodOptions::property:directories"
+      ],
+      "from": "Workspace-relative directories, e.g. [\"pkg/regex\"].",
+      "value": "相对于工作区根目录的路径，例如 [\"pkg/regex\"]。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/CaptureBloodOptions::property:explicitPublicOnly"
+      ],
+      "from": "Require a literal pub modifier in addition to compiler visibility.",
+      "value": "除编译器的可见性判断外，还要求声明显式带有 pub 修饰符。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/blood-capture/captureBlood"],
+      "from": "Query the installed compiler once per batch. Never run the project or install dependencies.",
+      "value": "分批查询本机编译器。采集过程不会运行项目或安装依赖。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/captureBlood::property:().options.stdlib"
+      ],
+      "from": "Discover share/skill/std.sig in the installed Blood toolchain.",
+      "value": "在已安装的 Blood 工具链中查找 share/skill/std.sig。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/captureBlood::property:().options.signatures"
+      ],
+      "from": "A matching release std.sig. Omit for ordinary projects.",
+      "value": "与当前版本匹配的 std.sig 文件。普通项目无需填写。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/captureBlood::property:().options.namespaces"
+      ],
+      "from": "Match complete namespace segments, including descendants.",
+      "value": "按完整的命名空间片段匹配，包含所有子命名空间。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/captureBlood::property:().options.directories"
+      ],
+      "from": "Workspace-relative directories, e.g. [\"pkg/regex\"].",
+      "value": "相对于工作区根目录的路径，例如 [\"pkg/regex\"]。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/blood-capture/captureBlood::property:().options.explicitPublicOnly"
+      ],
+      "from": "Require a literal pub modifier in addition to compiler visibility.",
+      "value": "除编译器的可见性判断外，还要求声明显式带有 pub 修饰符。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/cli-dependency/adaptDependencyDocs"],
       "from": "Adapt explicitly supplied local documentation. The installed software and its configuration are never imported.",
       "value": "接入显式提供的本地文档，无需导入已安装的软件及其配置。"
@@ -3884,6 +4111,16 @@
       "path": ["titles", "@docs-sdk-dev/next/server"],
       "from": "@docs-sdk-dev/next/server",
       "value": "Next.js App Router"
+    },
+    {
+      "path": ["titles", "@docs-sdk-dev/blood"],
+      "from": "@docs-sdk-dev/blood",
+      "value": "Blood 参考"
+    },
+    {
+      "path": ["titles", "@docs-sdk-dev/blood/capture"],
+      "from": "@docs-sdk-dev/blood/capture",
+      "value": "Blood 编译器采集"
     },
     {
       "path": ["titles", "@docs-sdk-dev/openapi"],

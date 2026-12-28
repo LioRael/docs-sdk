@@ -6,6 +6,7 @@ export default sdkReference({
   symbolScope: "reference",
   packages: [
     "@docs-sdk-dev/astro",
+    "@docs-sdk-dev/blood",
     "@docs-sdk-dev/cli",
     "@docs-sdk-dev/core",
     "create-docs-sdk",

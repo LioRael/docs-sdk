@@ -758,7 +758,7 @@
         "variant": "document:reference/api/module-index@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "f2b3adae46a717421a6bfcb243443366f378f7c380979da1693450730c949387"
+        "revision": "151b3fbc0d87c57c953425664dc4c710919f7edeaf9e514f76c6c5b55bcd8848"
       }
     },
     "document:reference/api@locale=zh-CN": {
@@ -774,7 +774,7 @@
         "variant": "document:reference/cli@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "83ac957283810f6354b3e063d5f263d4732f1363be931a6967421c0406050329"
+        "revision": "7c5656661c2b5b6ed54b68265f7aaf00f0642468bdb0262a2aa44bbfcf820557"
       }
     },
     "document:reference/compatibility@locale=zh-CN": {
@@ -1054,7 +1054,7 @@
         "variant": "document:sdk/sources@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "8d7d29b3f1ae63a50c1c9898a288c74bf107d249ced62a485a7e8da9cb3eee65"
+        "revision": "b36a255c07c78bd5302db48f547c5c5f346e3f96b168f4f454de45de4ab8a9e5"
       }
     },
     "document:sdk/upgrade-guide@locale=zh-CN": {

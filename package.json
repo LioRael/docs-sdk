@@ -85,6 +85,7 @@
     "@docs-sdk-dev/reader": "workspace:*",
     "@docs-sdk-dev/cli": "workspace:*",
     "@docs-sdk-dev/core": "workspace:*",
+    "@docs-sdk-dev/blood": "workspace:*",
     "@docs-sdk-dev/openapi": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
     "@solidjs/web": "2.0.5",

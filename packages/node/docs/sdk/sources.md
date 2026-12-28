@@ -118,6 +118,20 @@ Run `docs sources inspect` to view input paths, revisions, upstream Sources and 
 
 An installed-declaration extractor can opt into the host’s `memoizeDeclarations`. Key the extraction by its implementation and options, return portable data, and read every declaration and package manifest through the supplied reader. The host revalidates successful and missing probes across builds. Resolve project data separately through the ordinary Source inputs.
 
+## Generate a Blood API reference
+
+With `@docs-sdk-dev/blood` installed, run `npx docs-blood --cwd ../library --out content/api/blood.json` from your docs project. To capture the installed Blood standard library instead, replace `--cwd ../library` with `--stdlib`. Add the collection to `docs.config.ts`.
+
+```ts
+import { bloodReference } from "@docs-sdk-dev/blood"
+
+export default {
+  collections: [bloodReference({ id: "library", scope: "api", input: "content/api/blood.json" })],
+}
+```
+
+Run `npx docs build` to generate one page per namespace under `/api/`. Commit the JSON to build without the compiler. If the snapshot includes other workspace members, capture again from the workspace root with `--directory pkg/library`. See [Blood references](https://docs-sdk.dev/reference/api/blood/) and [compiler capture](https://docs-sdk.dev/reference/api/blood-capture/).
+
 ## Publish GraphQL and AsyncAPI references
 
 The schema entries below are available since 0.4.0. Check the package’s installed exports before using them. [Package compatibility](https://docs-sdk.dev/reference/compatibility/)

@@ -3,6 +3,8 @@ export const apiModuleOverrides = {
   // These ambient client types are described in their host guides.
   "@docs-sdk-dev/astro/client": false,
   "@docs-sdk-dev/vite/client": false,
+  "@docs-sdk-dev/blood": { title: "Blood references" },
+  "@docs-sdk-dev/blood/capture": { title: "Blood compiler capture" },
   "@docs-sdk-dev/core/authoring": { title: "Sources and authoring" },
   "@docs-sdk-dev/core/context": { title: "Context and bindings" },
   "@docs-sdk-dev/core/events": { title: "Documentation events" },

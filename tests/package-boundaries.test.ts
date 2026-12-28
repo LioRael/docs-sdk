@@ -46,6 +46,7 @@ test("package dependency edges preserve the standalone and framework boundaries"
   for (const name of packages.keys()) dependencies(name)
   assert.equal(dependencies(prefix + "reader").size, 0)
   check("core", ["react", "solid-js", "next", "vite", "@ui-sdk/core"])
+  check("blood", ["react", "solid-js", "next", "vite", prefix + "node", prefix + "site"])
   check("web", ["react", "solid-js", "next", "vite", prefix + "node"])
   check("solid", ["react", "next", "vite", prefix + "site", prefix + "node"])
   check("react", ["solid-js", "next", "vite", prefix + "site", prefix + "node"])

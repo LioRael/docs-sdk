@@ -84,6 +84,8 @@ The main executable is `docs`, installed by `@docs-sdk-dev/cli`. The `docs-site`
 
 The separate `create-docs-sdk` executable writes a starter project. Pass the destination folder and optionally `--framework react|next` for a standalone framework host. `--renderer solid|react` selects the Site renderer in create-docs-sdk 0.5.0 and later. The existing `--framework solid` option also creates the default Solid Site. Install dependencies inside the resulting folder, then use its development script. Follow [the installation guide](/get-started/installation/) for the current release's host support.
 
+The `docs-blood` executable in `@docs-sdk-dev/blood` captures a Blood project or its standard library. Run `docs-blood --help` for selection and version options. Use the [captured JSON as a reference source](/sdk/sources/#blood-reference).
+
 ## Dispatcher options
 
 Run `docs --help` for the main commands and `docs <command> --help` for its argument forms. Both accept `-h`. The dispatcher handles these options before it invokes an operation.

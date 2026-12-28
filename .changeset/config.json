@@ -8,6 +8,7 @@
       "@docs-sdk-dev/linker",
       "@docs-sdk-dev/core",
       "@docs-sdk-dev/typescript",
+      "@docs-sdk-dev/blood",
       "@docs-sdk-dev/openapi",
       "@docs-sdk-dev/solid",
       "@docs-sdk-dev/cli",
