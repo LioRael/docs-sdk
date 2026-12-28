@@ -1,5 +1,11 @@
 # @docs-sdk-dev/typescript
 
+## 0.20.0
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.20.0
+
 ## 0.19.0
 
 ### Patch Changes

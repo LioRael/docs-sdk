@@ -1,5 +1,17 @@
 # @docs-sdk-dev/cli
 
+## 0.20.0
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.20.0
+  - create-docs-sdk@0.20.0
+  - @docs-sdk-dev/linker@0.20.0
+  - @docs-sdk-dev/node@0.20.0
+  - @docs-sdk-dev/reader@0.20.0
+  - @docs-sdk-dev/site@0.20.0
+  - @docs-sdk-dev/typescript@0.20.0
+
 ## 0.19.0
 
 ### Patch Changes

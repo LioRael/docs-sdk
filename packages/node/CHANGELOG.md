@@ -1,5 +1,14 @@
 # @docs-sdk-dev/node
 
+## 0.20.0
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.20.0
+  - @docs-sdk-dev/linker@0.20.0
+  - @docs-sdk-dev/reader@0.20.0
+  - @docs-sdk-dev/web@0.20.0
+
 ## 0.19.0
 
 ### Minor Changes
