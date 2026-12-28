@@ -1,0 +1,21 @@
+packages/node/docs/sdk/sources.md
+  s_26601fccf225ab::t_82e1a4faca9181 121-134
+packages/node/docs/zh-CN/sdk/sources.md
+  s_26601fccf225ab::t_e44f74da7fffef 121-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd5e2383291d4ee8f72b8344356414ebe7dd2abe",
+  "prompts": {},
+  "sessions": {
+    "s_26601fccf225ab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe5-52f0-72b1-8f9e-f02745d5a60a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
