@@ -1,0 +1,11 @@
+# @docs-sdk-dev/blood
+
+## 0.20.0
+
+### Minor Changes
+
+- e2ade71: Build API reference pages from Blood packages, workspaces and standard library signatures. Capture documentation with the Blood compiler or build from recorded inputs without installing the toolchain.
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.20.0
