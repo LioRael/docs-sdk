@@ -1,0 +1,53 @@
+.changeset/blood-provider.md
+  s_7c0cd942c0ef2f::t_47f634737136c6 1-5
+.changeset/config.json
+  s_7c0cd942c0ef2f::t_677f169097a640 11
+bun.lock
+  s_7c0cd942c0ef2f::t_808c65b8468770 8,267-276,745-746
+package.json
+  s_7c0cd942c0ef2f::t_b825b10460f1e4 88
+packages/blood/LICENSE
+  s_7c0cd942c0ef2f::t_a9286cc62586e4 1-21
+packages/blood/README.md
+  s_7c0cd942c0ef2f::t_f01067f33741d0 1-60
+packages/blood/package.json
+  s_7c0cd942c0ef2f::t_ec08b1d8703536 1-39
+packages/blood/src/capture.ts
+  s_7c0cd942c0ef2f::t_d4993340f859ec 1-210
+packages/blood/src/cli.ts
+  s_7c0cd942c0ef2f::t_9ef00d590f7a48 1-75
+packages/blood/src/index.ts
+  s_7c0cd942c0ef2f::t_0ddc57066afb0d 1-264
+packages/blood/src/model.ts
+  s_7c0cd942c0ef2f::t_ee27efd29cae38 1-185
+packages/blood/tsconfig.json
+  s_7c0cd942c0ef2f::t_c06f060d2cbc1c 1-14
+scripts/build-portable.mjs
+  s_7c0cd942c0ef2f::t_9c0f6fdfbf6472 8
+scripts/test-pack.ts
+  s_7c0cd942c0ef2f::t_6215d91e7b1c5a 43,102,1085,1119-1125,1910
+tests/blood.test.ts
+  s_7c0cd942c0ef2f::t_a8109b5986e193 1-196
+tests/fixtures/framework-api.snapshot.json
+  s_7c0cd942c0ef2f::t_fb5226e9268b9d 5-6
+tests/package-boundaries.test.ts
+  s_7c0cd942c0ef2f::t_341351d174e7fd 49
+tsconfig.packages.json
+  s_7c0cd942c0ef2f::t_021948cb771ffb 10-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d944159ac600d007b849da77a27c508a94f9d3d6",
+  "prompts": {},
+  "sessions": {
+    "s_7c0cd942c0ef2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b804-c843-7f12-9924-3f4f90865c91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
