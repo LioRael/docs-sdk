@@ -3886,6 +3886,16 @@
       "value": "Next.js App Router"
     },
     {
+      "path": ["titles", "@docs-sdk-dev/blood"],
+      "from": "@docs-sdk-dev/blood",
+      "value": "Blood 参考"
+    },
+    {
+      "path": ["titles", "@docs-sdk-dev/blood/capture"],
+      "from": "@docs-sdk-dev/blood/capture",
+      "value": "Blood 编译器采集"
+    },
+    {
       "path": ["titles", "@docs-sdk-dev/openapi"],
       "from": "@docs-sdk-dev/openapi",
       "value": "OpenAPI 参考"

@@ -58,6 +58,7 @@
     "apps/web": {
       "name": "docs-sdk-website",
       "dependencies": {
+        "@docs-sdk-dev/blood": "workspace:*",
         "@docs-sdk-dev/cli": "workspace:*",
         "@docs-sdk-dev/core": "workspace:*",
         "@docs-sdk-dev/editor": "workspace:*",

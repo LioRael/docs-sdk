@@ -83,6 +83,8 @@ for (const { source, target } of review.rows) {
 
 独立的 `create-docs-sdk` 用来生成入门项目。传入目标目录，可用 `--framework react|next` 生成独立宿主。`--renderer solid|react` 在 create-docs-sdk 0.5.0 及以上版本中选择 Site 渲染框架。已有的 `--framework solid` 选项也会生成默认的 Solid Site。在生成的目录中安装依赖，再运行其开发脚本。各版本支持的宿主见[安装指南](/zh-CN/get-started/installation/)。
 
+`@docs-sdk-dev/blood` 提供独立命令 `docs-blood`，用于采集 Blood 项目或标准库。运行 `docs-blood --help` 查看筛选和版本选项，再[用采集的 JSON 生成参考页](/zh-CN/sdk/sources/#blood-reference)。
+
 ## 分发器选项 [#dispatcher-options]
 
 `docs --help` 列出主要命令，`docs <command> --help` 列出相应的参数形式，两者都接受 `-h`。分发器会在调用操作前处理这些选项。
