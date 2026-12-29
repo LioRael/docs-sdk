@@ -7,10 +7,6 @@ on:
         description: Publish new package versions to npm
         type: boolean
         default: false
-      blood_oidc:
-        description: Publish only Blood 0.20.1-oidc.0 under the oidc tag
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -25,11 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Reject conflicting publish modes
-        if: inputs.publish && inputs.blood_oidc
-        run: |
-          echo "::error::Choose either a release or the Blood OIDC check."
-          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -124,7 +115,7 @@ jobs:
           DOCS_PACK_INSTALLER: npm
 
   publish:
-    if: github.ref == 'refs/heads/main' && (inputs.publish || inputs.blood_oidc)
+    if: github.ref == 'refs/heads/main' && inputs.publish
     needs: [installed-hosts, tests]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -153,18 +144,4 @@ jobs:
           name: npm-release-candidate
           path: .docs-sdk/release/
       - run: node scripts/release-artifacts.mjs verify .docs-sdk/release
-      - if: inputs.publish && !inputs.blood_oidc
-        run: bun run changeset publish --from-pack-dir .docs-sdk/release --no-git-tag
-      - name: Validate Blood trusted publishing with a single prerelease
-        if: inputs.blood_oidc && !inputs.publish
-        working-directory: .docs-sdk/release
-        run: |
-          # Pin the public 0.20.0 archive. Only the staged version may change.
-          archive=docs-sdk-dev-blood-0.20.0.tgz
-          echo "e8b48855b2b0123c78324ae4e245574d330ab3f09d55bd754563c1afc118706e  $archive" | sha256sum -c -
-          staging=$(mktemp -d)
-          tar -xzf "$archive" -C "$staging"
-          cd "$staging/package"
-          npm pkg set version=0.20.1-oidc.0
-          npm pack --ignore-scripts --pack-destination "$staging"
-          npm publish "$staging/docs-sdk-dev-blood-0.20.1-oidc.0.tgz" --ignore-scripts --access public --tag oidc
+      - run: bun run changeset publish --from-pack-dir .docs-sdk/release --no-git-tag
