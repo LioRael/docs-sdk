@@ -1,4 +1,4 @@
-# Docs SDK guides (@docs-sdk-dev/next 0.20.1)
+# Docs SDK guides (@docs-sdk-dev/next 0.20.2)
 
 Read the guide for your task and verify API signatures in the installed package declarations.
 

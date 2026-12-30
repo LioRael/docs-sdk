@@ -739,6 +739,19 @@ test("the official Playground edits its live example through the shared props pa
     has: page.getByRole("combobox", { name: "destination", exact: true }),
   })
   const label = row.getByText("destination", { exact: true })
+  const fieldName = frame.locator(".playground-prop-name").filter({ hasText: /^label$/ })
+  const input = frame.getByRole("textbox", { name: "label", exact: true })
+  for (const property of ["color", "font-family"]) {
+    const expected = await fieldName.evaluate(
+      (el, key) => getComputedStyle(el).getPropertyValue(key),
+      property,
+    )
+    await expect(label).toHaveCSS(property, expected)
+  }
+  await expect(destination).toHaveCSS(
+    "padding-inline-start",
+    await input.evaluate((el) => getComputedStyle(el).paddingInlineStart),
+  )
   const { x: labelX, y: labelY, height: labelHeight } = (await label.boundingBox())!
   const { x: triggerX, y: triggerY, height: triggerHeight } = (await destination.boundingBox())!
   expect(triggerX).toBeGreaterThan(labelX)
@@ -864,6 +877,10 @@ test("the official Steps example switches between its live preview and actual so
     expect(input.top).toBeLessThan(label.bottom)
     expect(input.right).toBeLessThanOrEqual(right + 1)
   }
+  const numberBox = (await start.boundingBox())!
+  const textBox = (await firstTitle.boundingBox())!
+  expect(numberBox.width).toBeLessThan(textBox.width)
+  expect(numberBox.x + numberBox.width).toBeCloseTo(textBox.x + textBox.width)
   await start.fill("4")
   await firstTitle.fill("Inspect")
   await expect(list).toHaveAttribute("start", "4")

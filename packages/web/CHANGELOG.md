@@ -1,5 +1,13 @@
 # @docs-sdk-dev/web
 
+## 0.20.2
+
+### Patch Changes
+
+- Align switches and compact numeric fields at the end of each Props row. Use consistent muted labels, type and spacing across the Islands preview controls.
+- @docs-sdk-dev/core@0.20.2
+  - @docs-sdk-dev/reader@0.20.2
+
 ## 0.20.1
 
 ### Patch Changes
