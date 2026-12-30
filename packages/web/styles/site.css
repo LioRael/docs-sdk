@@ -848,8 +848,13 @@
     border-radius: var(--docs-shape-panel-radius);
     background: var(--docs-code-background, var(--bg));
   }
+  /* A rendered canvas supplies its own minimum. Reserve space only while it loads. */
   :where(:scope)
-    [data-docs-stable-example]:has(.example-playground[data-docs-example-view="code"]) {
+    [data-docs-stable-example]:has(
+      > [data-docs-example-prerender] .example-body,
+      .example-body[data-docs-example-ready],
+      .example-playground[data-docs-example-view="code"]
+    ) {
     min-block-size: 0;
   }
   :where(:scope)

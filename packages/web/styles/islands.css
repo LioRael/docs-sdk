@@ -2030,7 +2030,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     }
 
     .playground-views > .docs-frame-tab {
-      min-block-size: 28px;
+      min-block-size: 32px;
       padding: 0 8px;
       border: 0;
       border-radius: var(--islands-control-radius);
@@ -2103,6 +2103,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       .playground-prop-value {
         border: 0;
         border-radius: 0;
+
+        > [data-slot="switch"] {
+          margin-inline-start: 0;
+        }
 
         > :is(input, .playground-select-trigger) {
           min-block-size: 32px;

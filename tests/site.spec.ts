@@ -154,6 +154,7 @@ test("the props playground starts from the example, changes the component live a
   await expect(title, "typing keeps focus in the field").toBeFocused()
   const open = controls.getByRole("switch", { name: "defaultOpen" })
   await expect(open).toHaveAttribute("aria-checked", "false")
+  expect((await open.boundingBox())!.x).toBeCloseTo((await title.boundingBox())!.x)
   await open.focus()
   await page.keyboard.press("Space")
   await expect(open).toHaveAttribute("aria-checked", "true")

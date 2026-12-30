@@ -665,6 +665,38 @@ test("the official Table opens the preview and offers source without props", asy
   }
 })
 
+for (const prerender of [true, false]) {
+  test(`compact preview keeps even gutters ${prerender ? "before" : "after"} activation`, async ({
+    page,
+  }) => {
+    if (prerender) await page.route(/\/assets\/client-[^/]+\.js$/, (route) => route.abort())
+    await page.goto(base + components + "examples/playground/#interactive-preview")
+    // A consumer can provide a canvas shorter than the loading reservation.
+    await page.addStyleTag({
+      content:
+        ".prose [data-docs-example-frame] div.example-body { min-block-size: 176px; padding: 0 }",
+    })
+    const frame = page.locator("[data-docs-example-frame]")
+    const canvas = frame.locator(
+      prerender
+        ? "[data-docs-example-prerender] .example-body"
+        : ".example-body[data-docs-example-ready]",
+    )
+    await expect(canvas).toBeVisible()
+    const outer = (await frame.boundingBox())!
+    const inner = (await canvas.boundingBox())!
+    expect(inner.height).toBe(176)
+    const gutter = inner.x - outer.x
+    expect(gutter).toBeGreaterThan(0)
+    expect(outer.x + outer.width - inner.x - inner.width).toBeCloseTo(gutter)
+    expect(outer.y + outer.height - inner.y - inner.height).toBeCloseTo(gutter)
+    const toolbar = frame.locator(".playground-toolbar:visible")
+    for (const control of await toolbar.locator(".docs-frame-tab, .playground-tool").all()) {
+      await expect(control).toHaveCSS("height", "32px")
+    }
+  })
+}
+
 test("Playground paints both editor toggles and their icons before activation", async ({
   page,
 }) => {

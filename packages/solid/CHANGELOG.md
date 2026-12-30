@@ -1,5 +1,15 @@
 # @docs-sdk-dev/solid
 
+## 0.20.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @docs-sdk-dev/web@0.20.1
+  - @docs-sdk-dev/core@0.20.1
+  - @docs-sdk-dev/reader@0.20.1
+  - @docs-sdk-dev/typescript@0.20.1
+
 ## 0.20.0
 
 ### Patch Changes
