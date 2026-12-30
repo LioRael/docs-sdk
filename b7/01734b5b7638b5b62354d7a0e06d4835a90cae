@@ -1,0 +1,123 @@
+bun.lock
+  s_c52e749dd8ff9e::t_02e8ca57451396 82,128,144,165,179,217,252,254-257,270,275,280,285-287,289,296-298,308,310,332,355,357,366,368-372,384,386-388,396,404,406,422,424-426,444,448,453-457,467-468,491,493-495,498,512,514,521,523-526,537,539-540
+examples/api-client/package.json
+  s_c52e749dd8ff9e::t_612f187eb43991 6
+examples/blog/package.json
+  s_c52e749dd8ff9e::t_91360945e500ef 6
+examples/editor/package.json
+  s_c52e749dd8ff9e::t_50a19fe2e352aa 6
+examples/embedded-solid/package.json
+  s_c52e749dd8ff9e::t_101a9f41a76725 7
+examples/fumadocs/package.json
+  s_c52e749dd8ff9e::t_61d7afe466cc78 6
+examples/react/package.json
+  s_c52e749dd8ff9e::t_cd4589b3d1f605 8
+packages/astro/CHANGELOG.md
+  s_c52e749dd8ff9e::t_4bbccbfb900679 3-12
+packages/astro/docs/index.md
+  s_c52e749dd8ff9e::t_6cf6f31a775c58 1
+packages/astro/package.json
+  s_c52e749dd8ff9e::t_7ade36b20058d3 3,39-42
+packages/blood/CHANGELOG.md
+  s_c52e749dd8ff9e::t_46f6197af159db 3-8
+packages/blood/package.json
+  s_c52e749dd8ff9e::t_8f3d5f32d19fc3 3,34
+packages/cli/CHANGELOG.md
+  s_c52e749dd8ff9e::t_1b18ef8f9f7014 3-14
+packages/cli/package.json
+  s_c52e749dd8ff9e::t_9caf6eee58754b 3,64-66,68,75-77
+packages/core/CHANGELOG.md
+  s_c52e749dd8ff9e::t_6ead602f1c340e 3-8
+packages/core/docs/index.md
+  s_c52e749dd8ff9e::t_a0e4d1409407f5 1
+packages/core/package.json
+  s_c52e749dd8ff9e::t_c07a806dff44bc 3,130
+packages/create/CHANGELOG.md
+  s_c52e749dd8ff9e::t_3aa8b9321b7214 3-6
+packages/create/package.json
+  s_c52e749dd8ff9e::t_98e4c85b22b14c 3
+packages/linker/CHANGELOG.md
+  s_c52e749dd8ff9e::t_dbf5fbd5371c94 3-8
+packages/linker/docs/index.md
+  s_c52e749dd8ff9e::t_6fb6b5da842437 1
+packages/linker/package.json
+  s_c52e749dd8ff9e::t_77df1598d2b011 3,39
+packages/next/CHANGELOG.md
+  s_c52e749dd8ff9e::t_ea9a6e7cb988bc 3-13
+packages/next/docs/index.md
+  s_c52e749dd8ff9e::t_735c422b211cc4 1
+packages/next/package.json
+  s_c52e749dd8ff9e::t_3c30a9a2347ad7 2,50-54
+packages/node/CHANGELOG.md
+  s_c52e749dd8ff9e::t_acec6971ba14d1 3-12
+packages/node/docs/index.md
+  s_c52e749dd8ff9e::t_5c427e90a811bc 1
+packages/node/package.json
+  s_c52e749dd8ff9e::t_467139c85ef321 2,106-108,116
+packages/openapi/CHANGELOG.md
+  s_c52e749dd8ff9e::t_d6a9f3586392fe 3-8
+packages/openapi/package.json
+  s_c52e749dd8ff9e::t_52b29e67003432 3,38
+packages/react/CHANGELOG.md
+  s_c52e749dd8ff9e::t_a2b2d8732c7de2 3-11
+packages/react/docs/index.md
+  s_c52e749dd8ff9e::t_92c1c0a79c11db 1
+packages/react/package.json
+  s_c52e749dd8ff9e::t_02d522098292cb 2,179-181
+packages/reader/CHANGELOG.md
+  s_c52e749dd8ff9e::t_ab779383f1c838 3-6
+packages/reader/docs/index.md
+  s_c52e749dd8ff9e::t_3988bbf73a1b48 1
+packages/reader/package.json
+  s_c52e749dd8ff9e::t_21e16445e9bc62 3
+packages/site/CHANGELOG.md
+  s_c52e749dd8ff9e::t_bb603454a09eaa 3-15
+packages/site/docs/index.md
+  s_c52e749dd8ff9e::t_5df4af5bbc7a36 1
+packages/site/package.json
+  s_c52e749dd8ff9e::t_31b19860e5c669 3,88-89,97-99,105,109
+packages/solid/CHANGELOG.md
+  s_c52e749dd8ff9e::t_9ac9ae500126d0 3-12
+packages/solid/docs/index.md
+  s_c52e749dd8ff9e::t_2158404868baa2 1
+packages/solid/package.json
+  s_c52e749dd8ff9e::t_f8aa450b40e8cd 3,260-262,268
+packages/typescript/CHANGELOG.md
+  s_c52e749dd8ff9e::t_520ff9e39810c4 3-8
+packages/typescript/package.json
+  s_c52e749dd8ff9e::t_f49dfb5a08f69a 3,42
+packages/vite/CHANGELOG.md
+  s_c52e749dd8ff9e::t_2e056ddab3f079 3-12
+packages/vite/package.json
+  s_c52e749dd8ff9e::t_a747ec670b7ff0 3,34-37
+packages/web/CHANGELOG.md
+  s_c52e749dd8ff9e::t_f61a91f3d6f424 3-10
+packages/web/docs/index.md
+  s_c52e749dd8ff9e::t_a3b5ce6e32efe8 1
+packages/web/package.json
+  s_c52e749dd8ff9e::t_8caca03a122efc 2,289-290
+packages/web/styles/islands.css
+  s_c52e749dd8ff9e::t_65111e64b33915 2033,2107-2110
+packages/web/styles/site.css
+  s_c52e749dd8ff9e::t_6892b8c08a29e1 851,853-857
+tests/official-ui-reference.spec.ts
+  s_c52e749dd8ff9e::t_a05f4d1e04537c 668-699
+tests/site.spec.ts
+  s_c52e749dd8ff9e::t_3416d20b2d180c 157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b701734b5b7638b5b62354d7a0e06d4835a90cae",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
