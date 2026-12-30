@@ -1,5 +1,11 @@
 # @docs-sdk-dev/blood
 
+## 0.20.1
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.20.1
+
 ## 0.20.0
 
 ### Minor Changes

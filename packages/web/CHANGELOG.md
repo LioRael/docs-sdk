@@ -1,5 +1,13 @@
 # @docs-sdk-dev/web
 
+## 0.20.1
+
+### Patch Changes
+
+- Keep compact example previews evenly padded before and after activation. Align the preview and source tabs with toolbar actions and line up switches with other property controls in the Islands theme.
+- @docs-sdk-dev/core@0.20.1
+  - @docs-sdk-dev/reader@0.20.1
+
 ## 0.20.0
 
 ### Patch Changes

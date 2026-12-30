@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/blood",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "description": "Blood language provider for Docs SDK. Capture projects and standard libraries and build API reference pages.",
   "license": "MIT",
   "type": "module",
@@ -31,7 +31,7 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.20.0"
+    "@docs-sdk-dev/core": "0.20.1"
   },
   "bin": {
     "docs-blood": "./dist/cli.js"
