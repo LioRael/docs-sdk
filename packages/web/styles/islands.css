@@ -2090,6 +2090,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       background: var(--islands-preview-fill);
 
       .playground-row {
+        min-block-size: 40px;
         gap: 8px;
         padding: 4px 8px;
         border: 0;
@@ -2098,18 +2099,26 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
 
       .playground-prop-name {
         padding: 4px;
+        color: var(--muted);
+        font-family: var(--docs-typography-code);
       }
 
       .playground-prop-value {
+        justify-content: flex-end;
         border: 0;
         border-radius: 0;
 
         > [data-slot="switch"] {
-          margin-inline-start: 0;
+          margin-inline: 0;
+        }
+
+        > input[type="number"] {
+          max-inline-size: 7rem;
         }
 
         > :is(input, .playground-select-trigger) {
           min-block-size: 32px;
+          padding-inline-start: 12px;
           border: 0;
           border-radius: calc(var(--islands-control-radius) - 2px);
           background: var(--docs-color-surface);
@@ -2118,12 +2127,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
           font: 450 13px/16px var(--docs-typography-body);
         }
 
-        > .playground-select-trigger {
-          padding-inline-start: 12px;
-
-          &:is(:hover, [data-open]) {
-            background: var(--islands-hover);
-          }
+        > .playground-select-trigger:is(:hover, [data-open]) {
+          background: var(--islands-hover);
         }
       }
 
