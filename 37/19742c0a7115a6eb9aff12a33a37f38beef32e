@@ -1,0 +1,115 @@
+bun.lock
+  s_c52e749dd8ff9e::t_355a74fcc94ded 82,128,144,165,179,217,252,254-257,270,275,280,285-287,289,296-298,308,310,332,355,357,366,368-372,384,386-388,396,404,406,422,424-426,444,448,453-457,467-468,491,493-495,498,512,514,521,523-526,537,539-540
+examples/api-client/package.json
+  s_c52e749dd8ff9e::t_a4f504fdc8af6e 6
+examples/blog/package.json
+  s_c52e749dd8ff9e::t_4d005e462ebaf2 6
+examples/editor/package.json
+  s_c52e749dd8ff9e::t_5334590ee9c349 6
+examples/embedded-solid/package.json
+  s_c52e749dd8ff9e::t_2883873715a53a 7
+examples/fumadocs/package.json
+  s_c52e749dd8ff9e::t_c582562f2b3eac 6
+examples/react/package.json
+  s_c52e749dd8ff9e::t_347cebc5bd221e 8
+packages/astro/CHANGELOG.md
+  s_c52e749dd8ff9e::t_6755815209a654 3-12
+packages/astro/docs/index.md
+  s_c52e749dd8ff9e::t_687be5bc2feb58 1
+packages/astro/package.json
+  s_c52e749dd8ff9e::t_69c6cdc27fda13 3,39-42
+packages/blood/CHANGELOG.md
+  s_c52e749dd8ff9e::t_8c05f8a67dba56 3-8
+packages/blood/package.json
+  s_c52e749dd8ff9e::t_da83dc85c57c7a 3,34
+packages/cli/CHANGELOG.md
+  s_c52e749dd8ff9e::t_84a0453237aac7 3-14
+packages/cli/package.json
+  s_c52e749dd8ff9e::t_e839ea032d2147 3,64-66,68,75-77
+packages/core/CHANGELOG.md
+  s_c52e749dd8ff9e::t_54802a771c7f15 3-8
+packages/core/docs/index.md
+  s_c52e749dd8ff9e::t_ff8441872038f0 1
+packages/core/package.json
+  s_c52e749dd8ff9e::t_b6329eb237c72b 3,130
+packages/create/CHANGELOG.md
+  s_c52e749dd8ff9e::t_e25242e52f2def 3-6
+packages/create/package.json
+  s_c52e749dd8ff9e::t_37348aacf7e320 3
+packages/linker/CHANGELOG.md
+  s_c52e749dd8ff9e::t_81ee2e8a859ce0 3-8
+packages/linker/docs/index.md
+  s_c52e749dd8ff9e::t_1bb858eb88057c 1
+packages/linker/package.json
+  s_c52e749dd8ff9e::t_56b34b561cf55b 3,39
+packages/next/CHANGELOG.md
+  s_c52e749dd8ff9e::t_1378c2dce1ad0c 3-13
+packages/next/docs/index.md
+  s_c52e749dd8ff9e::t_d439851da4dd5f 1
+packages/next/package.json
+  s_c52e749dd8ff9e::t_b76fa8d258c000 2,50-54
+packages/node/CHANGELOG.md
+  s_c52e749dd8ff9e::t_499805b1add242 3-12
+packages/node/docs/index.md
+  s_c52e749dd8ff9e::t_5e0011371c7a72 1
+packages/node/package.json
+  s_c52e749dd8ff9e::t_19c53355b4ebd1 2,106-108,116
+packages/openapi/CHANGELOG.md
+  s_c52e749dd8ff9e::t_668ead05723f69 3-8
+packages/openapi/package.json
+  s_c52e749dd8ff9e::t_729291e22addbd 3,38
+packages/react/CHANGELOG.md
+  s_c52e749dd8ff9e::t_bfd5d9c937cf88 3-11
+packages/react/docs/index.md
+  s_c52e749dd8ff9e::t_6aa0a3a60d8cb3 1
+packages/react/package.json
+  s_c52e749dd8ff9e::t_ce87230b436817 2,183-185
+packages/reader/CHANGELOG.md
+  s_c52e749dd8ff9e::t_6653a9e292efd6 3-6
+packages/reader/docs/index.md
+  s_c52e749dd8ff9e::t_f441ecca8ea448 1
+packages/reader/package.json
+  s_c52e749dd8ff9e::t_f151909e9e1eed 3
+packages/site/CHANGELOG.md
+  s_c52e749dd8ff9e::t_5f9c00dbb7106c 3-15
+packages/site/docs/index.md
+  s_c52e749dd8ff9e::t_9f5e55c8eb90b3 1
+packages/site/package.json
+  s_c52e749dd8ff9e::t_534c44c61bc875 3,88-89,97-99,105,109
+packages/solid/CHANGELOG.md
+  s_c52e749dd8ff9e::t_28b221580ba12e 3-12
+packages/solid/docs/index.md
+  s_c52e749dd8ff9e::t_ef594fb55f7177 1
+packages/solid/package.json
+  s_c52e749dd8ff9e::t_fee234aa245a7b 3,265-267,273
+packages/typescript/CHANGELOG.md
+  s_c52e749dd8ff9e::t_45fc142664db42 3-8
+packages/typescript/package.json
+  s_c52e749dd8ff9e::t_f0e2fe88ba29a2 3,42
+packages/vite/CHANGELOG.md
+  s_c52e749dd8ff9e::t_3c622357970075 3-12
+packages/vite/package.json
+  s_c52e749dd8ff9e::t_e0d8e4fd6563a6 3,34-37
+packages/web/CHANGELOG.md
+  s_c52e749dd8ff9e::t_fce01385a13136 3-10
+packages/web/docs/index.md
+  s_c52e749dd8ff9e::t_8995a770ebecd5 1
+packages/web/package.json
+  s_c52e749dd8ff9e::t_bbe811059d0e26 2,309-310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3719742c0a7115a6eb9aff12a33a37f38beef32e",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
