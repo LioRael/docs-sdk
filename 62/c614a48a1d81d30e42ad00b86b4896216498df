@@ -1,0 +1,35 @@
+packages/core/src/code-annotations.ts
+  s_c52e749dd8ff9e::t_9518585f4917cc 14-15
+packages/node/src/code-annotations.ts
+  s_c52e749dd8ff9e::t_89846a10b0c49b 20
+packages/site/assets/highlight-html.ts
+  s_c52e749dd8ff9e::t_85fbba937be847 56-62,64-69
+packages/web/src/code-block.ts
+  s_c52e749dd8ff9e::t_692a52a546f0e1 118,125-128,144-155,159
+packages/web/src/code-types.ts
+  s_c52e749dd8ff9e::t_bbc5585675325d 117,125,152-160,214-227
+packages/web/styles/twoslash.css
+  s_c52e749dd8ff9e::t_92f83e6dc5f947 39,41-43,60-65
+tests/fixtures/theme-plugins-site/site/plugins/twoslash.ts
+  s_c52e749dd8ff9e::t_43b7b18b64ef82 2,4-17
+tests/theme-plugins.spec.ts
+  s_c52e749dd8ff9e::t_295ec2eef4bb49 202-215,229-248
+tests/twoslash.test.ts
+  s_c52e749dd8ff9e::t_0970f38d01e032 154-187,221-224,244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "62c614a48a1d81d30e42ad00b86b4896216498df",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
