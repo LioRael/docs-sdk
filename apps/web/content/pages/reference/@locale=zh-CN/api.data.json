@@ -2205,8 +2205,8 @@
         "descriptions",
         "symbol:reference/react-page-actions/PageActionsOptions::property:url"
       ],
-      "from": "Absolute Site URL for assistant links.",
-      "value": "用于生成助手链接的站点绝对 URL。"
+      "from": "Public Site URL, including any base path, for sharing and assistant links.",
+      "value": "用于生成分享链接和助手链接的站点公开地址，包含部署路径。"
     },
     {
       "path": ["descriptions", "symbol:reference/react-page-actions/pageActionsTheme"],
@@ -2250,8 +2250,8 @@
         "descriptions",
         "symbol:reference/react-page-actions/pageActionsTheme::property:().options.url"
       ],
-      "from": "Absolute Site URL for assistant links.",
-      "value": "用于生成助手链接的站点绝对 URL。"
+      "from": "Public Site URL, including any base path, for sharing and assistant links.",
+      "value": "用于生成分享链接和助手链接的站点公开地址，包含部署路径。"
     },
     {
       "path": ["descriptions", "symbol:reference/react-reading/createReadingProgressBehavior"],
@@ -3061,8 +3061,8 @@
         "descriptions",
         "symbol:reference/site-plugin-page-actions/pageActions::property:().options.url"
       ],
-      "from": "Absolute Site URL for assistant links.",
-      "value": "用于生成助手链接的站点绝对 URL。"
+      "from": "Public Site URL, including any base path, for sharing and assistant links.",
+      "value": "用于生成分享链接和助手链接的站点公开地址，包含部署路径。"
     },
     {
       "path": ["descriptions", "symbol:reference/site-plugin-twoslash/twoslash"],
@@ -3438,8 +3438,8 @@
         "descriptions",
         "symbol:reference/solid-page-actions/PageActionsOptions::property:url"
       ],
-      "from": "Absolute Site URL for assistant links.",
-      "value": "用于生成助手链接的站点绝对 URL。"
+      "from": "Public Site URL, including any base path, for sharing and assistant links.",
+      "value": "用于生成分享链接和助手链接的站点公开地址，包含部署路径。"
     },
     {
       "path": ["descriptions", "symbol:reference/solid-page-actions/pageActionsTheme"],
@@ -3483,8 +3483,8 @@
         "descriptions",
         "symbol:reference/solid-page-actions/pageActionsTheme::property:().options.url"
       ],
-      "from": "Absolute Site URL for assistant links.",
-      "value": "用于生成助手链接的站点绝对 URL。"
+      "from": "Public Site URL, including any base path, for sharing and assistant links.",
+      "value": "用于生成分享链接和助手链接的站点公开地址，包含部署路径。"
     },
     {
       "path": ["descriptions", "symbol:reference/solid-reading/createReadingProgressBehavior"],
@@ -16730,8 +16730,8 @@
         "descriptions",
         "symbol:reference/web-page-actions/PageActionsOptions::property:url"
       ],
-      "from": "Absolute Site URL for assistant links.",
-      "value": "助手链接使用的站点绝对 URL。"
+      "from": "Public Site URL, including any base path, for sharing and assistant links.",
+      "value": "用于生成分享链接和助手链接的站点公开地址，包含部署路径。"
     },
     {
       "path": [
@@ -23054,6 +23054,32 @@
       ],
       "from": "Frame shared by the reference browser and its guide pages. Defaults to classic.",
       "value": "参考浏览器和指南页共用的外观，默认为 classic。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/CodeAnnotations::property:notes"],
+      "from": "Supplementary plain-text explanations. Overlapping ranges appear together in source order.",
+      "value": "补充说明使用纯文本。范围重叠时，按提供顺序一起显示。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-code-block/CodeAnnotations::property:notes"],
+      "from": "Supplementary plain-text explanations. Overlapping ranges appear together in source order.",
+      "value": "补充说明使用纯文本。范围重叠时，按提供顺序一起显示。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-code-block/annotatedCodeLines::property:().annotations.notes"
+      ],
+      "from": "Supplementary plain-text explanations. Overlapping ranges appear together in source order.",
+      "value": "补充说明使用纯文本。范围重叠时，按提供顺序一起显示。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-page-actions/pageActions::property:().input.pageUrl"
+      ],
+      "from": "Absolute public page address, distinct from the Markdown endpoint.",
+      "value": "页面的绝对公开地址，与 Markdown 端点分开设置。"
     }
   ]
 }

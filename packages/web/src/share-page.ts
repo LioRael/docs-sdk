@@ -1,4 +1,12 @@
-import type { SharePageProps } from "@docs-sdk-dev/web/page-actions"
+export interface SharePageProps {
+  url: string
+  className: string
+  label: string
+  copyLink: string
+  close: string
+  copied: string
+  failed: string
+}
 
 export function shareProps(
   button: HTMLElement,

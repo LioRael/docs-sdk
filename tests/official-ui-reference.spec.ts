@@ -612,6 +612,14 @@ test("authored file lists and link cards work without JavaScript", async ({ brow
     const file = files.getByText("install.mdx", { exact: true })
     await expect(folder).toBeVisible()
     await expect(file).toBeHidden()
+    const empty = files.locator("[data-docs-empty-folder]")
+    await expect(empty).toHaveText("drafts/")
+    await expect(empty.locator("summary")).toHaveCount(0)
+    const folderIcon = await folder.evaluate((el) => getComputedStyle(el, "::after").maskImage)
+    expect(folderIcon).not.toBe("none")
+    expect(await empty.evaluate((el) => getComputedStyle(el, "::before").maskImage)).toBe(
+      folderIcon,
+    )
     await folder.press("Enter")
     await expect(file).toBeVisible()
     await expect(file).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")

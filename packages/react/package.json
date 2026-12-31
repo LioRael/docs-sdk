@@ -24,6 +24,10 @@
     "directory": "packages/react"
   },
   "exports": {
+    "./internal/share-page": {
+      "types": "./dist/share-page.d.ts",
+      "default": "./dist/share-page.js"
+    },
     "./internal/appearance": {
       "types": "./dist/appearance.d.ts",
       "default": "./dist/appearance.js"

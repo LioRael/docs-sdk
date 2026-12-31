@@ -47,16 +47,6 @@ export interface PageActionsOptions {
   >
 }
 
-export interface SharePageProps {
-  url: string
-  className: string
-  label: string
-  copyLink: string
-  close: string
-  copied: string
-  failed: string
-}
-
 // Never derive a share link from a preview origin or a reader's current search parameters.
 function publicPageUrl(value: string | undefined) {
   if (!value || !URL.canParse(value)) return

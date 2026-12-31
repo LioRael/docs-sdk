@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { Document } from "@docs-sdk-dev/core"
 import { compileMarkdown } from "../packages/core/src/markdown.ts"
+import { exampleSnapshotOnlyMarkup } from "../packages/site/assets/render-html.ts"
 import { planPageResources } from "../packages/site/assets/page-resources.ts"
 import {
   compileGeneratedStyle,
@@ -11,6 +12,22 @@ import {
   rendererStylePlan,
 } from "../packages/site/src/style-graph.ts"
 import { staticChunkClosure } from "../packages/site/src/chunk-closure.ts"
+
+test("native file tree snapshots leave the toolbar and mixed controls inert", () => {
+  const preview = (attrs: string, extra = "") =>
+    exampleSnapshotOnlyMarkup(
+      `<div data-docs-example-prerender="" inert aria-hidden="true"><div class="playground-toolbar">Code</div><div class="example-body"><div ${attrs}><details><summary>src</summary><a href="/guide/">Guide</a></details></div>${extra}</div></div>`,
+    )
+  const tree = preview("data-docs-native-details")
+  assert.match(tree, /<div data-docs-example-prerender="only">/)
+  assert.match(tree, /class="playground-toolbar" inert/)
+  for (const markup of [
+    preview(""),
+    preview("data-docs-file-list", "<button>Run</button>"),
+    preview("data-docs-native-details", '<div tabindex="0"></div>'),
+  ])
+    assert.match(markup, /data-docs-example-prerender="only" inert="" aria-hidden="true"/)
+})
 
 test("the Site chunk graph follows only static imports and keeps shared CSS order", () => {
   const result = staticChunkClosure(["example", "runtime"], {

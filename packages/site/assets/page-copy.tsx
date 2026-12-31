@@ -1,4 +1,4 @@
-import { shareProps } from "./share-page.ts"
+import { shareProps } from "@docs-sdk-dev/web/internal/share-page"
 import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
 import { copyFeedback } from "@docs-sdk-dev/web/copy"
 import { copyPageMarkdown } from "@docs-sdk-dev/web/page-actions"
@@ -12,7 +12,7 @@ export function mount(signal: AbortSignal, onCopied?: () => void) {
     "[data-docs-page-actions] [data-docs-share-page]",
   )
   if (shares.length)
-    void import("@docs-sdk-dev/solid/page-actions").then(({ SharePageButton }) => {
+    void import("@docs-sdk-dev/solid/internal/share-page").then(({ SharePageButton }) => {
       if (signal.aborted) return
       for (const button of shares) {
         const host = document.createElement("span")

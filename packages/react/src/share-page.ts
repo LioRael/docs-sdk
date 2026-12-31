@@ -8,7 +8,7 @@ import {
   PopoverTrigger,
   PopoverClose,
 } from "@ui-sdk/react/popover"
-import type { SharePageProps } from "@docs-sdk-dev/web/page-actions"
+import type { SharePageProps } from "@docs-sdk-dev/web/internal/share-page"
 import { copyFeedback } from "@docs-sdk-dev/web/copy"
 import { CopyButton } from "./copy.js"
 
@@ -55,7 +55,13 @@ export function SharePageButton(props: SharePageProps): ReactNode {
     ),
     el(
       PopoverContent,
-      { className: "docs-page-share", align: "start", sideOffset: 6, collisionPadding: 8, initialFocus: "[data-copy-status]" },
+      {
+        className: "docs-page-share",
+        align: "start",
+        sideOffset: 6,
+        collisionPadding: 8,
+        initialFocus: "[data-copy-status]",
+      },
       el(
         "div",
         null,
