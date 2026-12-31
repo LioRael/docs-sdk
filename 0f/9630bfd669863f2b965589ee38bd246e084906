@@ -1,0 +1,47 @@
+.changeset/native-files-and-cards.md
+  s_c52e749dd8ff9e::t_c8506877e65584 1-6
+apps/web/content/examples/framework-file-list.react.tsx
+  s_c52e749dd8ff9e::t_1309bb56c831fd 14-19,21,25-27
+apps/web/content/examples/framework-file-list.solid.tsx
+  s_c52e749dd8ff9e::t_a5d0615f57ca83 11-16,18,22-24
+apps/web/content/pages/framework/components/content/@locale=zh-CN/cards.mdx
+  s_c52e749dd8ff9e::t_b930741cdbf9d5 54,58-71
+apps/web/content/pages/framework/components/content/@locale=zh-CN/file-list.mdx
+  s_c52e749dd8ff9e::t_56b6c376b20ba6 68-78
+apps/web/content/pages/framework/components/content/cards.mdx
+  s_c52e749dd8ff9e::t_641097f5e08be0 55,59-72
+apps/web/content/pages/framework/components/content/file-list.mdx
+  s_c52e749dd8ff9e::t_6de8aaf33bcf15 69-79
+packages/core/src/markdown-components.ts
+  s_c52e749dd8ff9e::t_e6d42ba6311f95 302-303,307-309
+packages/core/src/markdown-mdx-projection.ts
+  s_c52e749dd8ff9e::t_c1f61051d7d1b6 510-518
+packages/core/src/markdown-renderer.ts
+  s_c52e749dd8ff9e::t_887dc1ff2d8496 256-269,422,443-444
+packages/web/styles/islands.css
+  s_c52e749dd8ff9e::t_86dcffc575fe21 1089,1109,1122-1138,1143,1344-1347
+packages/web/styles/ui-sdk-document-components.css
+  s_c52e749dd8ff9e::t_9ab8b4fee9638e 91,123,125,129-130,132-135
+packages/web/styles/ui-sdk-layout.css
+  s_c52e749dd8ff9e::t_96a655e4f605e2 658,669-671,673-689,692-718
+tests/official-ui-reference.spec.ts
+  s_c52e749dd8ff9e::t_f8c06f66fd3e5d 570-617,1870-1872,1874-1875
+tests/projection.test.ts
+  s_c52e749dd8ff9e::t_0bdd6d589f616d 413-416,487-493,495
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f9630bfd669863f2b965589ee38bd246e084906",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
