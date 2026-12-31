@@ -1,0 +1,27 @@
+.changeset/settle-example-previews.md
+  s_c52e749dd8ff9e::t_a292e0ed7bbb81 1-6
+packages/site/assets/example-runtime.ts
+  s_c52e749dd8ff9e::t_06de53244a5066 65-68
+packages/web/styles/islands.css
+  s_c52e749dd8ff9e::t_06c013dda493a1 2072-2090,2120-2123,2133-2137,2183-2187,2282-2300,4138-4140,4148-4155
+tests/official-navigation.spec.ts
+  s_c52e749dd8ff9e::t_cb1dfe4135ccba 1239-1266
+tests/official-ui-reference.spec.ts
+  s_c52e749dd8ff9e::t_a146f81c58b50e 280-281,337-343,355-364,807-831
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "89a5a9541884065554cc7a52b174829b96c39742",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
