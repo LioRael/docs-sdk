@@ -255,3 +255,29 @@ test("a Web publication carries code annotations that React renders without a co
     /data-docs-type=/,
   )
 })
+
+test("UTF-16 ranges cross token and CRLF boundaries without replacing syntax tokens", () => {
+  const tokens = [[{ text: "🌊a" }, { text: "b" }], [{ text: "cd" }]]
+  const lines = annotatedCodeLines(
+    {
+      code: "🌊ab\r\ncd",
+      hovers: [{ start: 2, length: 5, text: "shared" }],
+      errors: [{ start: 3, length: 1, text: "diagnostic" }],
+      queries: [],
+    },
+    tokens,
+  )
+  const pieces = lines.flatMap((line) => line.pieces)
+  assert.deepEqual(
+    pieces.map((piece) => [piece.text, piece.type?.text, piece.error]),
+    [
+      ["🌊", undefined, undefined],
+      ["a", "shared", undefined],
+      ["b", "shared", true],
+      ["c", "shared", undefined],
+      ["d", undefined, undefined],
+    ],
+  )
+  assert.equal(pieces[1]!.token, tokens[0]![0])
+  assert.equal(pieces[3]!.token, tokens[1]![0])
+})

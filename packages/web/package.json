@@ -23,6 +23,22 @@
     "styles"
   ],
   "exports": {
+    "./text-ranges": {
+      "types": "./dist/text-ranges.d.ts",
+      "default": "./dist/text-ranges.js"
+    },
+    "./feedback-state": {
+      "types": "./dist/feedback-state.d.ts",
+      "default": "./dist/feedback-state.js"
+    },
+    "./reading-observer": {
+      "types": "./dist/reading-observer.d.ts",
+      "default": "./dist/reading-observer.js"
+    },
+    "./copy-primitive": {
+      "types": "./dist/copy-primitive.d.ts",
+      "default": "./dist/copy-primitive.js"
+    },
     "./internal/share-page": {
       "types": "./dist/share-page.d.ts",
       "default": "./dist/share-page.js"
