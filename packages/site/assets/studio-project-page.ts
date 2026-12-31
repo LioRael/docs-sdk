@@ -29,7 +29,12 @@ export function pageBindings(model: Properties, article: HTMLElement) {
   function bind(name: string, selector: string, labelSelector: string, field: string) {
     const targets = model.components.filter((target) => target.component === name)
     if (!targets.length) return
-    const elements = article.querySelectorAll<HTMLElement>(selector)
+    const elements = Array.from(article.querySelectorAll<HTMLElement>(selector)).filter((node) => {
+      // Empty folders have no disclosure. Their projected labels still end in a slash.
+      if (name === "File" || name === "Folder")
+        return node.textContent.trimEnd().endsWith("/") === (name === "Folder")
+      return true
+    })
     if (elements.length !== targets.length) return
     const group: Binding[] = []
     for (const [index, target] of targets.entries()) {
@@ -68,8 +73,9 @@ export function pageBindings(model: Properties, article: HTMLElement) {
   bind("Tab", ":is([data-docs-content-tabs], [data-docs-tabs]) [role=tab]", "", "title")
   // The default file tree and changelog render as semantic lists. Accept
   // only complete, matching sequences and leave ambiguous lists unbound.
-  bind("File", "ul > li > code:only-child:not(:empty)", "", "name")
-  bind("Folder", "ul > li > code:first-child:has(+ ul)", "", "name")
+  const leaf = "[data-docs-file-list] li > code:only-child:not(:empty)"
+  bind("File", leaf, "", "name")
+  bind("Folder", leaf + ", [data-docs-file-list] summary", "", "name")
   bind("Release", "li > p:first-child:has(> strong + time[datetime])", ":scope > strong", "version")
   return bindings
 }
@@ -191,7 +197,10 @@ export function projectPage(
     } else if (target.component === "Folder" || target.component === "File") {
       const name = propKey(target, "name")
       if (values[name] !== original[name])
-        simple(label, values[name] + (target.component === "Folder" ? "/" : ""))
+        simple(
+          label?.querySelector("code") ?? label,
+          values[name] + (target.component === "Folder" ? "/" : ""),
+        )
     } else if (target.component === "Release") {
       const version = propKey(target, "version")
       const date = propKey(target, "date")
@@ -208,13 +217,22 @@ export function projectPage(
       if (original[key] !== values[key]) simple(label, values[key]!)
       const description = propKey(target, "description")
       if (label && values[description] !== original[description]) {
-        const text = values[description] ? " — " + values[description] : ""
-        if (!original[description]) {
-          const added = document.createTextNode(text)
+        const text = values[description]
+        const current = label.nextElementSibling
+        if (!original[description] && text) {
+          const added = document.createElement("span")
+          added.dataset.docsCardDescription = ""
+          added.textContent = " " + text
           label.after(added)
           restore.push(() => added.remove())
-        } else if (label.nextSibling?.textContent === " — " + original[description])
-          replace(label.nextSibling, text)
+        } else if (
+          current instanceof HTMLElement &&
+          current.hasAttribute("data-docs-card-description") &&
+          current.textContent.trim() === original[description]?.trim()
+        ) {
+          if (text) simple(current, " " + text)
+          else hide(current)
+        }
       }
     }
   }
