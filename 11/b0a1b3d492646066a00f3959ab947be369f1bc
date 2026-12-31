@@ -1,0 +1,25 @@
+packages/core/CHANGELOG.md
+  s_26601fccf225ab::t_57b90f530f6d9d 3-12
+packages/core/package.json
+  s_26601fccf225ab::t_236f253a4c604b 3,130
+packages/site/CHANGELOG.md
+  s_26601fccf225ab::t_ead3671fb9f488 3-16
+packages/site/package.json
+  s_26601fccf225ab::t_0f9d9999fbe158 3,88-89,97-99,105,109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "11b0a1b3d492646066a00f3959ab947be369f1bc",
+  "prompts": {},
+  "sessions": {
+    "s_26601fccf225ab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe5-52f0-72b1-8f9e-f02745d5a60a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
