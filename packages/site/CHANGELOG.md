@@ -1,5 +1,19 @@
 # @docs-sdk-dev/site
 
+## 0.21.3
+
+### Patch Changes
+
+- eab57a2: Stabilize the handoff from prerendered examples to live previews in WebKit. Distinguish selected tabs, keyboard focus and idle toolbar actions, and balance section links in narrow mobile menus.
+- Updated dependencies [eab57a2]
+  - @docs-sdk-dev/web@0.21.3
+  - @docs-sdk-dev/node@0.21.3
+  - @docs-sdk-dev/react@0.21.3
+  - @docs-sdk-dev/solid@0.21.3
+  - @docs-sdk-dev/core@0.21.3
+  - @docs-sdk-dev/reader@0.21.3
+  - @docs-sdk-dev/typescript@0.21.3
+
 ## 0.21.2
 
 ### Patch Changes

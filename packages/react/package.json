@@ -1,5 +1,5 @@
 {
-  "version": "0.21.2",
+  "version": "0.21.3",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -180,9 +180,9 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/reader": "0.21.2",
-    "@docs-sdk-dev/web": "0.21.2",
-    "@docs-sdk-dev/core": "0.21.2",
+    "@docs-sdk-dev/reader": "0.21.3",
+    "@docs-sdk-dev/web": "0.21.3",
+    "@docs-sdk-dev/core": "0.21.3",
     "@ui-sdk/react": "0.1.0-beta.24",
     "parse5": "8.1.1",
     "property-information": "7.2.0",
