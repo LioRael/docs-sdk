@@ -111,8 +111,6 @@ declare module "virtual:docs-client-features" {
   export const examples: (() => Promise<typeof import("./examples.tsx")>) | undefined
   export const islands: (() => Promise<typeof import("./components.tsx")>) | undefined
   export const islandPlan: (() => Promise<typeof import("./island-plan.ts")>) | undefined
-  export const islandPreloader:
-    (() => Promise<typeof import("@docs-sdk-dev/web/islands")>) | undefined
   export const navigationPrefetch:
     (() => Promise<typeof import("./navigation-prefetch.ts")>) | undefined
   export const accordions: (() => Promise<typeof import("./accordions.tsx")>) | undefined

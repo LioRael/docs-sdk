@@ -5,9 +5,11 @@ import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
 import {
   type IslandResource,
   type IslandResourceFile,
-  type createIslandPreloader,
+  createIslandPreloader,
 } from "@docs-sdk-dev/web/islands"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
+
+export { createIslandPreloader }
 
 type SiteResources = NonNullable<SitePageRenderInput["assets"]["islandResources"]>
 
