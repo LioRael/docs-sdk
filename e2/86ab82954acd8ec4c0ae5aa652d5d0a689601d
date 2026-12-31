@@ -1,0 +1,51 @@
+.changeset/reader-disclosures-and-notes.md
+  s_c52e749dd8ff9e::t_1d41ca7a1762db 1-10
+apps/web/content/pages/framework/components/content/@locale=zh-CN/file-list.mdx
+  s_c52e749dd8ff9e::t_620feca6ccf2ee 66-76,79,86
+apps/web/content/pages/framework/components/content/file-list.mdx
+  s_c52e749dd8ff9e::t_a7b27186df882b 67-77,80,87
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_c52e749dd8ff9e::t_32d4c5b1bee2fa 2208-2209,2253-2254,3064-3065,3441-3442,3486-3487,16733-16734,23057-23082
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_c52e749dd8ff9e::t_11f1f85ca6a4f4 136-138,282-288
+apps/web/content/pages/site/appearance.md
+  s_c52e749dd8ff9e::t_8d45967ef465c8 127,137-139,259,281-283,285,287-291,309
+packages/react/package.json
+  s_c52e749dd8ff9e::t_6569463db60058 27-30
+packages/react/src/share-page.ts
+  s_c52e749dd8ff9e::t_5af050351273fe 11,58-64
+packages/site/assets/page-copy.tsx
+  s_c52e749dd8ff9e::t_03e9c6ea3ee9f1 1,15
+packages/site/assets/react-copy.ts
+  s_c52e749dd8ff9e::t_c022951a0da05f 3-5
+packages/solid/package.json
+  s_c52e749dd8ff9e::t_c1765fabfb4830 27-31
+packages/solid/src/page-actions.tsx
+  s_c52e749dd8ff9e::t_204491434a9488 10
+packages/solid/src/share-page.tsx
+  s_c52e749dd8ff9e::t_eaefe9cbd9ac56 1-66
+packages/web/package.json
+  s_c52e749dd8ff9e::t_d54c5e309fa026 26-29
+packages/web/src/share-page.ts
+  s_c52e749dd8ff9e::t_448cfb83e03652 1-9
+tests/official-ui-reference.spec.ts
+  s_c52e749dd8ff9e::t_d362ab462dcf04 615-622
+tests/site-island-resources.test.ts
+  s_c52e749dd8ff9e::t_53237c34426319 5,16-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e286ab82954acd8ec4c0ae5aa652d5d0a689601d",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
