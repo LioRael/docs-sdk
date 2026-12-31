@@ -1,0 +1,53 @@
+packages/react/src/client.ts
+  s_c52e749dd8ff9e::t_fa1c909f0ce89a 12
+packages/react/src/page-actions.ts
+  s_c52e749dd8ff9e::t_a0a5af07b051af 9,50,68-78
+packages/react/src/share-page.ts
+  s_c52e749dd8ff9e::t_4636d2775b27cc 1-83
+packages/site/assets/client.tsx
+  s_c52e749dd8ff9e::t_d4a8f46d7fe632 164
+packages/site/assets/page-copy.tsx
+  s_c52e749dd8ff9e::t_5d08c4c02003dc 1,11-31
+packages/site/assets/react-client.ts
+  s_c52e749dd8ff9e::t_08172f825e04a4 95
+packages/site/assets/react-copy.ts
+  s_c52e749dd8ff9e::t_5d2a704ed5032a 3-4,16,61-64
+packages/site/assets/share-page.ts
+  s_c52e749dd8ff9e::t_821867cf7620aa 1-16
+packages/site/src/web.ts
+  s_c52e749dd8ff9e::t_97831d7cad3761 362
+packages/solid/src/page-actions.tsx
+  s_c52e749dd8ff9e::t_ff8318c8a08012 8,41-96,107,132-159
+packages/web/src/labels-runtime.ts
+  s_c52e749dd8ff9e::t_ba3fde00618e7f 78-79
+packages/web/src/labels-translations.ts
+  s_c52e749dd8ff9e::t_b73b1952a04f47 27-28,155-156
+packages/web/src/page-actions.ts
+  s_c52e749dd8ff9e::t_08b8ef153e84e5 5-6,10,12,23,38-46,50-69,84-85,93-96
+packages/web/styles/page-actions.css
+  s_c52e749dd8ff9e::t_12f1d46e18d2a7 30,45-107
+tests/fixtures/page-actions-site/site/theme.tsx
+  s_c52e749dd8ff9e::t_7a6194ff70391f 5
+tests/framework-theme.test.ts
+  s_c52e749dd8ff9e::t_f0b34b27ec7173 160-161,173
+tests/page-actions.spec.ts
+  s_c52e749dd8ff9e::t_dafbad229127a0 49,87-128,145
+tests/page-actions.test.ts
+  s_c52e749dd8ff9e::t_aad225a5f10176 42-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d7ec05f9f685e2314b88f59dbba370b625fe135",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
