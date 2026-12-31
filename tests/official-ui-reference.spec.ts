@@ -277,6 +277,8 @@ for (const width of [390, 1280]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 })
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
     let releaseClient!: () => void
     let releaseChrome!: () => void
     let releaseExample!: () => void
@@ -332,6 +334,13 @@ for (const width of [390, 1280]) {
       await expect(snapshot).toContainText("Capture")
       await expect(fallback).toBeHidden()
       expect(await frame.boundingBox()).toEqual(frameBounds)
+      // Catch a toolbar-only frame even if the final bounds match the snapshot.
+      const sizes = await frame.evaluateHandle((node) => {
+        const heights: number[] = []
+        const observer = new ResizeObserver(([entry]) => heights.push(entry!.contentRect.height))
+        observer.observe(node)
+        return { heights, observer }
+      })
       releaseExample()
       await expect(
         frame
@@ -343,6 +352,16 @@ for (const width of [390, 1280]) {
       await expect(fallback).toBeHidden()
       expect(await frame.boundingBox()).toEqual(frameBounds)
       expect(await nextHeading.boundingBox()).toEqual(headingBounds)
+      const heights = await sizes.evaluate(async (sample) => {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        )
+        sample.observer.disconnect()
+        return sample.heights
+      })
+      expect(heights.length).toBeGreaterThan(0)
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
+      expect(errors).toEqual([])
     } finally {
       releaseClient()
       releaseChrome()
@@ -784,6 +803,31 @@ for (const prerender of [true, false]) {
     }
   })
 }
+
+test("preview controls distinguish selection, keyboard focus and idle reset", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base + components + "examples/playground/")
+  const frame = page.locator("[data-docs-example-frame]")
+  const reset = frame.getByRole("button", { name: "Reset props", exact: true })
+  const props = frame.getByRole("button", { name: "Props", exact: true })
+  const tab = frame.locator('.playground-views [aria-selected="true"]')
+  const indicator = frame.locator('.playground-views [data-slot="tabs-indicator"][data-visible]')
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect(reset).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await expect(indicator).toHaveCSS("box-shadow", /inset/)
+    await tab.focus()
+    await expect(tab).toHaveCSS("text-decoration-line", "underline")
+    await props.press("Enter")
+    await expect(props).toHaveAttribute("aria-expanded", "true")
+    await expect(props).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    const input = frame.getByRole("textbox", { name: "label", exact: true })
+    await input.focus()
+    await expect(input).toHaveCSS("outline-offset", "-1px")
+    await props.press("Enter")
+    await expect(input).toBeHidden()
+  }
+})
 
 test("Playground paints both editor toggles and their icons before activation", async ({
   page,

@@ -62,6 +62,10 @@ export function retireExamplePreview(element: HTMLElement, signal: AbortSignal) 
     observer.disconnect()
     const focus = preview.hasAttribute("inert") ? undefined : transferDetails(preview, element)
     preview.remove()
+    // Settle the live canvas before WebKit delivers a toolbar-only article size
+    // and then the full height in the same ResizeObserver cycle.
+    const canvas = element.querySelector<HTMLElement>("[data-docs-example-ready]")
+    if (canvas) void canvas.offsetHeight
     focus?.focus({ preventScroll: true })
     signal.removeEventListener("abort", stop)
   })
