@@ -1,3 +1,4 @@
+import { readingPosition } from "./reading-position.js"
 import type {
   DocumentationClientEvents,
   DocumentationEventSubject,
@@ -71,16 +72,21 @@ function readingArticle(marker: HTMLElement) {
 export function observeReadingProgress(
   article: HTMLElement,
   notify: (percent: number) => void,
-  options: { signal: AbortSignal; viewport?: HTMLElement },
+  options: { signal: AbortSignal; viewport?: HTMLElement; storageKey?: string },
 ) {
   const win = article.ownerDocument.defaultView
   if (!win || options.signal.aborted) return
   const { viewport, signal } = options
+  const bookmark =
+    options.storageKey && viewport?.contains(article) && viewport !== win.document.scrollingElement
+      ? readingPosition(article, viewport, options.storageKey)
+      : undefined
   const target = viewport ?? win
   let frame: number | undefined
   let last: number | undefined
   function update() {
     frame = undefined
+    bookmark?.restore()
     const box = article.getBoundingClientRect()
     const top = viewport ? viewport.getBoundingClientRect().top + viewport.clientTop : 0
     const height = viewport ? viewport.clientHeight : win!.innerHeight
@@ -97,6 +103,31 @@ export function observeReadingProgress(
   }
   function schedule() {
     if (!signal.aborted) frame ??= win!.requestAnimationFrame(update)
+  }
+  if (bookmark) {
+    // Persist at rest rather than measuring every paragraph on every scroll frame.
+    let timer: number | undefined
+    const flush = () => {
+      win.clearTimeout(timer)
+      timer = undefined
+      bookmark.save()
+    }
+    target.addEventListener(
+      "scroll",
+      () => {
+        win.clearTimeout(timer)
+        timer = win.setTimeout(flush, 120)
+      },
+      { passive: true, signal },
+    )
+    win.addEventListener("pagehide", flush, { signal })
+    signal.addEventListener(
+      "abort",
+      () => {
+        if (timer !== undefined) flush()
+      },
+      { once: true },
+    )
   }
   target.addEventListener("scroll", schedule, { passive: true, signal })
   win.addEventListener("resize", schedule, { signal })
@@ -120,6 +151,7 @@ export function observeDocumentReadingProgress(
     signal: AbortSignal
     article?(): HTMLElement | undefined
     viewport?(): HTMLElement | undefined
+    storageKey?: string
   },
 ) {
   const win = marker.ownerDocument.defaultView
@@ -129,7 +161,8 @@ export function observeDocumentReadingProgress(
     { article: HTMLElement; viewport?: HTMLElement; lifetime: AbortController } | undefined
   function refresh() {
     const article = options.article?.() ?? readingArticle(marker)
-    const viewport = options.viewport?.() ?? (surface ? readingScrollRoot(surface) : undefined)
+    const pane = options.viewport?.()
+    const viewport = pane ?? (surface ? readingScrollRoot(surface) : undefined)
     if (current && current.article === article && current.viewport === viewport) return
     if (!article) {
       current?.lifetime.abort()
@@ -139,7 +172,11 @@ export function observeDocumentReadingProgress(
     current?.lifetime.abort()
     const lifetime = new win!.AbortController()
     current = { article, viewport, lifetime }
-    observeReadingProgress(article, notify, { signal: lifetime.signal, viewport })
+    observeReadingProgress(article, notify, {
+      signal: lifetime.signal,
+      viewport,
+      storageKey: pane ? options.storageKey : undefined,
+    })
   }
   const observer = new win.MutationObserver(refresh)
   observer.observe(surface ?? marker, {

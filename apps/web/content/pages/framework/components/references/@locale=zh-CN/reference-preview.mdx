@@ -6,6 +6,8 @@ description: "在保留来源直达链接的同时，让读者查看获准的摘
 
 <Example ref="framework-reference-preview" anchor="interactive-preview" />
 
+从 `@docs-sdk-dev/web/reference` 导入 `createReferencePreviewLoader`，传入接收 `AbortSignal` 的异步加载函数。打开浮层或点击 Retry 时调用 `open()`，关闭浮层和卸载时调用 `close()`。空摘要显示空状态，只有请求失败才显示重试按钮。原链接始终可用。
+
 ## 用法和源码 [#usage-and-source-code]
 
 <ContextContent>

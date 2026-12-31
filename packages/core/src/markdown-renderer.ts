@@ -266,7 +266,10 @@ export const html = unified()
         const block = defaultHandlers.code(state, node)
         // A theme's code annotator, such as Twoslash, reads this flag at render time; the HTML stays plain code.
         if (/(?:^|\s)twoslash(?:\s|$)/.test(node.meta ?? "")) block.properties.dataDocsTwoslash = ""
-        const title = codeTitle(node.meta)
+        // The group already names each file in its tab (or its static list label).
+        const panel =
+          node.data && "docsCodePanel" in node.data ? node.data.docsCodePanel : undefined
+        const title = panel === "CodeGroup" ? undefined : codeTitle(node.meta)
         const root = title
           ? {
               type: "element" as const,
@@ -285,6 +288,8 @@ export const html = unified()
           : block
         const code = block.children[0]
         if (code?.type === "element") {
+          // remark adds a fence newline. A generated install command is a single literal line.
+          if (panel === "PackageInstall") code.children = [{ type: "text", value: node.value }]
           if (typeof code.properties.dataDocsOutlineIndex === "number") {
             Object.assign(root.properties, {
               dataDocsOutlineIndex: code.properties.dataDocsOutlineIndex,

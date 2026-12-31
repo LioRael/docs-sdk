@@ -328,3 +328,68 @@ test("semantic reference previews select a preference projection without changin
   )
   assert.equal((await reference.resolve(nextIdentity, { delivery: "server" })).status, "exact")
 })
+
+test("feedback retries only an allowed failed value and locks only by request", async () => {
+  const calls: string[] = []
+  let allowed = true
+  const state = createFeedbackBehavior({
+    once: true,
+    allowed: () => allowed,
+    submit(value) {
+      calls.push(value)
+      if (calls.length === 1) throw new Error("offline")
+    },
+  })
+  assert.equal(await state.retry(), false)
+  assert.equal(await state.send("helpful"), false)
+  allowed = false
+  assert.equal(await state.retry(), false)
+  allowed = true
+  assert.equal(await state.retry(), true)
+  assert.equal(await state.retry(), false)
+  assert.equal(await state.send("other"), false)
+  assert.deepEqual(calls, ["helpful", "helpful"])
+  const editable = createFeedbackBehavior({ allowed: () => true, submit() {} })
+  assert.equal(await editable.send("first"), true)
+  assert.equal(await editable.send("second"), true)
+})
+
+test("reference excerpts ignore late responses, distinguish blank text and retry after failure", async () => {
+  const { createReferencePreviewLoader } = await import("@docs-sdk-dev/web/reference")
+  const states: string[] = []
+  let first: AbortSignal | undefined
+  let release!: (value: string) => void
+  let calls = 0
+  const loader = createReferencePreviewLoader(
+    async (signal) => {
+      calls++
+      if (calls === 1) {
+        first = signal
+        return new Promise<string>((resolve) => {
+          release = resolve
+        })
+      }
+      if (calls === 2) return "  "
+      if (calls === 3) throw new Error("offline")
+      return "Excerpt"
+    },
+    (state) => states.push(state.status === "ready" ? state.text : state.status),
+  )
+  const old = loader.open()
+  loader.close()
+  assert.equal(first?.aborted, true)
+  await loader.open()
+  release("stale")
+  await old
+  await loader.open()
+  await loader.open()
+  assert.deepEqual(states, [
+    "loading",
+    "loading",
+    "empty",
+    "loading",
+    "error",
+    "loading",
+    "Excerpt",
+  ])
+})

@@ -188,16 +188,18 @@ function ReadingProgress(props: {
   children?: JSX.Element
   article?: HTMLElement
   viewport?: HTMLElement
+  storageKey?: string
 }) {
   const [root, setRoot] = createSignal<HTMLElement>()
   const [progress, setProgress] = createSignal<number>()
   createEffect(
-    () => [root(), props.value, props.article, props.viewport] as const,
-    ([element, value, article, viewport]) => {
+    () => [root(), props.value, props.article, props.viewport, props.storageKey] as const,
+    ([element, value, article, viewport, storageKey]) => {
       if (!element || value !== undefined) return
       const behavior = createReadingProgressBehavior(element, setProgress, {
         article: () => article,
         viewport: () => viewport,
+        storageKey,
       })
       return behavior.destroy
     },

@@ -7,6 +7,8 @@ description: "Show progress through an article or display a controlled percentag
 
 <Example ref="framework-reading-progress" anchor="interactive-preview" />
 
+Scroll partway down the example, then refresh this tab. With an explicit `viewport` and a `storageKey`, the pane saves its place in `sessionStorage`. Use a different key per article, edition and pane. Give paragraphs stable `data-reading-id` values if their order can change. A missing anchor falls back to the saved fraction. Omit the key to leave scrolling to the host.
+
 ## Usage and source code
 
 <ContextContent>
@@ -21,6 +23,7 @@ export function Progress(props: { article: HTMLElement; viewport: HTMLElement })
       label="Article reading progress"
       article={props.article}
       viewport={props.viewport}
+      storageKey="guide:install:v1:en"
     />
   )
 }
@@ -44,6 +47,7 @@ export function Progress(props: {
       label="Article reading progress"
       article={props.article}
       viewport={props.viewport}
+      storageKey="guide:install:v1:en"
     />
   )
 }

@@ -141,6 +141,7 @@ Commands stay reachable from a fragment inside the group.
               <ReferencePreview.Close>Close preview</ReferencePreview.Close>
             </ReferencePreview.Content>
           </ReferencePreview.Root>
+          <ReferencePreview.Inline title="Installation" href="/guide/install/" endpoint="/excerpt.json" />
           <CodeBlock.Root behavior={code}>
             <CodeBlock.CollapseTrigger>Toggle source</CodeBlock.CollapseTrigger>
             <CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport>
@@ -243,6 +244,16 @@ Commands stay reachable from a fragment inside the group.
       await expect(page.getByText("current reference", { exact: true })).toBeVisible()
       await expect(page.getByText("old reference", { exact: true })).toHaveCount(0)
       await page.getByRole("button", { name: "Close preview" }).click()
+      await page.route("**/excerpt.json", (route) =>
+        route.fulfill({ json: { markdown: "Install the client." } }),
+      )
+      await page.route("**/excerpt.json", (route) => route.fulfill({ status: 503 }), { times: 1 })
+      const inline = page.getByRole("button", { name: "Preview Installation" })
+      await inline.click()
+      await expect(page.getByText("Reference unavailable.")).toBeVisible()
+      await page.getByRole("button", { name: "Retry", exact: true }).press("Enter")
+      await expect(page.getByText("Install the client.", { exact: true })).toBeVisible()
+      await expect(inline).toBeFocused()
       await page.getByRole("button", { name: "Toggle source" }).press("Space")
       await expect(page.getByText("first line second line")).toBeHidden()
       await page.getByRole("button", { name: "Show preview" }).press("Enter")

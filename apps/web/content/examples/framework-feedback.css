@@ -1,0 +1,25 @@
+.framework-demo .framework-reject {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--docs-color-elevated, Canvas);
+  color: var(--docs-color-text, CanvasText);
+}
+
+.framework-demo .framework-reject[aria-checked="true"] {
+  background: var(--docs-color-text, CanvasText);
+  color: var(--docs-color-elevated, Canvas);
+}
+
+.framework-demo .framework-feedback-state {
+  min-block-size: 32px;
+  margin-block-start: 8px;
+}
+
+.framework-demo [data-docs-feedback] .framework-feedback-state output {
+  margin: 0;
+}

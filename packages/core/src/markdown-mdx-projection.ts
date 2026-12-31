@@ -572,7 +572,15 @@ export function projectMdx(
                 children: tab.children as Extract<Node, { type: "paragraph" }>["children"],
               } as const,
             ]
-          : (tab.children as Node[]).map(project)
+          : (tab.children as Node[]).map((child) => {
+              const content = project(child)
+              if (
+                content.type !== "code" ||
+                (original.name !== "CodeGroup" && original.name !== "PackageInstall")
+              )
+                return content
+              return { ...content, data: { ...content.data, docsCodePanel: original.name } }
+            })
       const value = typeof preference === "string" ? attributes(tab)?.value : undefined
       return {
         type: "listItem" as const,

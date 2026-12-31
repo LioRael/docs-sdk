@@ -111,6 +111,26 @@ presentation:
         resolve(root, "content/pages/install-quiet.mdx"),
         '---\npresentation: { motion: false }\n---\n\n# Package commands without motion\n\n<PackageInstall packages="@docs-sdk-dev/site" />\n',
       )
+      await writeFile(
+        resolve(root, "content/pages/files.mdx"),
+        [
+          "# Files",
+          "",
+          "<CodeGroup>",
+          "",
+          '```ts title="one.ts"',
+          "export const one = 1",
+          "```",
+          "",
+          '```ts title="two.ts"',
+          "export const two = 2",
+          "```",
+          "",
+          "</CodeGroup>",
+          "",
+          '<PackageInstall packages="example@1 @scope/ui" dev />',
+        ].join("\n"),
+      )
       await buildSite(root)
       server = await servePreview(root, { host: "127.0.0.1", port: 0 })
       await page.emulateMedia({ reducedMotion: "no-preference" })
@@ -241,6 +261,38 @@ presentation:
       })
       expect((await events()).some(({ text }) => text === "Connecting a client")).toBe(false)
       await expect(page.locator("[data-docs-token-motion-layer]")).toHaveCount(0)
+      await page.goto(new URL("/files/?pm=npm", server.url).href)
+      const files = page
+        .locator(".docs-tabs[data-docs-code-tabs]:not([data-docs-package-install])")
+        .first()
+      await files.getByRole("tab", { name: "two.ts" }).click()
+      const activeFile = files.getByRole("tabpanel", { name: "two.ts" })
+      await expect(activeFile).toContainText("export const two")
+      await expect(activeFile.locator("figcaption")).toHaveCount(0)
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", {
+          value: {
+            async writeText(text: string) {
+              return sessionStorage.setItem("copied", text)
+            },
+          },
+        })
+      })
+      const copied = () => page.evaluate(() => sessionStorage.getItem("copied"))
+      await activeFile.getByRole("button", { name: "Copy" }).click()
+      await expect.poll(copied).toBe("export const two = 2\n")
+      const commands = page.locator("[data-docs-package-install]")
+      for (const [manager, prefix] of Object.entries({
+        npm: "npm install",
+        pnpm: "pnpm add",
+        Yarn: "yarn add",
+        Bun: "bun add",
+      })) {
+        await commands.getByRole("tab", { name: manager, exact: true }).click()
+        const panel = commands.getByRole("tabpanel", { name: manager, exact: true })
+        await panel.getByRole("button", { name: "Copy" }).click()
+        await expect.poll(copied).toBe(prefix + " -D example@1 @scope/ui")
+      }
       await page.goto(new URL("/install-default/?pm=npm", server.url).href)
       const defaultTabs = page.getByRole("tablist").first()
       const npm = defaultTabs.getByRole("tab", { name: "npm", exact: true })

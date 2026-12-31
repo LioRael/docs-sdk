@@ -11,7 +11,12 @@ export default function ReadingProgressExample() {
   const article = useRef<HTMLElement>(null)
   return (
     <div className="framework-demo">
-      <Reading.Progress label="Example reading progress" article={article} viewport={viewport} />
+      <Reading.Progress
+        storageKey="framework-reading-progress-react"
+        label="Example reading progress"
+        article={article}
+        viewport={viewport}
+      />
       <section
         aria-label="Example scroll area"
         tabIndex={0}
@@ -19,19 +24,19 @@ export default function ReadingProgressExample() {
         className="framework-scroll"
       >
         <article ref={article}>
-          <p>
+          <p data-reading-id="capture">
             Capture maps each authored file or adapter record to an identity, title, and input
             revision.
           </p>
-          <p>
+          <p data-reading-id="compile">
             Compile runs templates and projections. The build reports malformed authoring inputs at
             their source location.
           </p>
-          <p>
+          <p data-reading-id="publish">
             Publish writes a revision with document paths, anchors, and a semantic index. A Reader
             resolves the identity against the manifest.
           </p>
-          <p>
+          <p data-reading-id="browser">
             The browser can then enhance selected controls, while the article remains readable on
             its own.
           </p>

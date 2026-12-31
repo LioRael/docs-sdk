@@ -90,12 +90,18 @@ async function start() {
       jobs.push(
         import("./react-accordion.ts").then(({ mountAccordions }) => mountAccordions(signal)),
       )
+    // Attach Copy before React moves the code frames out of the static list.
+    // Both chunks can load in parallel, but the panels may be detached until commit.
+    const copy = document.querySelector("[data-docs-copy-page], .prose pre")
+      ? import("./react-copy.ts").then(({ mountCopy }) => mountCopy(signal)).catch(report)
+      : undefined
+    if (copy) jobs.push(copy)
     if (document.querySelector("ul[data-docs-tabs], [data-docs-bound-case]"))
       jobs.push(
-        import("./react-tabs.ts").then(({ mountTabs }) => mountTabs(signal, session?.bridge)),
+        Promise.all([import("./react-tabs.ts"), copy]).then(([{ mountTabs }]) =>
+          mountTabs(signal, session?.bridge),
+        ),
       )
-    if (document.querySelector("[data-docs-copy-page], .prose pre"))
-      jobs.push(import("./react-copy.ts").then(({ mountCopy }) => mountCopy(signal)))
     if (document.querySelector("[data-docs-image-zoom]"))
       jobs.push(import("./image-zoom.ts").then(({ mount }) => mount(signal)))
     if (document.querySelector("[data-docs-ask-ai]"))

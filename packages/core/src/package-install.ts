@@ -5,8 +5,8 @@ const commands = {
   bun: "bun add",
 } as const
 
-export function packageInstallCommands(packages: readonly string[]) {
-  const suffix = " " + packages.join(" ")
+export function packageInstallCommands(packages: readonly string[], dev = false) {
+  const suffix = (dev ? " -D " : " ") + packages.join(" ")
   return {
     npm: commands.npm + suffix,
     pnpm: commands.pnpm + suffix,

@@ -7,6 +7,8 @@ description: "Let readers inspect an authorized excerpt while keeping a direct l
 
 <Example ref="framework-reference-preview" anchor="interactive-preview" />
 
+Use `createReferencePreviewLoader` from `@docs-sdk-dev/web/reference` with an async function that accepts an `AbortSignal`. Call `open()` when the popover opens or the reader selects Retry. Call `close()` on dismissal and disposal. A blank excerpt shows an empty state. Only a failed request offers Retry. The link stays available throughout.
+
 ## Usage and source code
 
 <ContextContent>
