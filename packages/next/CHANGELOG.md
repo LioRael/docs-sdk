@@ -1,5 +1,16 @@
 # @docs-sdk-dev/next
 
+## 0.21.4
+
+### Patch Changes
+
+- Updated dependencies [c1c1096]
+  - @docs-sdk-dev/web@0.21.4
+  - @docs-sdk-dev/node@0.21.4
+  - @docs-sdk-dev/react@0.21.4
+  - @docs-sdk-dev/core@0.21.4
+  - @docs-sdk-dev/reader@0.21.4
+
 ## 0.21.3
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @docs-sdk-dev/web
 
+## 0.21.4
+
+### Patch Changes
+
+- c1c1096: Use copy buttons, reading progress, feedback submissions and overlapping text annotations outside a documentation site. Import individual behaviors from the Web package without loading a renderer or theme.
+- @docs-sdk-dev/core@0.21.4
+  - @docs-sdk-dev/reader@0.21.4
+
 ## 0.21.3
 
 ### Patch Changes

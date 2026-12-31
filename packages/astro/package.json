@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/astro",
-  "version": "0.21.3",
+  "version": "0.21.4",
   "type": "module",
   "license": "MIT",
   "description": "Docs SDK publication integration for Astro",
@@ -36,10 +36,10 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/vite": "0.21.3",
-    "@docs-sdk-dev/core": "0.21.3",
-    "@docs-sdk-dev/node": "0.21.3",
-    "@docs-sdk-dev/web": "0.21.3"
+    "@docs-sdk-dev/vite": "0.21.4",
+    "@docs-sdk-dev/core": "0.21.4",
+    "@docs-sdk-dev/node": "0.21.4",
+    "@docs-sdk-dev/web": "0.21.4"
   },
   "peerDependencies": {
     "astro": "^7.4.14",
