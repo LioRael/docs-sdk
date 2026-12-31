@@ -2069,9 +2069,25 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       text-transform: none;
     }
 
-    .playground-views:not(:has(> [data-slot="tabs-indicator"][data-visible]))
-      > .docs-frame-tab:is([aria-selected="true"], [data-selected]) {
-      background: color-mix(in srgb, var(--fg) 10%, var(--islands-block));
+    .playground-views {
+      --islands-tab-selected: light-dark(
+        var(--docs-color-canvas),
+        color-mix(in srgb, var(--fg) 18%, var(--islands-block))
+      );
+
+      /* Keep the server selection and moving indicator inside the scroll clip. */
+      > [data-slot="tabs-indicator"][data-visible],
+      &:not(:has(> [data-slot="tabs-indicator"][data-visible]))
+        > .docs-frame-tab:is([aria-selected="true"], [data-selected]) {
+        background: var(--islands-tab-selected);
+        box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--fg) 9%, transparent);
+      }
+
+      > .docs-frame-tab:focus-visible {
+        outline-color: transparent;
+        text-decoration: underline 1.5px;
+        text-underline-offset: 3px;
+      }
     }
 
     .playground-toolbar {
@@ -2101,6 +2117,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       font: 450 13px/16px var(--docs-typography-body);
       white-space: nowrap;
 
+      &:not(:hover, :active, [aria-expanded="true"], [aria-pressed="true"]) {
+        background: transparent;
+      }
+
       &:hover:not(:disabled) {
         background: var(--islands-hover);
       }
@@ -2108,6 +2128,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       &[aria-expanded="true"] {
         background: var(--docs-color-surface);
       }
+    }
+
+    .playground-toolbar .playground-tool:focus-visible,
+    .playground-prop-value > [data-slot="switch"]:focus-visible {
+      outline-offset: 1px;
     }
 
     .playground-panel {
@@ -2153,6 +2178,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
           box-shadow: none;
           color: var(--fg);
           font: 450 13px/16px var(--docs-typography-body);
+        }
+
+        > :is(input, .playground-select-trigger):focus-visible {
+          outline: 1px solid var(--docs-color-focus);
+          outline-offset: -1px;
         }
 
         > .playground-select-trigger:is(:hover, [data-open]) {
@@ -2247,6 +2277,25 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     /* The tab list reserves Copy space; the old code fade would cover the rounded corner. */
     .code-copy-float {
       background: none;
+    }
+
+    .example-playground > [role="tabpanel"]:focus-visible {
+      outline: 2px solid transparent;
+      outline-offset: -2px;
+      position: relative;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        margin-inline: auto;
+        inline-size: 32px;
+        block-size: 2px;
+        border-radius: 1px;
+        background: var(--docs-color-focus);
+        pointer-events: none;
+      }
     }
 
     [role="tabpanel"] {
@@ -4086,12 +4135,23 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
 
       a {
         flex: none;
+        box-sizing: border-box;
+        max-inline-size: 100%;
+        overflow-wrap: anywhere;
         min-block-size: 28px;
         padding: 0 8px;
         border-radius: var(--islands-control-radius);
         font-size: 13px;
         line-height: 28px;
         text-decoration: none;
+      }
+
+      @media (width <= 350px) {
+        &:has(> a:nth-child(4)) > a {
+          flex-basis: calc(50% - 2px);
+          text-align: center;
+          line-height: 36px;
+        }
       }
     }
 

@@ -1236,6 +1236,34 @@ test("the mobile menu keeps internal actions open and reveals links when focus l
   await link.click({ trial: true })
 })
 
+test("narrow mobile menus balance four sections and wrap long labels", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await openSite(page, "/get-started/quick-start/")
+  await page.getByRole("button", { name: "Menu", exact: true }).click()
+  const sections = page.locator(".docs-mobile-menu-panel .docs-mobile-sections")
+  await expect(sections).toBeVisible()
+  const rows = await sections.evaluate((node) => {
+    node.replaceChildren(
+      ...["Guide", "Components", "Docs", "Playground"].map((name) => {
+        const a = document.createElement("a")
+        a.href = "#"
+        a.textContent = name
+        return a
+      }),
+    )
+    return [...node.querySelectorAll("a")].map((a) => a.offsetTop)
+  })
+  expect(rows[0]).toBe(rows[1])
+  expect(rows[2]).toBe(rows[3])
+  expect(rows[2]).toBeGreaterThan(rows[0]!)
+  expect(
+    await sections.evaluate((node) => {
+      node.lastElementChild!.textContent = "LongUnbrokenSectionName".repeat(3)
+      return node.scrollWidth - node.clientWidth
+    }),
+  ).toBe(0)
+})
+
 test("mobile menu hover stays within the current navigation item", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 })
   await openSite(page, "/get-started/quick-start/")
