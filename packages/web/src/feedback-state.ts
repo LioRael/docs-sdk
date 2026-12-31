@@ -1,11 +1,11 @@
 /** Submission state for a feedback control. */
-type FeedbackStatus = "idle" | "pending" | "sent" | "error"
+export type FeedbackStatus = "idle" | "pending" | "sent" | "error"
 
 /**
  * Submit one answer at a time. Retry checks the current choices again.
  * Aborting the host lifetime silences pending completions.
  */
-function createFeedbackBehavior<T extends string>(host: {
+export function createFeedbackBehavior<T extends string>(host: {
   once?: boolean
   signal?: AbortSignal
   allowed(value: T): boolean
@@ -68,5 +68,3 @@ function createFeedbackBehavior<T extends string>(host: {
       status === "error" && answer !== undefined ? send(answer) : Promise.resolve(false),
   }
 }
-
-export { createFeedbackBehavior, type FeedbackStatus }

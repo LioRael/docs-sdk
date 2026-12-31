@@ -1,6 +1,7 @@
-import { createFeedbackBehavior as createFeedback } from "./feedback-state.js"
-export type { FeedbackStatus } from "./feedback-state.js"
+import { createFeedbackBehavior as createFeedback, type FeedbackStatus } from "./feedback-state.js"
 import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
+
+export type { FeedbackStatus }
 
 export interface FeedbackHost {
   /** Lock the answer after a successful submission. Failed attempts remain retryable. */
