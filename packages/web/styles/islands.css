@@ -1805,7 +1805,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       ),
     button[data-docs-reference-trigger],
     [data-docs-inline-reference] [data-slot="collapsible-trigger"],
-    [data-docs-reference-preview] button[data-slot="popover-close"],
+    [data-docs-reference-preview] button:is([data-slot="popover-close"], [data-slot="button"]),
     [data-docs-select-trigger],
     [data-docs-reading-control] [data-slot="select-trigger"],
     [data-docs-reading-control] > select
@@ -2217,7 +2217,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
     }
 
     /* The tab list reserves Copy space; the old code fade would cover the rounded corner. */
-    &[data-docs-package-install] .code-copy-float {
+    .code-copy-float {
       background: none;
     }
 

@@ -102,3 +102,33 @@ export function createReferenceBehavior(
     },
   }
 }
+
+export type ReferencePreviewState =
+  { status: "loading" | "empty" | "error" } | { status: "ready"; text: string }
+
+/** Load an excerpt on demand. Close cancels pending reads without clearing the exiting surface. */
+export function createReferencePreviewLoader(
+  load: (signal: AbortSignal) => Promise<string | undefined>,
+  notify: (state: ReferencePreviewState) => void,
+) {
+  let request: AbortController | undefined
+  function close() {
+    request?.abort()
+    request = undefined
+  }
+  async function open() {
+    close()
+    request = new AbortController()
+    const { signal } = request
+    notify({ status: "loading" })
+    let text: string | undefined
+    try {
+      text = await load(signal)
+    } catch {
+      if (!signal.aborted) notify({ status: "error" })
+      return
+    }
+    if (!signal.aborted) notify(text?.trim() ? { status: "ready", text } : { status: "empty" })
+  }
+  return { open, close }
+}

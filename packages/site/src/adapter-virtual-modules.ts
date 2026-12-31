@@ -275,7 +275,6 @@ const featureEntries = {
   examples: "examples.tsx",
   islands: "components.tsx",
   islandPlan: "island-plan.ts",
-  islandPreloader: "@docs-sdk-dev/web/islands",
   navigationPrefetch: "navigation-prefetch.ts",
   accordions: "accordions.tsx",
   tabs: "tabs.tsx",

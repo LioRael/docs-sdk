@@ -89,20 +89,22 @@ export function useReadingProgress(
   options: {
     article?: ElementRef
     viewport?: ElementRef
+    storageKey?: string
     disabled?: boolean
   } = {},
 ) {
   const [progress, setProgress] = useState<number>()
-  const { article, viewport, disabled } = options
+  const { article, viewport, disabled, storageKey } = options
   useEffect(() => {
     const root = marker.current
     if (!root || disabled) return
     const behavior = createReadingProgressBehavior(root, setProgress, {
       article: () => article?.current ?? undefined,
       viewport: () => viewport?.current ?? undefined,
+      storageKey,
     })
     return behavior.destroy
-  }, [marker, article, viewport, disabled])
+  }, [marker, article, viewport, disabled, storageKey])
   return progress
 }
 
@@ -112,15 +114,22 @@ export function ReadingProgress({
   children,
   article,
   viewport,
+  storageKey,
 }: {
   value?: number | null
   label: ReactNode
   children?: ReactNode
   article?: ElementRef
   viewport?: ElementRef
+  storageKey?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const progress = useReadingProgress(ref, { article, viewport, disabled: value !== undefined })
+  const progress = useReadingProgress(ref, {
+    article,
+    viewport,
+    storageKey,
+    disabled: value !== undefined,
+  })
   return createElement(
     Progress,
     {

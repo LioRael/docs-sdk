@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   Reference,
   ReferencePreview,
@@ -13,50 +13,63 @@ import {
   openRuntime,
   type PreviewContextProps,
 } from "./_shared/publication"
+import { Button } from "@ui-sdk/react/button"
+import {
+  createReferencePreviewLoader,
+  type ReferencePreviewState,
+} from "@docs-sdk-dev/web/reference"
 import "./_shared/demo.css"
 import "./framework-reference-preview.css"
 
 export default function ReferencePreviewExample({ docsContext }: PreviewContextProps = {}) {
-  const [excerpt, setExcerpt] = useState("Open the preview to read a section excerpt.")
-  const pending = useRef<AbortController>(null)
-  useEffect(() => () => pending.current?.abort(), [])
-  async function load(open: boolean) {
-    pending.current?.abort()
-    pending.current = null
-    if (!open) return
-    const controller = new AbortController()
-    const { signal } = controller
-    pending.current = controller
-    setExcerpt("Loading excerpt…")
-    try {
-      const runtime = await openRuntime(signal)
-      const resolved = await createReferenceBehavior(runtime).resolve(
-        {
-          scope: "framework/components/code",
-          id: "code-block",
-          dimensions: exampleDimensions(),
-        },
-        exampleContext(docsContext),
-      )
-      const markdown = resolved.status === "exact" ? await resolved.value.preview() : undefined
-      if (signal.aborted) return
-      setExcerpt(
-        typeof markdown === "string"
-          ? (markdown.split("\n\n").find((part) => part.trim() && !part.startsWith("#")) ??
-              "No excerpt")
-          : "No excerpt",
-      )
-    } catch {
-      if (!signal.aborted) setExcerpt("Excerpt unavailable.")
-    }
-  }
+  const [state, setState] = useState<ReferencePreviewState>({ status: "loading" })
+  const dismiss = useRef<HTMLButtonElement>(null)
+  const loader = useMemo(
+    () =>
+      createReferencePreviewLoader(async (signal) => {
+        const runtime = await openRuntime(signal)
+        const resolved = await createReferenceBehavior(runtime).resolve(
+          {
+            scope: "framework/components/code",
+            id: "code-block",
+            dimensions: exampleDimensions(),
+          },
+          exampleContext(docsContext),
+        )
+        const markdown = resolved.status === "exact" ? await resolved.value.preview() : undefined
+
+        return typeof markdown === "string"
+          ? markdown.split("\n\n").find((part) => part.trim() && !part.startsWith("#"))
+          : undefined
+      }, setState),
+    [docsContext],
+  )
+  useEffect(() => loader.close, [loader])
+  const excerpt =
+    state.status === "ready"
+      ? state.text
+      : state.status === "loading"
+        ? "Loading excerpt…"
+        : state.status === "empty"
+          ? "No excerpt"
+          : "Excerpt unavailable."
   return (
     <div className="framework-demo">
-      <ReferencePreview.Root onOpenChange={load}>
+      <ReferencePreview.Root onOpenChange={(open) => (open ? loader.open() : loader.close())}>
         <ReferencePreview.Trigger>Preview Code Block</ReferencePreview.Trigger>
         <ReferencePreview.Content className="framework-overlay">
-          <p>{excerpt}</p>
-          <ReferencePreview.Close>Close preview</ReferencePreview.Close>
+          <p role="status">{excerpt}</p>
+          {state.status === "error" && (
+            <Button
+              onClick={() => {
+                dismiss.current?.focus({ preventScroll: true })
+                return loader.open()
+              }}
+            >
+              Retry
+            </Button>
+          )}{" "}
+          <ReferencePreview.Close ref={dismiss}>Close preview</ReferencePreview.Close>
         </ReferencePreview.Content>
       </ReferencePreview.Root>
       <Reference.Link href="/framework/components/code/code-block/">Open Code Block</Reference.Link>

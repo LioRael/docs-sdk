@@ -246,6 +246,12 @@ test("literal code groups use one compile and migration rule and preserve the co
   assert.match(output.markdown, /echo one/)
   assert.match(output.markdown, /echo two/)
   assert.match(output.html, /data-docs-tabs="panels"/)
+  assert.match(output.html, /<strong>Two<\/strong>/)
+  assert.doesNotMatch(output.html, /<figcaption>/)
+  assert.match(
+    compileMarkdown(code('sh title="Two"', "echo two"), "standalone.md").html,
+    /<figcaption>Two<\/figcaption>[\s\S]*echo two\n<\/code>/,
+  )
   for (const body of [
     "plain prose",
     code("", "unlabelled"),
@@ -272,7 +278,26 @@ test("package installs project literal registry specs to all four managers", asy
   assert.match(result.html, /<strong>pnpm<\/strong>/)
   assert.doesNotMatch(result.html, /<figcaption>/)
   assert.deepEqual(parseContentMdx(source, { file: "install.mdx" }).losses, result.losses)
+  for (const [attr, option] of [
+    ["dev", " -D"],
+    ["dev={true}", " -D"],
+    ["dev={false}", ""],
+    ["", ""],
+  ]) {
+    const input = '<PackageInstall packages="pkg@1 @scope/item" ' + attr + " />"
+    assert.equal(inspectMdx(input)[0]?.supported, true)
+    const { html, markdown } = compileMarkdown(input, "install.mdx")
+    for (const prefix of ["npm install", "pnpm add", "yarn add", "bun add"]) {
+      const expected = prefix + option + " pkg@1 @scope/item"
+      assert.ok(html.includes(expected + "</code>"), html)
+      assert.ok(markdown.includes(expected))
+    }
+  }
   for (const element of [
+    'packages="pkg" dev={flag}',
+    'packages="pkg" dev="yes"',
+    'packages="pkg" dev dev',
+    'packages="pkg" packages="extra"',
     'packages=""',
     'packages="--global"',
     'packages="pkg;other"',

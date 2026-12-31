@@ -1117,7 +1117,7 @@ test("Islands Package Install keeps its rounded surface behind Copy", async ({ c
     await expect(copyFloat).toHaveCSS("background-image", "none")
     await copyFloat.getByRole("button", { name: "Copy", exact: true }).click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      manager === "pnpm" ? "pnpm add @docs-sdk-dev/solid\n" : "bun add @docs-sdk-dev/solid\n",
+      manager === "pnpm" ? "pnpm add @docs-sdk-dev/solid" : "bun add @docs-sdk-dev/solid",
     )
   }
 })
@@ -2014,8 +2014,12 @@ const demoChecks: Record<string, DemoCheck> = {
     await submit.click()
     await expect(demo.getByText("Status error")).toBeVisible()
     await demo.getByRole("checkbox", { name: "Reject writes" }).press("Space")
-    await submit.click()
+    const retry = demo.getByRole("button", { name: "Retry" })
+    await retry.press("Enter")
     await expect(demo.getByText("Status sent")).toBeVisible()
+    await expect(submit).toBeDisabled()
+    await expect(retry).toBeHidden()
+    await expect(submit).toBeFocused()
     await expect(demo.getByLabel("Feedback event trace")).toHaveText(
       "idle → pending → error → pending → sent",
     )
@@ -2146,6 +2150,50 @@ function sharesReactModule(example: string) {
 }
 
 for (const framework of ["solid", "react"]) {
+  test(`${framework} retries a failed reference in the open popover`, async ({ page }) => {
+    await page.goto(base + components + "references/reference-preview/?ctx.framework=" + framework)
+    const trigger = page
+      .locator("[data-docs-example] .framework-demo")
+      .getByRole("button", { name: "Preview Code Block" })
+    await expect(trigger).toBeVisible()
+    await page.route(base + "/manifest.json", (route) => route.abort(), { times: 1 })
+    await trigger.click()
+    const dialog = page.locator("[data-docs-reference-preview]:visible")
+    await expect(dialog).toContainText("Excerpt unavailable")
+    await dialog.getByRole("button", { name: "Retry" }).click()
+    await expect(dialog.getByRole("status")).not.toContainText(/Loading|unavailable|No excerpt/)
+    await expect(dialog.getByRole("button", { name: "Close preview" })).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(trigger).toBeFocused()
+  })
+
+  test(`${framework} resumes the embedded reading pane after reload`, async ({ page }) => {
+    await page.goto(base + components + "reading/reading-progress/?ctx.framework=" + framework)
+    const pane = page.getByRole("region", { name: "Example scroll area" })
+    await expect(pane).toBeVisible()
+    const offset = await pane.evaluate((el) => {
+      const anchor = el.querySelector<HTMLElement>('[data-reading-id="compile"]')!
+      const offset = anchor.getBoundingClientRect().top - el.getBoundingClientRect().top + 4
+      // Simulate an extra paragraph that will no longer exist after reload.
+      const extra = document.createElement("p")
+      extra.style.height = "60px"
+      anchor.before(extra)
+      el.scrollTop = anchor.getBoundingClientRect().top - el.getBoundingClientRect().top + 4
+      return Math.round(offset)
+    })
+    expect(offset).toBeGreaterThan(0)
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Object.keys(sessionStorage).some((k) => k.startsWith("docs-sdk:reading:")),
+        ),
+      )
+      .toBe(true)
+    await page.reload()
+    await expect(pane).toBeVisible()
+    await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeCloseTo(offset, 0)
+  })
+
   test(`${framework} aborts a pending reference preview when it closes`, async ({ page }) => {
     await page.goto(
       base + components + "references/reference-preview/?ctx.framework=" + framework,

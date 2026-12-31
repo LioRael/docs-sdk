@@ -1,6 +1,7 @@
 "use client"
 
-import { createElement, useEffect, useState } from "react"
+import { createElement, useRef, useEffect, useState } from "react"
+import { Button } from "@ui-sdk/react/button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 
 type PreviewLoader = (endpoint: string, signal: AbortSignal) => Promise<string | undefined>
@@ -45,7 +46,8 @@ export function useReferencePreview(
   }, [endpoint, load, open, ready])
   if (!open) return { status: "idle" } as const
   if (!ready) return { status: "loading" } as const
-  if (ready.markdown === undefined) return { status: "error" } as const
+  if (ready.markdown === undefined)
+    return { status: "error", retry: () => setResponse(undefined) } as const
   return { status: "ready", markdown: ready.markdown } as const
 }
 
@@ -61,17 +63,20 @@ export function ReferencePreview({
   load?: PreviewLoader
 }) {
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
   const preview = useReferencePreview(endpoint, open, load)
   return createElement(
     Collapsible,
     { open, onOpenChange: setOpen, ...{ "data-docs-inline-reference": "" } },
     createElement("a", { href }, title),
-    createElement(CollapsibleTrigger, null, "Preview " + title),
+    createElement(CollapsibleTrigger, { ref: trigger }, "Preview " + title),
     createElement(
       CollapsiblePanel,
       { "aria-busy": preview.status === "loading" },
       preview.status === "ready"
-        ? createElement("pre", null, preview.markdown)
+        ? preview.markdown.trim()
+          ? createElement("pre", null, preview.markdown)
+          : createElement("p", { role: "status" }, "No excerpt.")
         : preview.status === "idle"
           ? null
           : createElement(
@@ -79,6 +84,18 @@ export function ReferencePreview({
               { role: "status" },
               preview.status === "error" ? "Reference unavailable." : "Loading reference…",
             ),
+      preview.status === "error"
+        ? createElement(
+            Button,
+            {
+              onClick: () => {
+                trigger.current?.focus({ preventScroll: true })
+                preview.retry()
+              },
+            },
+            "Retry",
+          )
+        : null,
     ),
   )
 }

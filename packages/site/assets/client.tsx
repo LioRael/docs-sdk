@@ -16,7 +16,8 @@ const agentMode =
   ["localhost", "127.0.0.1"].includes(location.hostname) &&
   new URLSearchParams(location.search).get("agent") === "1"
 const container = document.querySelector<HTMLElement>("[data-docs-search]")
-let navigation: typeof import("./navigation.tsx") | undefined
+const loadNavigation = () => import("./navigation.tsx")
+let navigation: Awaited<ReturnType<typeof loadNavigation>> | undefined
 let registerPlayground: ReturnType<typeof import("./agent.ts").connect> | undefined
 let lifecycle: AbortController | undefined
 const loadExamples = features.examples
@@ -47,12 +48,9 @@ async function mountPage(initial = false, refresh = false) {
     enhance(import("./header-menu.tsx"), ({ mountHeaderMenus }) => mountHeaderMenus(signal))
   mountChrome(signal, enhance)
   const setupScheduling = async () => {
-    if (!features.islandPlan || !features.islandPreloader) return
-    const [plan, { createIslandPreloader }] = await Promise.all([
-      features.islandPlan(),
-      features.islandPreloader(),
-    ])
-    if (!signal.aborted) return { plan, preloader: createIslandPreloader(document, { signal }) }
+    const plan = await features.islandPlan?.()
+    if (plan && !signal.aborted)
+      return { plan, preloader: plan.createIslandPreloader(document, { signal }) }
   }
   let scheduling: IslandScheduling | undefined
   const hasResources = document.head.querySelector("[data-docs-island-resources]")
@@ -112,7 +110,7 @@ async function mountPage(initial = false, refresh = false) {
   const copied = (format: "code" | "markdown") =>
     plugins ? () => void plugins.then((emit) => emit?.(format)) : undefined
   if (query("details[data-slot=edition-list]")) {
-    navigation ??= await import("./navigation.tsx")
+    navigation ??= await loadNavigation()
     if (signal.aborted) return
     navigation.enhanceEditions(signal)
   }
@@ -125,7 +123,6 @@ async function mountPage(initial = false, refresh = false) {
       watchNextResources(signal, () => (schedulingSetup ??= setupScheduling()), report),
     )
   if (hasResources) {
-    schedulingSetup ??= setupScheduling()
     const setup = await schedulingSetup
     if (!setup || signal.aborted) return
     const resources = setup.plan.readIslandResources(document)
@@ -208,7 +205,7 @@ async function start() {
         (element) => element.getClientRects().length,
       )
     if (!present) return
-    void import("./navigation.tsx")
+    void loadNavigation()
       .then((module) => {
         if (navigation) return
         navigation = module

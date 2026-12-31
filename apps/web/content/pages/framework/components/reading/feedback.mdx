@@ -17,6 +17,7 @@ import { createFeedbackBehavior, Feedback } from "@docs-sdk-dev/solid/feedback"
 
 export function Helpful(props: { send(value: string): Promise<void> }) {
   const feedback = createFeedbackBehavior({
+    once: true,
     allowed: (value) => value === "yes",
     submit: (value) => props.send(value),
   })
@@ -26,6 +27,7 @@ export function Helpful(props: { send(value: string): Promise<void> }) {
       <Feedback.Status>
         {(status) => (status === "sent" ? "Feedback sent" : status)}
       </Feedback.Status>
+      <Feedback.Retry>Retry</Feedback.Retry>
     </Feedback.Root>
   )
 }
@@ -43,6 +45,7 @@ import { createFeedbackBehavior, Feedback } from "@docs-sdk-dev/react/feedback"
 export function Helpful(props: { send(value: string): Promise<void> }) {
   const [feedback] = useState(() =>
     createFeedbackBehavior({
+      once: true,
       allowed: (value) => value === "yes",
       submit: (value) => props.send(value),
     }),
@@ -53,6 +56,7 @@ export function Helpful(props: { send(value: string): Promise<void> }) {
       <Feedback.Status>
         {(status) => (status === "sent" ? "Feedback sent" : status)}
       </Feedback.Status>
+      <Feedback.Retry>Retry</Feedback.Retry>
     </Feedback.Root>
   )
 }
@@ -61,7 +65,7 @@ export function Helpful(props: { send(value: string): Promise<void> }) {
 </When>
 </ContextContent>
 
-Select **Helpful** to watch the submission status. Turn on **Reject writes** to simulate a failed write, then turn it off and retry. The preview writes to browser storage. In production, verify the user’s permissions and document identity in the receiving service.
+Turn on **Reject writes** before choosing **Helpful**. Turn it off after the error and choose **Retry**. `Feedback.Retry` resubmits the same value after checking permission again. With `once: true` a successful answer locks this instance. Omit once to allow changes. The demo writes to browser storage. Check permissions and document identity on the server.
 
 ## Anatomy
 

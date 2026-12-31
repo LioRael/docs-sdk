@@ -6,6 +6,8 @@ description: "显示文章阅读进度，或呈现由宿主控制的百分比。
 
 <Example ref="framework-reading-progress" anchor="interactive-preview" />
 
+滚动示例内的正文，再刷新当前标签页。显式传入 `viewport` 和 `storageKey` 后，阅读区会把位置保存在 `sessionStorage` 中。请按文章、版本、语言和阅读区区分键名。段落可能重排时，用稳定的 `data-reading-id` 标记段落。找不到锚点时按原进度恢复。省略键名即可由宿主管理滚动。
+
 ## 用法和源码 [#usage-and-source-code]
 
 <ContextContent>
@@ -20,6 +22,7 @@ export function Progress(props: { article: HTMLElement; viewport: HTMLElement })
       label="Article reading progress"
       article={props.article}
       viewport={props.viewport}
+      storageKey="guide:install:v1:zh-CN"
     />
   )
 }
@@ -43,6 +46,7 @@ export function Progress(props: {
       label="Article reading progress"
       article={props.article}
       viewport={props.viewport}
+      storageKey="guide:install:v1:zh-CN"
     />
   )
 }

@@ -1,4 +1,5 @@
 import {
+  Show,
   createComponent,
   createContext,
   createEffect,
@@ -52,10 +53,37 @@ function Trigger(props: { value: string; children: JSX.Element }) {
     get disabled() {
       return state.status() === "pending" || !state.behavior.available(props.value)
     },
+    get focusableWhenDisabled() {
+      return state.status() !== "idle" && state.behavior.answer() === props.value
+    },
+    get "data-docs-feedback-answer"() {
+      return state.status() !== "idle" && state.behavior.answer() === props.value ? "" : undefined
+    },
     onClick: () => state.behavior.send(props.value),
     get children() {
       return props.children
     },
+  })
+}
+function Retry(props: { children: JSX.Element }) {
+  const state = useContext(Current)
+  return createComponent(Show, {
+    get when() {
+      return state.status() === "error" && state.behavior.canRetry()
+    },
+    children: () =>
+      createComponent(Button, {
+        onClick: (event) => {
+          event.currentTarget
+            .closest("fieldset")
+            ?.querySelector<HTMLElement>("[data-docs-feedback-answer]")
+            ?.focus({ preventScroll: true })
+          return state.behavior.retry()
+        },
+        get children() {
+          return props.children
+        },
+      }),
   })
 }
 function Status(props: { children(status: ReturnType<Behavior["status"]>): JSX.Element }) {
@@ -67,4 +95,4 @@ function Status(props: { children(status: ReturnType<Behavior["status"]>): JSX.E
     },
   })
 }
-export const Feedback = { Root, Trigger, Status }
+export const Feedback = { Root, Trigger, Status, Retry }

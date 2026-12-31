@@ -334,7 +334,6 @@ async function buildWeb(
       if (hasIslands || customMarkup) features.add("islands")
       if (hasIslands || hasExamples || customMarkup) {
         features.add("islandPlan")
-        features.add("islandPreloader")
         features.add("navigationPrefetch")
       }
       if (hasFence("mermaid")) features.add("diagrams")

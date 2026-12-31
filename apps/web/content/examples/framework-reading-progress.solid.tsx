@@ -9,6 +9,7 @@ export default function ReadingProgressExample() {
   return (
     <div class="framework-demo">
       <Reading.Progress
+        storageKey="framework-reading-progress-solid"
         label="Example reading progress"
         article={article()}
         viewport={viewport()}
@@ -20,19 +21,19 @@ export default function ReadingProgressExample() {
         class="framework-scroll"
       >
         <article ref={setArticle}>
-          <p>
+          <p data-reading-id="capture">
             Capture maps each authored file or adapter record to an identity, title, and input
             revision.
           </p>
-          <p>
+          <p data-reading-id="compile">
             Compile runs templates and projections. The build reports malformed authoring inputs at
             their source location.
           </p>
-          <p>
+          <p data-reading-id="publish">
             Publish writes a revision with document paths, anchors, and a semantic index. A Reader
             resolves the identity against the manifest.
           </p>
-          <p>
+          <p data-reading-id="browser">
             The browser can then enhance selected controls, while the article remains readable on
             its own.
           </p>

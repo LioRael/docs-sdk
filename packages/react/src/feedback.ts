@@ -1,4 +1,9 @@
-import { FeedbackRoot, FeedbackStatusRegion, FeedbackTrigger } from "./feedback-controls.js"
+import {
+  FeedbackRetry,
+  FeedbackRoot,
+  FeedbackStatusRegion,
+  FeedbackTrigger,
+} from "./feedback-controls.js"
 
 export {
   createFeedbackBehavior,
@@ -9,5 +14,6 @@ export {
 export const Feedback = {
   Root: FeedbackRoot,
   Trigger: FeedbackTrigger,
+  Retry: FeedbackRetry,
   Status: FeedbackStatusRegion,
 }

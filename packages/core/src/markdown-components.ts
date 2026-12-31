@@ -671,13 +671,23 @@ export function codeGroup(node: Jsx): Jsx | undefined {
 export function packageInstall(node: Jsx): Jsx | undefined {
   if (node.type !== "mdxJsxFlowElement" || node.name !== "PackageInstall" || node.children?.length)
     return
-  const values = attributes(node)
-  if (!values?.packages || node.attributes?.length !== 1) return
-  const packages = values.packages.trim().split(/\s+/)
+  const attrs = node.attributes ?? []
+  const specs = attrs.find((attr) => attr.name === "packages")
+  const flag = attrs.find((attr) => attr.name === "dev")
+  if (
+    attrs.length !== (flag ? 2 : 1) ||
+    specs?.type !== "mdxJsxAttribute" ||
+    typeof specs.value !== "string"
+  )
+    return
+  if (flag && flag.type !== "mdxJsxAttribute") return
+  const dev = !flag ? false : flag.value === null ? true : literal(attributeExpression(flag))
+  if (typeof dev !== "boolean") return
+  const packages = specs.value.trim().split(/\s+/)
   const registryPackage =
     /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:@[a-zA-Z0-9][a-zA-Z0-9._+-]*)?$/
   if (!packages.every((name) => registryPackage.test(name))) return
-  const commands = packageInstallCommands(packages)
+  const commands = packageInstallCommands(packages, dev)
   const labels = { npm: "npm", pnpm: "pnpm", yarn: "Yarn", bun: "Bun" } as const
   return {
     ...node,
