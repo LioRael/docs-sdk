@@ -1,5 +1,16 @@
 # @docs-sdk-dev/node
 
+## 0.21.1
+
+### Patch Changes
+
+- 72bab69: Open nested file lists with the keyboard even without JavaScript. Folder disclosures respect `defaultOpen`, and file and folder icons follow the directory hierarchy. Link cards place descriptions below their titles and stack in narrow containers. Markdown exports retain the full file tree, links and descriptions.
+- Updated dependencies [72bab69]
+  - @docs-sdk-dev/core@0.21.1
+  - @docs-sdk-dev/web@0.21.1
+  - @docs-sdk-dev/linker@0.21.1
+  - @docs-sdk-dev/reader@0.21.1
+
 ## 0.21.0
 
 ### Patch Changes

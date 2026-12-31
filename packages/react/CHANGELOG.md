@@ -1,5 +1,14 @@
 # @docs-sdk-dev/react
 
+## 0.21.1
+
+### Patch Changes
+
+- Updated dependencies [72bab69]
+  - @docs-sdk-dev/core@0.21.1
+  - @docs-sdk-dev/web@0.21.1
+  - @docs-sdk-dev/reader@0.21.1
+
 ## 0.21.0
 
 ### Minor Changes
