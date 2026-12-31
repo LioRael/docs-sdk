@@ -320,3 +320,25 @@ test("document changes compare retained verified public editions and skip a corr
   assert.equal(changes.length, 1)
   assert.deepEqual(errors, ["document.changed"])
 })
+
+test("feedback requires public visibility both before and after persistence", async () => {
+  const channel = createDocumentationEvents("client")
+  const observed: DocumentationEvent[] = []
+  channel.subscribe((event) => {
+    observed.push(event)
+  })
+  let visible = true
+  const feedback = createFeedbackBehavior({
+    get events() {
+      return { channel, visibility: visible ? "public" : "protected" } as const
+    },
+    allowed: () => true,
+    submit() {
+      visible = !visible
+    },
+  })
+  assert.equal(await feedback.send("yes"), true)
+  assert.equal(await feedback.send("no"), true)
+  await Promise.resolve()
+  assert.deepEqual(observed, [])
+})

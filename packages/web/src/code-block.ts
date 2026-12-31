@@ -1,3 +1,4 @@
+import { splitTextRanges } from "./text-ranges.js"
 export interface CodeSource {
   value: string
   language?: string
@@ -116,33 +117,31 @@ export function annotatedCodeLines<Token extends { text: string } = { text: stri
   const source = annotations.code.split("\n")
   const lines = tokens ?? source.map((text) => [{ text } as Token])
   const { hovers, errors, notes: explanations = [] } = annotations
+  const ranges = [
+    ...hovers.map((hover) => ({ ...hover, kind: "hover" as const })),
+    ...explanations.map((note) => ({ ...note, kind: "note" as const })),
+    ...errors.map((error) => ({ ...error, kind: "error" as const })),
+  ]
   let lineStart = 0
   return lines.map((line, index) => {
     const start = lineStart
     const end = start + source[index]!.length
     lineStart = end + 1
-    const within = (range: { start: number; length: number }) =>
-      range.length > 0 && range.start < end && range.start + range.length > start
-    const types = hovers.filter(within)
-    const extra = explanations.filter(within)
-    const cuts = [...types, ...extra, ...errors.filter(within)].flatMap((range) => [
-      range.start - start,
-      range.start + range.length - start,
-    ])
+    const runs = splitTextRanges(start, end - start, ranges)
     const pieces: AnnotatedCodePiece<Token>[] = []
-    let column = 0
+    let runIndex = 0
+    let position = start
     for (const token of line) {
-      let at = 0
-      while (at < token.text.length) {
-        const next = Math.min(
-          token.text.length,
-          ...cuts.filter((cut) => cut > column + at).map((cut) => cut - column),
-        )
-        const offset = start + column + at
-        const covers = (range: { start: number; length: number }) =>
-          offset >= range.start && offset < range.start + range.length
-        const matching = types.filter(covers)
-        const descriptions = extra.filter(covers).map((note) => note.text)
+      const tokenStart = position
+      const tokenEnd = position + token.text.length
+      while (position < tokenEnd) {
+        const run = runs[runIndex]
+        const next = Math.min(tokenEnd, run?.end ?? tokenEnd)
+        const active = run?.ranges ?? []
+        const matching = active.filter((range) => range.kind === "hover")
+        const descriptions = active
+          .filter((range) => range.kind === "note")
+          .map((note) => note.text)
         const docs = [...matching.map((hover) => hover.docs), ...descriptions]
           .filter(Boolean)
           .join("\n\n")
@@ -155,13 +154,13 @@ export function annotatedCodeLines<Token extends { text: string } = { text: stri
             : undefined
         pieces.push({
           token,
-          text: token.text.slice(at, next),
+          text: token.text.slice(position - tokenStart, next - tokenStart),
           ...(type && { type }),
-          ...(errors.some(covers) && { error: true as const }),
+          ...(active.some((range) => range.kind === "error") && { error: true as const }),
         })
-        at = next
+        position = next
+        if (next === run?.end) runIndex++
       }
-      column += token.text.length
     }
     const notes = [
       ...annotations.queries.map((query) => ({ ...query, kind: "query" as const, marker: "^ " })),
