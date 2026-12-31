@@ -115,15 +115,17 @@ export function annotatedCodeLines<Token extends { text: string } = { text: stri
 ): AnnotatedCodeLine<Token>[] {
   const source = annotations.code.split("\n")
   const lines = tokens ?? source.map((text) => [{ text } as Token])
-  const { hovers, errors } = annotations
+  const { hovers, errors, notes: explanations = [] } = annotations
   let lineStart = 0
   return lines.map((line, index) => {
     const start = lineStart
     const end = start + source[index]!.length
     lineStart = end + 1
     const within = (range: { start: number; length: number }) =>
-      range.start < end && range.start + range.length > start
-    const cuts = [...hovers.filter(within), ...errors.filter(within)].flatMap((range) => [
+      range.length > 0 && range.start < end && range.start + range.length > start
+    const types = hovers.filter(within)
+    const extra = explanations.filter(within)
+    const cuts = [...types, ...extra, ...errors.filter(within)].flatMap((range) => [
       range.start - start,
       range.start + range.length - start,
     ])
@@ -139,13 +141,22 @@ export function annotatedCodeLines<Token extends { text: string } = { text: stri
         const offset = start + column + at
         const covers = (range: { start: number; length: number }) =>
           offset >= range.start && offset < range.start + range.length
-        const hover = hovers.find(covers)
+        const matching = types.filter(covers)
+        const descriptions = extra.filter(covers).map((note) => note.text)
+        const docs = [...matching.map((hover) => hover.docs), ...descriptions]
+          .filter(Boolean)
+          .join("\n\n")
+        const type =
+          matching.length || docs
+            ? {
+                text: matching.map((hover) => hover.text).join("\n"),
+                ...(docs && { docs }),
+              }
+            : undefined
         pieces.push({
           token,
           text: token.text.slice(at, next),
-          ...(hover && {
-            type: { text: hover.text, ...(hover.docs !== undefined && { docs: hover.docs }) },
-          }),
+          ...(type && { type }),
           ...(errors.some(covers) && { error: true as const }),
         })
         at = next

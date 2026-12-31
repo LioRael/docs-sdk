@@ -53,10 +53,20 @@ function annotatedHtml(
   const html = annotatedCodeLines<Piece>(annotations, tokens)
     .map(({ pieces, notes }, index) => {
       let html = gutter(index + 1)
-      for (const piece of pieces) {
-        let out = pieceHtml(piece.token, piece.text, sharedPalette)
-        if (piece.error) out = `<span data-docs-code-error>${out}</span>`
+      for (let i = 0; i < pieces.length; i++) {
+        const piece = pieces[i]!
+        const render = (part: typeof piece) => {
+          const text = pieceHtml(part.token, part.text, sharedPalette)
+          return part.error ? `<span data-docs-code-error>${text}</span>` : text
+        }
+        let out = render(piece)
         if (piece.type) {
+          // A single range may span several syntax tokens. Give it one keyboard stop.
+          while (
+            pieces[i + 1]?.type?.text === piece.type.text &&
+            pieces[i + 1]?.type?.docs === piece.type.docs
+          )
+            out += render(pieces[++i]!)
           let offset = 0
           let last = 0
           let ranges = ""

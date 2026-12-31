@@ -199,6 +199,20 @@ test("Twoslash shows types in code blocks without changing the code readers copy
   await page.keyboard.press("Shift+Tab")
   await expect(block).toBeFocused()
 
+  const trigger = block.locator('[data-docs-type=""]').filter({ hasText: "Ada" })
+  await trigger.focus()
+  await expect(tooltip).toContainText("A quoted name.")
+  await expect(tooltip).toContainText("Example reader <Ada>.")
+  await expect(tooltip.locator("code")).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(trigger).toBeFocused()
+  await expect(tooltip).toBeHidden()
+  await page.keyboard.press("Enter")
+  await expect(tooltip).toBeVisible()
+  await page.keyboard.press("ArrowRight")
+  await expect(tooltip).not.toContainText("Example reader")
+  await page.keyboard.press("Escape")
+
   const failing = page.locator("pre[data-docs-twoslash]").nth(1)
   await expect(failing.locator("[data-docs-code-error]")).toHaveText("count")
   await expect(failing.locator('[data-docs-code-note="error"]')).toContainText(
@@ -210,6 +224,26 @@ test("Twoslash shows types in code blocks without changing the code readers copy
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     'const user: User = { name: "Ada" }\nconst greeting = `Hello, ${user.name}`\n',
   )
+})
+
+test("a reader can tap a range and dismiss it on a narrow screen", async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 320, height: 640 } })
+  try {
+    await open(page, "/guide/types/")
+    const trigger = page
+      .locator('[data-docs-code-types] [data-docs-type=""]')
+      .filter({ hasText: "Ada" })
+    await trigger.tap()
+    const tooltip = page.getByRole("tooltip")
+    await expect(tooltip).toContainText("Example reader <Ada>.")
+    const box = (await tooltip.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(320)
+    await page.locator("h1").first().tap()
+    await expect(tooltip).toBeHidden()
+  } finally {
+    await page.close()
+  }
 })
 
 test("request-time Twoslash keeps its published annotations and pointer intent while the enhancer downloads", async ({

@@ -151,6 +151,40 @@ test("annotated lines split tokens at type boundaries and indent notes to their 
   assert.deepEqual(lines[1]!.notes, [{ kind: "query", lines: ["      ^ const b: 1"] }])
 })
 
+test("overlapping notes keep every explanation and span syntax tokens without extra stops", () => {
+  const annotations: CodeAnnotations = {
+    code: "let name = 1",
+    hovers: [{ start: 4, length: 4, text: "let name: number", docs: "Type documentation" }],
+    errors: [{ start: 4, length: 4, text: "Diagnostic" }],
+    queries: [],
+    notes: [
+      { start: 0, length: 8, text: "Declaration" },
+      { start: 4, length: 4, text: "Read <name>" },
+      { start: 6, length: 0, text: "Ignore" },
+    ],
+  }
+  const [line] = annotatedCodeLines(annotations)
+  assert.deepEqual(
+    line!.pieces.map((p) => [p.text, p.type?.text, p.type?.docs, p.error]),
+    [
+      ["let ", "", "Declaration", undefined],
+      ["name", "let name: number", "Type documentation\n\nDeclaration\n\nRead <name>", true],
+      [" = 1", undefined, undefined, undefined],
+    ],
+  )
+  const html = highlightHtml(
+    '<pre data-docs-twoslash=""><code class="language-ts">let name = 1</code></pre>',
+    undefined,
+    undefined,
+    false,
+    { annotator: () => annotations },
+  )
+  assert.equal(html.match(/data-docs-type=/g)?.length, 2)
+  assert.ok(html.includes("Read &lt;name&gt;"))
+  assert.ok(html.includes('data-docs-code-note="error"'))
+  assert.equal(plain(withoutNotes(html)), annotations.code)
+})
+
 test("numbered annotated code gives note lines an empty gutter", () => {
   const html = highlightHtml(
     '<pre data-docs-twoslash=""><code class="language-ts">const a = 1\nconst b = a\n</code></pre>',
@@ -184,7 +218,10 @@ test("a Web publication carries code annotations that React renders without a co
     file: "sample.md",
     text,
   })
-  const [annotated] = annotateDocuments([page], annotate)
+  const [annotated] = annotateDocuments([page], (input) => ({
+    ...annotate(input)!,
+    notes: [{ start: 6, length: 1, text: "The first value." }],
+  }))
   const artifact = annotated!.sections[0]!.artifacts[0]!
   const offset = artifact.html.indexOf("<pre data-docs-twoslash")
   assert.deepEqual(Object.keys(artifact.codeAnnotations ?? {}), [String(offset)])
@@ -204,6 +241,7 @@ test("a Web publication carries code annotations that React renders without a co
   }
   const html = renderToStaticMarkup(createElement("div", null, renderArtifact(artifact, context)))
   assert.match(html, /<pre[^>]*data-docs-twoslash=""[^>]*style="--docs-line-digits:1ch"/)
+  assert.match(html, /data-docs-type-docs="The first value\."/)
   assert.match(html, /<span data-docs-type="const b: 1">b<\/span>/)
   assert.match(html, /<span data-docs-code-annotation="" data-docs-code-note="query">/)
   const code = /<code[^>]*>([^]*?)<\/code>/.exec(html)![1]!
