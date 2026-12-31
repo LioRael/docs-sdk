@@ -1,4 +1,4 @@
-# Docs SDK guides (@docs-sdk-dev/core 0.21.1)
+# Docs SDK guides (@docs-sdk-dev/core 0.21.2)
 
 Read the guide for your task and verify API signatures in the installed package declarations.
 

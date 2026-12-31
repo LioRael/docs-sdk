@@ -1,5 +1,16 @@
 # @docs-sdk-dev/node
 
+## 0.21.2
+
+### Patch Changes
+
+- 33e1447: Keep native file trees usable while a preview loads and distinguish empty folders from files. Add an optional `share` page action for copying public page links. Code annotators can now attach overlapping `notes` to ranges without changing copied text or hiding diagnostics.
+- Updated dependencies [33e1447]
+  - @docs-sdk-dev/core@0.21.2
+  - @docs-sdk-dev/web@0.21.2
+  - @docs-sdk-dev/linker@0.21.2
+  - @docs-sdk-dev/reader@0.21.2
+
 ## 0.21.1
 
 ### Patch Changes
