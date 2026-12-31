@@ -1,5 +1,11 @@
 # @docs-sdk-dev/openapi
 
+## 0.21.3
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.21.3
+
 ## 0.21.2
 
 ### Patch Changes

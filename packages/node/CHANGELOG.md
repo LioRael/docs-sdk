@@ -1,5 +1,15 @@
 # @docs-sdk-dev/node
 
+## 0.21.3
+
+### Patch Changes
+
+- Updated dependencies [eab57a2]
+  - @docs-sdk-dev/web@0.21.3
+  - @docs-sdk-dev/core@0.21.3
+  - @docs-sdk-dev/linker@0.21.3
+  - @docs-sdk-dev/reader@0.21.3
+
 ## 0.21.2
 
 ### Patch Changes
