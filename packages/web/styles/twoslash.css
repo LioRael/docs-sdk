@@ -36,11 +36,11 @@ pre[data-docs-twoslash] [data-docs-code-note="error"] {
   padding: 0.5rem 0.75rem;
   overflow: auto;
   overscroll-behavior: contain;
-  border: var(--docs-shape-divider-width, 1px) solid var(--line);
+  border: 0;
   border-radius: var(--docs-shape-panel-radius, 0.5rem);
-  background: var(--bg);
-  color: var(--fg);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+  background: var(--docs-popup-surface, var(--bg));
+  color: var(--docs-popup-text, var(--fg));
+  box-shadow: var(--docs-popup-shadow, 0 6px 20px rgb(0 0 0 / 0.14));
   font-size: var(--docs-typography-small-size);
   user-select: text;
 }
@@ -57,9 +57,13 @@ pre[data-docs-twoslash] [data-docs-code-note="error"] {
   color: light-dark(var(--docs-token-light), var(--docs-token-dark));
 }
 .docs-code-tooltip p {
-  margin: 0.5rem 0 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.docs-code-tooltip code + p {
+  margin-block-start: 0.5rem;
   padding-block-start: 0.5rem;
   border-block-start: var(--docs-shape-divider-width, 1px) solid var(--line);
   color: var(--muted);
-  white-space: pre-wrap;
 }

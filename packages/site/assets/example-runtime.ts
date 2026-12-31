@@ -26,7 +26,32 @@ export async function formatSource(code: string, file: string, signal: AbortSign
   }
 }
 
-/** Retire the inert server snapshot once the corresponding live surface has settled. */
+function transferDetails(preview: Element, element: HTMLElement) {
+  const selector = "summary, a[href]"
+  const previous = [...preview.querySelectorAll(selector)]
+  const next = [...element.querySelectorAll<HTMLElement>(`.example-body :is(${selector})`)]
+  if (
+    !previous.length ||
+    previous.length !== next.length ||
+    previous.some(
+      (item, i) =>
+        item.tagName !== next[i]!.tagName ||
+        item.textContent !== next[i]!.textContent ||
+        item.getAttribute("href") !== next[i]!.getAttribute("href"),
+    )
+  )
+    return
+  const focused = previous.findIndex((item) => item === document.activeElement)
+  previous.forEach((item, i) => {
+    if (item.parentElement instanceof HTMLDetailsElement && item.tagName === "SUMMARY") {
+      const branch = next[i]!.parentElement
+      if (branch instanceof HTMLDetailsElement) branch.open = item.parentElement.open
+    }
+  })
+  return next[focused]
+}
+
+/** Retire the server snapshot once the corresponding live surface has settled. */
 export function retireExamplePreview(element: HTMLElement, signal: AbortSignal) {
   const preview = element.parentElement?.querySelector(":scope > [data-docs-example-prerender]")
   if (!preview) return
@@ -34,8 +59,10 @@ export function retireExamplePreview(element: HTMLElement, signal: AbortSignal) 
     "[data-docs-example-ready], [data-docs-mounted] [data-docs-component-root]:not(:empty), [data-docs-example-settled]"
   const observer = new MutationObserver(() => {
     if (!element.matches(live) && !element.querySelector(live)) return
-    preview.remove()
     observer.disconnect()
+    const focus = preview.hasAttribute("inert") ? undefined : transferDetails(preview, element)
+    preview.remove()
+    focus?.focus({ preventScroll: true })
     signal.removeEventListener("abort", stop)
   })
   const stop = () => observer.disconnect()

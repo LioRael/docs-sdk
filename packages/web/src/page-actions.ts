@@ -2,12 +2,14 @@
  * Page actions: copy the page's published Markdown, or open it in an AI assistant. Framework-free, so the Site and
  * every native host offer the same actions with their own markup.
  */
-export type PageActionTarget = "copy" | "chatgpt" | "claude" | "markdown" | "edit" | "back-to-top"
+export type PageActionTarget =
+  "share" | "copy" | "chatgpt" | "claude" | "markdown" | "edit" | "back-to-top"
 export const pageActionTargets: readonly PageActionTarget[] = ["copy", "chatgpt", "claude"]
 
 export type PageAction =
+  | { id: "share"; kind: "share"; url: string }
   | { id: "copy"; kind: "copy"; markdown: string }
-  | { id: Exclude<PageActionTarget, "copy">; kind: "link"; href: string }
+  | { id: Exclude<PageActionTarget, "copy" | "share">; kind: "link"; href: string }
 
 export const pageActionLabels = {
   chatgpt: "openInChatGpt",
@@ -18,7 +20,7 @@ export const pageActionLabels = {
 } as const satisfies Readonly<Record<Extract<PageAction, { kind: "link" }>["id"], string>>
 
 export interface PageActionsOptions {
-  /** Absolute Site URL for assistant links. */
+  /** Public Site URL, including any base path, for sharing and assistant links. */
   url?: string
   /** Where the host serves Markdown for the supplied route. */
   markdown?: (route: string) => string | undefined
@@ -33,8 +35,26 @@ export interface PageActionsOptions {
   /** Replacements for the action names, by locale or language, such as `{ fr: { copyPage: "Copier" } }`. */
   labels?: Record<
     string,
-    Partial<Record<"copyPage" | (typeof pageActionLabels)[keyof typeof pageActionLabels], string>>
+    Partial<
+      Record<
+        | "sharePage"
+        | "copyLink"
+        | "copyPage"
+        | (typeof pageActionLabels)[keyof typeof pageActionLabels],
+        string
+      >
+    >
   >
+}
+
+// Never derive a share link from a preview origin or a reader's current search parameters.
+function publicPageUrl(value: string | undefined) {
+  if (!value || !URL.canParse(value)) return
+  const url = new URL(value)
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return
+  url.search = ""
+  url.hash = ""
+  return url.href
 }
 
 const assistants = {
@@ -51,6 +71,8 @@ export function pageActions(input: {
   markdown?: string
   /** The same Markdown as an absolute URL. */
   absoluteMarkdown?: string
+  /** Absolute public page address, distinct from the Markdown endpoint. */
+  pageUrl?: string
   targets?: readonly PageActionTarget[]
   edit?: string
   /** The question the assistant starts with, given the Markdown URL. */
@@ -58,6 +80,10 @@ export function pageActions(input: {
 }): PageAction[] {
   const prompt = input.prompt ?? ((url) => `Read ${url} so I can ask questions about it.`)
   return (input.targets ?? pageActionTargets).flatMap((target): PageAction[] => {
+    if (target === "share") {
+      const url = publicPageUrl(input.pageUrl)
+      return input.markdown && url ? [{ id: target, kind: "share", url }] : []
+    }
     if (target === "copy")
       return input.markdown ? [{ id: target, kind: "copy", markdown: input.markdown }] : []
     if (target === "back-to-top") return [{ id: target, kind: "link", href: "#" }]

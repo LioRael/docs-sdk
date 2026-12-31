@@ -92,7 +92,7 @@ async function start() {
       )
     // Attach Copy before React moves the code frames out of the static list.
     // Both chunks can load in parallel, but the panels may be detached until commit.
-    const copy = document.querySelector("[data-docs-copy-page], .prose pre")
+    const copy = document.querySelector("[data-docs-copy-page], [data-docs-share-page], .prose pre")
       ? import("./react-copy.ts").then(({ mountCopy }) => mountCopy(signal)).catch(report)
       : undefined
     if (copy) jobs.push(copy)

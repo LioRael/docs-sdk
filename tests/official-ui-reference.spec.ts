@@ -567,6 +567,35 @@ test("Callouts align their first line and retain readable spacing in both themes
   }
 })
 
+test("the live File List keeps the open branches and focus of its server preview", async ({
+  page,
+}) => {
+  let resume!: () => void
+  const paused = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  await page.route(/\/assets\/client-[^/]+\.js$/, async (route) => {
+    await paused
+    await route.fallback()
+  })
+  const frame = page.locator("[data-docs-example-frame]")
+  try {
+    await page.goto(base + components + "content/file-list/", { waitUntil: "commit" })
+    const folder = frame.locator("[data-docs-example-prerender] summary").last()
+    await folder.press("Space")
+    await expect(folder).toBeFocused()
+    await expect(frame.getByText("install.mdx", { exact: true })).toBeVisible()
+  } finally {
+    resume()
+  }
+  await expect(frame.locator("[data-docs-example-prerender]")).toHaveCount(0)
+  const live = frame.locator("[data-docs-example-ready] summary").last()
+  await expect(live).toBeFocused()
+  await expect(frame.getByText("install.mdx", { exact: true })).toBeVisible()
+  await live.press("Enter")
+  await expect(frame.getByText("install.mdx", { exact: true })).toBeHidden()
+})
+
 test("authored file lists and link cards work without JavaScript", async ({ browser }) => {
   const page = await browser.newPage({
     javaScriptEnabled: false,
@@ -575,11 +604,22 @@ test("authored file lists and link cards work without JavaScript", async ({ brow
   try {
     await serveSite(page)
     await page.goto(base + components + "content/file-list/")
+    const preview = page.locator("[data-docs-example-prerender]")
+    await preview.locator("summary").last().press("Enter")
+    await expect(preview.getByText("install.mdx", { exact: true })).toBeVisible()
     const files = page.locator("[data-docs-file-list]").filter({ hasText: "guides/" })
     const folder = files.locator("summary").last()
     const file = files.getByText("install.mdx", { exact: true })
     await expect(folder).toBeVisible()
     await expect(file).toBeHidden()
+    const empty = files.locator("[data-docs-empty-folder]")
+    await expect(empty).toHaveText("drafts/")
+    await expect(empty.locator("summary")).toHaveCount(0)
+    const folderIcon = await folder.evaluate((el) => getComputedStyle(el, "::after").maskImage)
+    expect(folderIcon).not.toBe("none")
+    expect(await empty.evaluate((el) => getComputedStyle(el, "::before").maskImage)).toBe(
+      folderIcon,
+    )
     await folder.press("Enter")
     await expect(file).toBeVisible()
     await expect(file).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")

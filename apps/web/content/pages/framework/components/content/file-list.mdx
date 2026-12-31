@@ -64,15 +64,27 @@ export function GuideFolder() {
 
 The browser owns each branch's open state. Start with `open` when readers need to inspect a directory immediately. Native summaries handle keyboard activation. Use [File Tree](/framework/components/disclosure/file-tree/) for roving focus, typeahead, selection or controller operations.
 
+Open a folder while the preview loads. It stays open and keeps focus when the live example takes over. To support a custom tree, mark its container as shown below. Use only native disclosures, file names and links. Other controls wait for activation.
+
+```html
+<div data-docs-native-details>
+  <details>
+    <summary>content</summary>
+    <code>index.mdx</code>
+  </details>
+</div>
+```
+
 ## Rendering and projection
 
-In MDX, add `defaultOpen` to a `<Folder>` to show its contents on first load. Try opening `guides` below with Enter or Space. The folders work without JavaScript. Markdown lists every file.
+In MDX, add `defaultOpen` to a `<Folder>` to show its contents on first load. Try opening `guides` below with Enter or Space. The folders work without JavaScript. The empty `drafts` folder has a folder icon and no toggle. Markdown lists every file.
 
 <Files>
   <Folder name="content" defaultOpen>
     <Folder name="guides">
       <File name="install.mdx" />
     </Folder>
+    <Folder name="drafts" />
     <File name="index.mdx" />
   </Folder>
   <File name="docs.config.ts" />

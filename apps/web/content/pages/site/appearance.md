@@ -124,7 +124,7 @@ Site reads active Extension contributions from the project resource declaration.
 
 ## Add page actions
 
-The default theme has no page actions. To let readers copy a page's Markdown or open it in an assistant, compose `pageActionsTheme` into the project theme in `site/theme.tsx` and import its stylesheet:
+Enable page actions in `site/theme.tsx` with the plugin and its stylesheet.
 
 ```tsx
 import { defineTheme } from "@docs-sdk-dev/solid/theme"
@@ -134,7 +134,9 @@ import "@docs-sdk-dev/solid/page-actions.css"
 export default defineTheme({ extends: pageActionsTheme({ url: "https://docs.example.org" }) })
 ```
 
-Each page then shows **Copy page**, **Open in ChatGPT** and **Open in Claude** under its title. Set `placement: "outline"` to put them alongside the existing actions below the table of contents in the default Site theme’s desktop sidebar. Copy page copies the published Markdown and needs JavaScript, so it stays hidden without it. The assistant links ask the assistant to read that Markdown from `url`, the same address as `site.url`. Without `url`, pages offer Copy page only. Choose actions and their order with `targets`, such as `["copy", "claude"]`. Rename actions per language with `labels`, and change the assistant's opening request with `prompt`. Pages with access rules show no actions, so their address never reaches an assistant. Page actions keep soft navigation. React and Next hosts use [the React plugin](#use-the-plugins-in-react-and-next).
+**Copy page**, **Open in ChatGPT** and **Open in Claude** appear below the title. Use `placement: "outline"` for the desktop outline, `labels` for translations and `prompt` for assistant requests. Protected pages omit these actions. Page actions preserve soft navigation.
+
+Set `targets: ["copy", "share"]` to offer the published Markdown and a page link, in that order. Both need JavaScript. Share and assistant links require the public site `url` including its base path. **Copy link** omits query parameters and fragments. Escape returns focus to Share.
 
 ## Add a banner
 
@@ -254,7 +256,7 @@ See the [Ask AI plugin API](/reference/api/solid-ask-ai/) and the [Ask handler A
 
 ## Show types in code blocks
 
-TwoSlash is a code-annotation Extension. It does not replace your theme or require a stylesheet import in `site/theme.tsx`. Run `docs add twoslash` to review the activation, then `docs add twoslash --apply <review>` to create `content/extensions/twoslash.extension.ts`. Install `@docs-sdk-dev/typescript` in the project. If you are moving from `twoslashTheme()`, remove the old theme composition and stylesheet import after activating the Extension.
+Install `@docs-sdk-dev/typescript`. Review `docs add twoslash`, then run `docs add twoslash --apply <review>` to create `content/extensions/twoslash.extension.ts`. This Extension replaces the old `twoslashTheme()` plugin and stylesheet import.
 
 Add `twoslash` to the fence of each TypeScript or JavaScript block that should show types:
 
@@ -276,11 +278,17 @@ const config = defineConfig({ site: { title: "Acme" } })
 //    ^?
 ```
 
-[Twoslash](https://twoslash.netlify.app/) checks each marked block at build time, so pages ship no compiler. A `// ^?` comment shows the type of the identifier its caret points at, under that line. A `// ---cut---` line hides the setup code above it, and `// @errors: 2322` shows an error the example means to make. A block with an error it does not declare fails the build with `DOCS_TWOSLASH`, so these examples always type-check. Blocks import packages from the project's `node_modules`, and see Node's types when `@types/node` is installed. Set `root` when the build runs from another folder, and `compilerOptions` for options every block shares. The published Markdown keeps each block as written, and copying copies the code readers see, without the types.
+[Twoslash](https://twoslash.netlify.app/) checks blocks at build time. Use `// ^?` to show a type, `// ---cut---` to hide setup and `// @errors: 2322` to allow an expected error. Other errors fail the build with `DOCS_TWOSLASH`. Install `@types/node` for Node types. Set `root` for package resolution and `compilerOptions` for shared options. Markdown keeps the original source. Copy returns only visible code.
 
-Keyboard readers reach the types too. Tab moves to the first typed identifier in a block, the arrow keys, Home and End move between identifiers, and the focused identifier shows its type until Escape hides it. Blocks keep their line numbers when the site shows them, and the lines under a code line that show a type or error leave the gutter empty.
+Tab into the block. Use Left, Right, Home or End to move, Escape to close and Enter or Space to open again. Queries and errors stay visible below their line without a line number.
 
-React and Next hosts read the types from their publication, so they need no theme plugin. Pass the annotator to `buildPublication` and `buildNext`. Next then shows the types without running TypeScript on the server, and `devNext` takes the same options:
+A custom `CodeAnnotator` can return overlapping `notes`. Count UTF-16 units in the displayed code. This example adds a note to `name` in `const name = "Ada"`.
+
+```json
+{ "notes": [{ "start": 6, "length": 4, "text": "Display name" }] }
+```
+
+React and Next read published types without a compiler. Pass the same options to `buildPublication`, `buildNext` and `devNext`.
 
 ```ts
 import { buildNext, buildPublication } from "@docs-sdk-dev/next/build"
@@ -298,9 +306,7 @@ See the [TwoSlash Extension options](/reference/api/site-plugin-twoslash/) for e
 
 ## Use the plugins in React and Next
 
-Set `placement: "outline"` on `pageActionsTheme()` to move opt-in actions to the desktop outline. Use `markdown` to supply the host’s public Markdown path when it differs from the default Next endpoint.
-
-React and Next hosts import the banner, page actions, image zoom and Ask AI plugins from `@docs-sdk-dev/react`. They take the same options as the Solid plugins, render the same markup and share their stylesheets. Compose them with `composeThemes`, pass the theme to `DocsPage`, and import each plugin's stylesheet in the root layout:
+Import plugins from `@docs-sdk-dev/react` and their styles in the root layout. Pass the combined theme to `DocsPage`. The options match Solid.
 
 ```tsx title="lib/docs-page.tsx"
 import { composeThemes, defineTheme } from "@docs-sdk-dev/react/server"

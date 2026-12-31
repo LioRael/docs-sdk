@@ -17,6 +17,7 @@ function annotateArtifact(artifact: Artifact, annotate: CodeAnnotator): Artifact
       annotations[block.start] = {
         code: result.code.replace(/\n$/, ""),
         hovers: result.hovers,
+        ...(result.notes?.length && { notes: result.notes }),
         queries: result.queries,
         errors: result.errors,
       }

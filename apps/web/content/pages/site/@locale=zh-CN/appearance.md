@@ -133,7 +133,9 @@ import "@docs-sdk-dev/solid/page-actions.css"
 export default defineTheme({ extends: pageActionsTheme({ url: "https://docs.example.org" }) })
 ```
 
-页面标题下会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。在默认 Site 主题中，设置 `placement: "outline"` 可将它们放到桌面端页内目录下方，与已有操作一起显示。复制功能会复制已发布的 Markdown，只有在启用 JavaScript 时才显示。助手链接会请对应的助手从 `url` 读取 Markdown，这个地址与 `site.url` 相同。省略 `url` 时只提供复制操作。通过 `targets` 选择操作并排序，例如 `["copy", "claude"]`。用 `labels` 配置各语言的操作名称，用 `prompt` 改写发给助手的开场请求。带有访问规则的页面会隐藏这些操作，避免把地址发给助手。页面操作可以保留软导航。React 和 Next 宿主使用 [React 插件](#use-the-plugins-in-react-and-next)。
+默认在标题下显示**复制页面**、**在 ChatGPT 中打开**和**在 Claude 中打开**。设置 `placement: "outline"` 可将操作移到桌面端页内目录下方。用 `labels` 翻译操作名称，用 `prompt` 自定义助手提示。启用访问限制的页面不显示这些操作。
+
+设置 `targets: ["copy", "share"]` 可依次显示**复制页面**和**分享**。前者复制已发布的 Markdown，后者让读者复制不含查询参数和片段的网页链接。两者都需要 JavaScript。分享和助手链接还需要公开站点地址 `url`（含部署路径）。按 Esc 关闭分享浮层并回到按钮。
 
 ## 添加公告横幅
 
@@ -277,7 +279,13 @@ const config = defineConfig({ site: { title: "Acme" } })
 
 [Twoslash](https://twoslash.netlify.app/) 在构建时检查每个标记的代码块，页面不需要附带编译器。`// ^?` 注释会在所在行下方显示插入符所指标识符的类型。`// ---cut---` 会隐藏其上方的准备代码，`// @errors: 2322` 会显示示例有意产生的错误。如果代码块出现未声明的错误，构建会以 `DOCS_TWOSLASH` 失败，因此这些示例始终能通过类型检查。代码块从项目的 `node_modules` 导入包；安装了 `@types/node` 时，还能使用 Node 的类型。构建在其他目录运行时，请设置 `root`；所有代码块共用的编译选项用 `compilerOptions` 设置。发布的 Markdown 会保留代码块的原文，复制时只复制读者看到的代码，不包含类型。
 
-键盘用户也能查看类型。按 Tab 会移到代码块中第一个带类型的标识符，方向键、Home 和 End 在标识符之间移动；获得焦点的标识符会显示类型，按 Escape 隐藏。站点显示行号时，代码块会保留行号；代码行下方显示类型或错误的行，行号栏留空。
+按 Tab 进入注解，用左右方向键、Home 和 End 移动。Esc 收起说明，回车或空格键重新打开。类型查询和诊断始终显示在对应行下方，不占用行号。
+
+自定义 `CodeAnnotator` 可返回 `notes` 数组。范围按展示代码的 UTF-16 码元计算。重叠的说明会一起显示。下面的示例标注了 `const name = "Ada"` 中的 `name`。
+
+```json
+{ "notes": [{ "start": 6, "length": 4, "text": "显示名称" }] }
+```
 
 React 和 Next 宿主从发布产物读取类型，因此不需要主题插件。把注解器传给 `buildPublication` 和 `buildNext`，Next 就能在服务端不运行 TypeScript 的情况下显示类型；`devNext` 接受同样的选项：
 

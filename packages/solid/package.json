@@ -24,6 +24,11 @@
     "styles"
   ],
   "exports": {
+    "./internal/share-page": {
+      "types": "./dist/share-page.d.ts",
+      "browser": "./dist/share-page.browser.js",
+      "default": "./dist/share-page.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"

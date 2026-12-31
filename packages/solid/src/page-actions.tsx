@@ -7,6 +7,7 @@ import {
   type PageActionsOptions,
 } from "@docs-sdk-dev/web/page-actions"
 import { copyFeedback } from "@docs-sdk-dev/web/copy"
+import { SharePageButton } from "@docs-sdk-dev/solid/internal/share-page"
 import { CopyButton } from "./copy.js"
 import type { SolidDocsTheme, ThemeRegionProps } from "./theme.js"
 
@@ -47,6 +48,7 @@ export function PageActions(props: PageActionsProps) {
     const path = markdown()
     return pageActions({
       markdown: path,
+      pageUrl: root && root + props.document.route,
       absoluteMarkdown: root && path ? root + path : undefined,
       edit: options?.edit?.(props.document.route),
       targets: options?.targets,
@@ -71,6 +73,34 @@ export function PageActions(props: PageActionsProps) {
         data-docs-markdown={markdown()}
       >
         {actions().map((action) => {
+          if (action.kind === "share")
+            return (
+              <Show
+                when={ready()}
+                fallback={
+                  <button
+                    type="button"
+                    hidden
+                    class={actionClass()}
+                    data-docs-share-page={action.url}
+                    data-copy-link={labels().copyLink}
+                    data-close={labels().closeDocument}
+                  >
+                    {labels().sharePage}
+                  </button>
+                }
+              >
+                <SharePageButton
+                  url={action.url}
+                  className={actionClass()}
+                  label={labels().sharePage}
+                  copyLink={labels().copyLink}
+                  close={labels().closeDocument}
+                  copied={labels().copied}
+                  failed={labels().copyFailed}
+                />
+              </Show>
+            )
           if (action.kind === "copy") {
             return (
               <CopyButton

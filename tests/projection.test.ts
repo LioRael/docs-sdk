@@ -489,6 +489,12 @@ test("Files trees project to nested lists of folders and files", async () => {
   assert.match(html, /<ul data-docs-file-list="" role="list">/)
   assert.match(html, /<li><details open>\s*<summary><code>app\/<\/code><\/summary>\s*<ul>/)
   assert.match(html, /<li><details>\s*<summary><code>docs\/<\/code><\/summary>/)
+  const empty = await page('<Files>\n  <Folder name="drafts" defaultOpen />\n</Files>\n')
+  assert.match(
+    empty.sections[0]!.artifacts[0]!.html,
+    /<li data-docs-empty-folder=""><code>drafts\/<\/code><\/li>/,
+  )
+  assert.equal(documentMarkdown(empty), "# F\n\n* `drafts/`\n")
   const closed = await page(tree.replace("defaultOpen", 'defaultOpen="false"'))
   assert.doesNotMatch(closed.sections[0]!.artifacts[0]!.html, /<details open/)
   assert.equal(

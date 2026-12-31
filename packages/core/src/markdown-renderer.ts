@@ -451,7 +451,7 @@ export const html = unified()
         ["role", "cell"],
         ["dataDocsTypeField", "name", "type", "required", "optional", "default", "description"],
       ],
-      li: [...(defaultSchema.attributes?.li ?? []), "dataDocsTabValue"],
+      li: [...(defaultSchema.attributes?.li ?? []), "dataDocsTabValue", "dataDocsEmptyFolder"],
       details: [
         ...(defaultSchema.attributes?.details ?? []),
         "dataDocsAnchor",

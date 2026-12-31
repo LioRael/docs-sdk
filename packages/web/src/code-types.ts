@@ -114,7 +114,7 @@ function start(root: Document) {
     target = element
     const type = root.createElement("code")
     writeType(type, element)
-    const nodes: Node[] = [type]
+    const nodes: Node[] = type.textContent ? [type] : []
     if (element.dataset.docsTypeDocs) {
       const docs = root.createElement("p")
       docs.textContent = element.dataset.docsTypeDocs
@@ -122,6 +122,7 @@ function start(root: Document) {
     }
     tooltip.replaceChildren(...nodes)
     tooltip.hidden = false
+    tooltip.scrollTop = 0
     element.setAttribute("aria-describedby", tooltip.id)
     place()
   }
@@ -148,6 +149,15 @@ function start(root: Document) {
     if (element) show(element)
     else if (target && target !== root.activeElement) hide()
   }
+  root.addEventListener(
+    "click",
+    (event) => {
+      const element = typed(event.target)
+      if (element) show(element)
+    },
+    { signal },
+  )
+  root.defaultView!.addEventListener("resize", place, { signal })
   root.addEventListener("pointerover", pointAt, { signal })
   root.addEventListener("pointermove", pointAt, { signal })
   root.addEventListener(
@@ -201,6 +211,20 @@ function start(root: Document) {
       const element = typed(event.target)
       const block = element?.closest(blockSelector)
       if (!element || !block || event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault()
+        if (!event.repeat) show(element)
+        return
+      }
+      if (
+        element === target &&
+        tooltip.scrollHeight > tooltip.clientHeight &&
+        (event.key === "PageDown" || event.key === "PageUp")
+      ) {
+        event.preventDefault()
+        tooltip.scrollTop += (event.key === "PageDown" ? 1 : -1) * tooltip.clientHeight
+        return
+      }
       if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return
       const all = identifiers(block)
       const index = all.indexOf(element)

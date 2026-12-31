@@ -304,8 +304,10 @@ export function treeList(entries: Jsx[]): Extract<Node, { type: "list" }> {
       return {
         type: "listItem",
         spread: false,
-        ...(inner.length && {
-          data: { hName: "li", docsFolderOpen: !!open && open.value !== "false" },
+        ...(entry.name === "Folder" && {
+          data: inner.length
+            ? { hName: "li", docsFolderOpen: !!open && open.value !== "false" }
+            : { hProperties: { dataDocsEmptyFolder: "" } },
         }),
         children: [label, ...(inner.length ? [treeList(inner)] : [])],
       }

@@ -11,6 +11,8 @@ export interface CodeAnnotations {
   readonly code: string
   /** The type of each identifier, shown when a reader points at it. */
   readonly hovers: readonly (CodeAnnotation & { readonly docs?: string })[]
+  /** Supplementary plain-text explanations. Overlapping ranges appear together in source order. */
+  readonly notes?: readonly CodeAnnotation[]
   /** Types the author asked to show under their line. */
   readonly queries: readonly CodeAnnotation[]
   /** Errors the author expects, underlined and shown under their line. */
