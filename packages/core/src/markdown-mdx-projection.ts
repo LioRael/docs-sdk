@@ -507,7 +507,15 @@ export function projectMdx(
             },
           )
         } else if (values.description)
-          labelParts.push({ type: "text", value: " — " + values.description })
+          labelParts.push({
+            type: "text",
+            value: " — " + values.description,
+            data: {
+              hName: "span",
+              hProperties: { dataDocsCardDescription: "" },
+              hChildren: [{ type: "text", value: " " + values.description }],
+            },
+          })
         const label: Extract<Node, { type: "paragraph" }> = {
           type: "paragraph",
           ...(disclosure && { data: { hName: "summary" } }),

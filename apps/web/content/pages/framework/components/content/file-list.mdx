@@ -66,7 +66,17 @@ The browser owns each branch's open state. Start with `open` when readers need t
 
 ## Rendering and projection
 
-Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Author `<Files>`, `<Folder>` and `<File>` when the tree should also be listed in Markdown.
+In MDX, add `defaultOpen` to a `<Folder>` to show its contents on first load. Try opening `guides` below with Enter or Space. The folders work without JavaScript. Markdown lists every file.
+
+<Files>
+  <Folder name="content" defaultOpen>
+    <Folder name="guides">
+      <File name="install.mdx" />
+    </Folder>
+    <File name="index.mdx" />
+  </Folder>
+  <File name="docs.config.ts" />
+</Files>
 
 ## API reference
 

@@ -88,7 +88,7 @@
 :where(:where(:scope):not([data-docs-skin="fumadocs"])) {
   [data-docs-cards] {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, 50% - 6px)), 1fr));
     gap: 12px;
     margin-block: 24px;
     padding: 0;
@@ -120,13 +120,19 @@
     font-weight: 500;
     text-decoration: none;
   }
+  [data-docs-card-description],
   [data-docs-cards] > li > p {
+    display: block;
     margin-block: 4px 0;
     color: var(--docs-reference-subtle);
   }
-  [data-docs-cards] > li:has(> a:only-child, > p:only-child > a:only-child) {
+  /* Stretch a single destination only across a title and optional plain description. */
+  [data-docs-cards] > li {
     & > a:only-child::after,
-    & > p:only-child > a:only-child::after {
+    &:has(> a:first-child + p:last-child):not(:has(> p > *)) > a::after,
+    & > a:first-child:has(+ [data-docs-card-description]:last-child)::after,
+    & > p:only-child > a:only-child::after,
+    & > p:only-child > a:first-child:has(+ [data-docs-card-description]:last-child)::after {
       position: absolute;
       inset: 0;
       content: "";

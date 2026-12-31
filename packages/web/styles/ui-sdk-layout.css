@@ -655,6 +655,7 @@
 
   .prose ul[data-docs-file-list],
   ul[data-docs-file-list] {
+    font: 400 13px/1.5 var(--docs-typography-code, monospace);
     padding: 5px;
     margin-block: 24px;
   }
@@ -665,13 +666,56 @@
     list-style: none;
   }
   [data-docs-file-list] ul {
-    margin-inline-start: 16px;
+    margin-inline-start: 15px;
+    padding-inline-start: 4px;
+    border-inline-start: 1px solid var(--docs-reference-divider);
   }
-  [data-docs-file-list] li > :is(p, code) {
+  [data-docs-file-list] :is(summary, li:not(:has(> details, > ul))) {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    gap: 6px;
+    min-block-size: 32px;
+    padding: 4px 8px;
+    overflow-wrap: anywhere;
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+    }
+  }
+  [data-docs-file-list] li:not(:has(> details, > ul)) {
+    padding-inline-start: 30px;
+  }
+  [data-docs-file-list] li > p {
     margin: 0;
-    padding: 6px 8px;
   }
-  [data-docs-file-list] :is(li, summary) code {
+  [data-docs-file-list] summary::after,
+  [data-docs-file-list] li:not(:has(> details, > ul))::before {
+    content: "";
+    flex: none;
+    order: -1;
+    inline-size: 16px;
+    block-size: 16px;
+    background: currentColor;
+    color: var(--docs-reference-subtle);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linejoin='round'%3E%3Cpath d='M9 2H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6L9 2ZM9 2v4h4'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  [data-docs-file-list] summary::after {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linejoin='round'%3E%3Cpath d='M1.5 4a1 1 0 0 1 1-1H6l2 2h5.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1Z'/%3E%3C/svg%3E");
+  }
+  [data-docs-file-list] summary::before {
+    order: -2;
+    color: var(--docs-reference-subtle);
+    @media (prefers-reduced-motion: no-preference) {
+      transition: rotate 160ms ease-out;
+    }
+  }
+  [data-docs-file-list] details:not([open]) > summary:dir(rtl)::before {
+    rotate: 180deg;
+  }
+  :is(.prose, :scope) [data-docs-file-list] :is(li, summary) code {
+    white-space: normal;
+    font: inherit;
     padding: 0;
     background: transparent;
     color: inherit;
