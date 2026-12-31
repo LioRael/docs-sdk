@@ -1,5 +1,19 @@
 # @docs-sdk-dev/site
 
+## 0.21.0
+
+### Patch Changes
+
+- 8d5c402: Resume reading in an embedded pane with an optional storage key. Retry a failed reference preview or feedback submission in place, and optionally lock a successful answer. Use the dev flag on PackageInstall to add development dependencies. Generated commands copy without a trailing newline, and CodeGroup shows each filename once.
+- Updated dependencies [8d5c402]
+  - @docs-sdk-dev/core@0.21.0
+  - @docs-sdk-dev/web@0.21.0
+  - @docs-sdk-dev/solid@0.21.0
+  - @docs-sdk-dev/react@0.21.0
+  - @docs-sdk-dev/node@0.21.0
+  - @docs-sdk-dev/typescript@0.21.0
+  - @docs-sdk-dev/reader@0.21.0
+
 ## 0.20.2
 
 ### Patch Changes
