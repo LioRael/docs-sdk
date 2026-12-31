@@ -299,9 +299,14 @@ export function treeList(entries: Jsx[]): Extract<Node, { type: "list" }> {
         children: [{ type: "inlineCode", value: entry.name === "Folder" ? `${name}/` : name }],
       }
       const inner = entry.name === "Folder" ? treeEntries(entry.children)! : []
+      const open = entry.attributes!.find((attribute) => attribute.name === "defaultOpen")
+      if (inner.length) label.data = { hName: "summary" }
       return {
         type: "listItem",
         spread: false,
+        ...(inner.length && {
+          data: { hName: "li", docsFolderOpen: !!open && open.value !== "false" },
+        }),
         children: [label, ...(inner.length ? [treeList(inner)] : [])],
       }
     }),

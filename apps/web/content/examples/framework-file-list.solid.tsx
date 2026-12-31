@@ -8,10 +8,19 @@ export default function FileListExample() {
           <FileList.Label>content</FileList.Label>
           <FileList.Children>
             <FileList.Node>
-              <code>docs.config.ts</code>
+              <FileList.Branch>
+                <FileList.Label>guides</FileList.Label>
+                <FileList.Children>
+                  <FileList.Node>install.mdx</FileList.Node>
+                </FileList.Children>
+              </FileList.Branch>
             </FileList.Node>
+            <FileList.Node>index.mdx</FileList.Node>
           </FileList.Children>
         </FileList.Branch>
+      </FileList.Node>
+      <FileList.Node>
+        <code>docs.config.ts</code>
       </FileList.Node>
     </FileList.Root>
   )

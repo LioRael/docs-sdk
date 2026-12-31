@@ -253,6 +253,20 @@ const componentHtml = {
 export const html = unified()
   .use(remarkRehype, {
     handlers: {
+      listItem(state, node, parent) {
+        const item = defaultHandlers.listItem(state, node, parent)
+        if (node.data && "docsFolderOpen" in node.data) {
+          item.children = [
+            {
+              type: "element",
+              tagName: "details",
+              properties: { open: node.data.docsFolderOpen === true },
+              children: item.children,
+            },
+          ]
+        }
+        return item
+      },
       html(state, node, parent) {
         if (!isBreakTag(node.value)) return defaultHandlers.html(state, node)
         const lineBreak = { type: "element" as const, tagName: "br", properties: {}, children: [] }
@@ -405,6 +419,7 @@ export const html = unified()
       span: [
         ...(defaultSchema.attributes?.span ?? []),
         "dataDocsExampleFallback",
+        "dataDocsCardDescription",
         "dataDocsCodeLine",
         "dataDocsLine",
         "ariaHidden",
@@ -425,6 +440,8 @@ export const html = unified()
         "dataDocsPackageInstall",
         "dataDocsPreference",
         "dataDocsCards",
+        "dataDocsFileList",
+        ["role", "list"],
       ],
       table: [...(defaultSchema.attributes?.table ?? []), "dataDocsTypeTable", ["role", "table"]],
       tr: [...(defaultSchema.attributes?.tr ?? []), ["role", "row"]],

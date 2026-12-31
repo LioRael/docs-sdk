@@ -198,7 +198,7 @@
         "variant": "document:framework/components/content/cards@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "2e25bb609d2448424279c1b4ea8ee8618ddd1fc1d48bc9dc51bef5673743f29b"
+        "revision": "b082cfba413458cc15ed1f92be4653b7edd9b0d6aea3ba76ef90c56054e339fb"
       }
     },
     "document:framework/components/content/file-list@locale=zh-CN": {
@@ -206,7 +206,7 @@
         "variant": "document:framework/components/content/file-list@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "b95877e0f90263787ecb9d40c6cbcc29165b1ab7141df928d30bbfc6d02a6a76"
+        "revision": "5d1277fad84d6250c16ed9ea3f5a5876203a4cd5f3aa37a273f424d76e84f487"
       }
     },
     "document:framework/components/content/heading@locale=zh-CN": {

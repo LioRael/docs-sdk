@@ -52,11 +52,24 @@ export function Related() {
 
 ## State, styling and accessibility
 
-Keep the link's text descriptive and preserve a native focus indicator. Render the link around the actionable title. Use CSS grid on the list when several entries need to align.
+Put the title in `Cards.Link` and a short description in a sibling `<p>`. In the default theme, clicking a plain text description follows the link. The title is the only tab stop. Cards stack when the container narrows.
 
 ## Rendering and projection
 
-Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Authored `<Cards>` and `<Card>` preserve the link and surrounding content in Markdown.
+In MDX, add a `description` to each `<Card>`. The page shows it below the title. The Markdown list keeps both the link and the description.
+
+<Cards>
+  <Card
+    title="Code Block"
+    href="/framework/components/code/code-block/"
+    description="Show the source of a single file."
+  />
+  <Card
+    title="Tabs"
+    href="/framework/components/disclosure/tabs/"
+    description="Group alternative instructions."
+  />
+</Cards>
 
 ## API reference
 

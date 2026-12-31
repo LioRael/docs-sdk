@@ -766,10 +766,16 @@ export async function buildSiteAssets(
     )
     .sort()
   const sizes = new Map<string, number>()
+  const listChunks = new Set<string>()
   const assetDigests = await Promise.all(
     assetFiles.map(async (file) => {
       const bytes = await readFile(join(assetsDirectory, file))
       sizes.set("assets/" + file, bytes.length)
+      if (
+        file.endsWith(".js") &&
+        (bytes.includes("data-docs-file-list") || bytes.includes("data-docs-cards"))
+      )
+        listChunks.add("assets/" + file)
       return [file, digest(bytes)]
     }),
   )
@@ -802,12 +808,22 @@ export async function buildSiteAssets(
   }
   const componentHost = ownerClosure("components.tsx")
   const exampleHost = ownerClosure(react ? "react-examples.ts" : "examples.tsx")
+  const contentListModules = new Set<string>()
   function resource(
     entries: readonly string[],
     owner: ReturnType<typeof ownerClosure>,
   ): IslandResource | undefined {
     if (!Object.hasOwn(manifest, entries[0]!)) return
     const closure = staticChunkClosure(entries, manifest)
+    // An example can reveal a file list or cards from a lazy import after activation.
+    if (
+      listChunks.size &&
+      staticChunkClosure(entries, manifest, {
+        dynamicImports: (key) => manifest[key]?.dynamicImports,
+      }).modules.some((file) => listChunks.has(file))
+    ) {
+      contentListModules.add(manifest[entries[0]!]!.file)
+    }
     const file = (path: string, kind: IslandResourceFile["kind"]): IslandResourceFile => ({
       href: path,
       kind,
@@ -851,6 +867,7 @@ export async function buildSiteAssets(
     : undefined
   const assets = {
     readingRestore,
+    ...(contentListModules.size && { contentListModules: [...contentListModules].sort() }),
     ...(options.scopedThemes?.length && { themeConfig: options.themeConfig, scopedStyles }),
     script: "/" + clientEntry.file,
     styles: [...styles],

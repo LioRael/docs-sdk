@@ -3220,7 +3220,8 @@ test("page settings pick hydrated widgets and restore their live text and behavi
     '<Tabs>\n<Tab value="npm">\n\nFirst command.\n\n</Tab>\n<Tab value="bun" title="Bun">\n\nOther command.\n\n</Tab>\n</Tabs>',
     '<Tabs items={["Install","Run"]}>\n<Tab>\n\nOne\n\n</Tab>\n<Tab>\n\nTwo\n\n</Tab>\n</Tabs>',
     '<Accordions type="single">\n<Accordion id="options" title="How to use it?">\n\nOptions.\n\n</Accordion>\n</Accordions>',
-    '<Files>\n  <Folder name="app" defaultOpen>\n    <File name="docs.ts" />\n  </Folder>\n</Files>',
+    '<Files>\n  <Folder name="app" defaultOpen>\n    <File name="docs.ts" />\n  </Folder>\n  <Folder name="empty" />\n</Files>',
+    '<Cards>\n  <Card title="Setup" description="Start here" />\n  <Card title="More" />\n</Cards>',
     '<Changelog>\n<Release version="v1.0" date="2026-01-02">\n\n- Added a feature.\n\n</Release>\n</Changelog>\n',
   ].join("\n\n")
   const { url, file } = await startStudio({ markdown, mdx: true, ssr: true })
@@ -3247,6 +3248,7 @@ test("page settings pick hydrated widgets and restore their live text and behavi
     ["How to use it?", "Title", "How does it work?"],
     ["app/", "Name", "src"],
     ["docs.ts", "Name", "site.ts"],
+    ["empty/", "Name", "drafts"],
     ["v1.0", "Version", "v1.1"],
   ] as const) {
     const block = main.getByText(text, { exact: true })
@@ -3254,12 +3256,20 @@ test("page settings pick hydrated widgets and restore their live text and behavi
       .poll(() => block.evaluate((node) => !!node.closest("[data-docs-pick-block]")))
       .toBe(true)
     await block.click()
-    await expect(settingsField(page, field)).toHaveValue(text === "app/" ? "app" : text)
+    await expect(settingsField(page, field)).toHaveValue(text.replace(/\/$/, ""))
     await settingsField(page, field).fill(value)
     await expect(
-      main.getByText(text === "app/" ? value + "/" : value, { exact: true }),
+      main.getByText(text.endsWith("/") ? value + "/" : value, { exact: true }),
     ).toBeVisible()
   }
+  const cards = main.locator("[data-docs-cards] li")
+  await cards.first().click()
+  await settingsField(page, "Description").fill("Updated")
+  await expect(cards.first().locator("[data-docs-card-description]")).toHaveText("Updated")
+  await cards.last().click()
+  await settingsField(page, "Description").fill("Details")
+  await expect(cards.last().locator("[data-docs-card-description]")).toHaveText("Details")
+  await main.locator("time").click()
   const date = settingsField(page, "Date")
   await date.fill("2026-02-29")
   await expect(date).toHaveAttribute("aria-invalid", "true")
@@ -3274,7 +3284,10 @@ test("page settings pick hydrated widgets and restore their live text and behavi
   await button(page, "Discard changes").click()
   await expect(main.locator("[data-docs-pick-block]")).toHaveCount(0)
   await expect(main.locator("time")).toHaveAttribute("datetime", "2026-01-02")
+  await expect(cards.locator("[data-docs-card-description]")).toHaveText(["Start here"])
   await expect(main.getByText("docs.ts", { exact: true })).toBeVisible()
+  await main.locator("[data-docs-file-list] summary").click()
+  await expect(main.getByText("docs.ts", { exact: true })).toBeHidden()
   await expect(tab).toHaveAttribute("aria-selected", "false")
   await tab.click()
   await expect(main.getByText("Other command.")).toBeVisible()

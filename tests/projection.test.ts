@@ -410,6 +410,10 @@ test("Cards project to a list of links and Accordions to labelled panels; expres
   const cards =
     '<Cards>\n  <Card title="Install" href="/guide/install/" description="Add the package." />\n  <Card title="Theming" href="/guide/theming/">Colors and fonts.</Card>\n  <Card title="Later" />\n</Cards>\n'
   const document = await page(cards)
+  assert.match(
+    document.sections[0]!.artifacts[0]!.html,
+    /Install<\/a><span data-docs-card-description=""> Add the package\.<\/span>/,
+  )
   assert.equal(
     documentMarkdown(document),
     "# C\n\n* [Install](/guide/install/) — Add the package.\n\n* [Theming](/guide/theming/)\n\n  Colors and fonts.\n\n* **Later**\n",
@@ -480,8 +484,15 @@ test("Files trees project to nested lists of folders and files", async () => {
     })
   const tree =
     '<Files>\n  <Folder name="app" defaultOpen>\n    <File name="layout.tsx" />\n    <Folder name="docs"><File name="page.mdx" /></Folder>\n  </Folder>\n  <File name="package.json" />\n</Files>\n'
+  const files = await page(tree)
+  const html = files.sections[0]!.artifacts[0]!.html
+  assert.match(html, /<ul data-docs-file-list="" role="list">/)
+  assert.match(html, /<li><details open>\s*<summary><code>app\/<\/code><\/summary>\s*<ul>/)
+  assert.match(html, /<li><details>\s*<summary><code>docs\/<\/code><\/summary>/)
+  const closed = await page(tree.replace("defaultOpen", 'defaultOpen="false"'))
+  assert.doesNotMatch(closed.sections[0]!.artifacts[0]!.html, /<details open/)
   assert.equal(
-    documentMarkdown(await page(tree)),
+    documentMarkdown(files),
     "# F\n\n* `app/`\n  * `layout.tsx`\n  * `docs/`\n    * `page.mdx`\n* `package.json`\n",
   )
   assert.deepEqual(

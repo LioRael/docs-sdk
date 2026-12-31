@@ -51,11 +51,24 @@ export function Related() {
 
 ## 状态、样式和可访问性 [#state-styling-and-accessibility]
 
-链接文字应说明目标，保留原生焦点指示。让可操作的标题位于链接内。多项内容需要对齐时，在列表上使用 CSS Grid。
+将标题放在 `Cards.Link` 中，简短说明写在紧随其后的 `<p>` 里。默认主题下，点击纯文本说明也能打开链接，按 Tab 只会停在标题上。容器变窄时，卡片排成一列。
 
 ## 渲染与投影 [#rendering-and-projection]
 
-需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 用 `<Cards>` 和 `<Card>` 编写时，Markdown 会保留链接及相关文字。
+在 MDX 中，用 `<Card>` 的 `description` 属性补充说明。网页将说明放在标题下方，Markdown 列表保留链接和说明。
+
+<Cards>
+  <Card
+    title="代码块"
+    href="/zh-CN/framework/components/code/code-block/"
+    description="展示单个文件的源码。"
+  />
+  <Card
+    title="标签页"
+    href="/zh-CN/framework/components/disclosure/tabs/"
+    description="让读者切换不同的操作步骤。"
+  />
+</Cards>
 
 ## API 参考 [#api-reference]
 

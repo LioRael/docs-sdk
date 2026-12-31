@@ -65,7 +65,17 @@ export function GuideFolder() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 用 `<Files>`、`<Folder>` 和 `<File>` 编写，也能在 Markdown 中列出目录树。
+在 MDX 中，给 `<Folder>` 加上 `defaultOpen` 即可默认展开目录。试着展开下方的 `guides`。即使关闭 JavaScript，也能用回车或空格键展开和收起目录。Markdown 会列出所有文件。
+
+<Files>
+  <Folder name="content" defaultOpen>
+    <Folder name="guides">
+      <File name="install.mdx" />
+    </Folder>
+    <File name="index.mdx" />
+  </Folder>
+  <File name="docs.config.ts" />
+</Files>
 
 ## API 参考 [#api-reference]
 

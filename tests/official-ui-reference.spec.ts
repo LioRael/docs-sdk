@@ -567,6 +567,54 @@ test("Callouts align their first line and retain readable spacing in both themes
   }
 })
 
+test("authored file lists and link cards work without JavaScript", async ({ browser }) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 800 },
+  })
+  try {
+    await serveSite(page)
+    await page.goto(base + components + "content/file-list/")
+    const files = page.locator("[data-docs-file-list]").filter({ hasText: "guides/" })
+    const folder = files.locator("summary").last()
+    const file = files.getByText("install.mdx", { exact: true })
+    await expect(folder).toBeVisible()
+    await expect(file).toBeHidden()
+    await folder.press("Enter")
+    await expect(file).toBeVisible()
+    await expect(file).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await expect(folder).toBeFocused()
+    await expect(files.locator("ul").first()).toHaveCSS("border-inline-start-width", "1px")
+    await folder.press("Space")
+    await expect(file).toBeHidden()
+
+    await page.goto(base + components + "content/cards/")
+    const cards = page
+      .locator("[data-docs-cards]")
+      .filter({ has: page.locator("[data-docs-card-description]") })
+    const description = cards.locator("[data-docs-card-description]").first()
+    await expect(description).toHaveCSS("display", "block")
+    await expect(cards.getByRole("link")).toHaveCount(2)
+    const items = cards.locator("li")
+    await expect(items).toHaveCount(2)
+    expect((await items.nth(1).boundingBox())!.y).toBeGreaterThan(
+      (await items.first().boundingBox())!.y,
+    )
+    await page.setViewportSize({ width: 1360, height: 900 })
+    await expect
+      .poll(
+        async () => (await items.nth(1).boundingBox())!.y - (await items.first().boundingBox())!.y,
+      )
+      .toBe(0)
+    await description.scrollIntoViewIfNeeded()
+    const box = (await description.boundingBox())!
+    await page.mouse.click(box.x + 10, box.y + box.height / 2)
+    await expect(page).toHaveURL(base + codeBlock)
+  } finally {
+    await page.close()
+  }
+})
+
 test("Islands applies its article surfaces to component previews", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 795 })
   const preview = (selector: string) => page.locator(".example-body").locator(selector).first()
@@ -1819,9 +1867,12 @@ const demoChecks: Record<string, DemoCheck> = {
     await lower.dispose()
   },
   "framework-file-list": async (demo) => {
-    await expect(demo.getByText("docs.config.ts")).toBeVisible()
+    await expect(demo.getByText("index.mdx")).toBeVisible()
+    await demo.getByText("guides", { exact: true }).press("Enter")
+    await expect(demo.getByText("install.mdx")).toBeVisible()
     await demo.getByText("content", { exact: true }).click()
-    await expect(demo.getByText("docs.config.ts")).toBeHidden()
+    await expect(demo.getByText("install.mdx")).toBeHidden()
+    await expect(demo.getByText("docs.config.ts")).toBeVisible()
   },
   "framework-media": async (demo) => {
     const image = demo.getByRole("img", { name: "Docs SDK app icon" })
