@@ -867,7 +867,7 @@ export async function buildSiteAssets(
     : undefined
   const assets = {
     readingRestore,
-    contentListModules: [...contentListModules].sort(),
+    ...(contentListModules.size && { contentListModules: [...contentListModules].sort() }),
     ...(options.scopedThemes?.length && { themeConfig: options.themeConfig, scopedStyles }),
     script: "/" + clientEntry.file,
     styles: [...styles],
