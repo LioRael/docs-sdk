@@ -1,0 +1,21 @@
+packages/site/assets/client.tsx
+  s_c52e749dd8ff9e::t_f12582586776bb 19-20,51-53,113,208
+packages/site/assets/island-plan.ts
+  s_c52e749dd8ff9e::t_9dc01d4029ae43 8,12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "700aac1f873b17cff06d237e74e366f19ca14596",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
