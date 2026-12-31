@@ -209,11 +209,59 @@ function stripExampleFallback<T extends { fallbackHtml?: string; markdown?: stri
   return variant
 }
 
+// Only native disclosure trees can be used before activation. Mixed demos stay inert.
+function nativeFileTree(body: DefaultTreeAdapterTypes.Element) {
+  let found = false
+  function visit(node: DefaultTreeAdapterTypes.ChildNode, tree: boolean): boolean {
+    if (!("attrs" in node)) return true
+    const inside =
+      tree ||
+      node.attrs.some(
+        ({ name }) => name === "data-docs-file-list" || name === "data-docs-native-details",
+      )
+    if (
+      ![
+        "div",
+        "span",
+        "ul",
+        "ol",
+        "li",
+        "code",
+        "strong",
+        "em",
+        "svg",
+        "path",
+        "g",
+        "title",
+        "rect",
+        "circle",
+      ].includes(node.tagName) &&
+      !(inside && ["details", "summary", "a"].includes(node.tagName))
+    )
+      return false
+    if (node.attrs.some(({ name }) => name === "contenteditable" || name === "tabindex"))
+      return false
+    if (node.tagName === "details") found = true
+    return node.childNodes.every((child) => visit(child, inside))
+  }
+  return visit(body, false) && found
+}
+
 function markExampleSnapshot(nodes: readonly DefaultTreeAdapterTypes.ChildNode[]) {
   for (const child of nodes) {
     if (!("attrs" in child)) continue
     const snapshot = child.attrs.find(({ name }) => name === "data-docs-example-prerender")
-    if (snapshot) snapshot.value = "only"
+    if (!snapshot) continue
+    snapshot.value = "only"
+    const body = child.childNodes.find(
+      (node): node is DefaultTreeAdapterTypes.Element =>
+        "attrs" in node &&
+        node.attrs.some((attr) => attr.name === "class" && attr.value === "example-body"),
+    )
+    if (!body || !nativeFileTree(body)) continue
+    child.attrs = child.attrs.filter(({ name }) => name !== "inert" && name !== "aria-hidden")
+    for (const sibling of child.childNodes)
+      if ("attrs" in sibling && sibling !== body) sibling.attrs.push({ name: "inert", value: "" })
   }
 }
 
