@@ -1,5 +1,11 @@
 # @docs-sdk-dev/linker
 
+## 0.21.0
+
+### Patch Changes
+
+- @docs-sdk-dev/reader@0.21.0
+
 ## 0.20.2
 
 ### Patch Changes
