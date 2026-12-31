@@ -60,6 +60,37 @@ test("native stylesheet closures stay route-local while unknown SSR branches ret
   })
 })
 
+test("only authored lists and previews with a list dependency need content list styles", () => {
+  const assets: Parameters<typeof planPageResources>[1] = {
+    script: "/entry.js",
+    styles: ["/lists.css"],
+    featureStyles: { "/lists.css": "content-lists" },
+    contentListModules: ["files.js"],
+    islandResources: {
+      revision: "r",
+      examples: {},
+      components: {
+        Files: { revision: "r", files: [{ href: "files.js", kind: "module" }] },
+        Other: { revision: "r", files: [{ href: "other.js", kind: "module" }] },
+      },
+    },
+  } as const
+  const plan = (html: string, name?: string) =>
+    planPageResources(
+      {
+        identity: { dimensions: {} },
+        sections: [{ artifacts: [{ html, markdown: "", islands: name ? [{ name }] : [] }] }],
+      } as Document,
+      assets,
+      { customRenderers: false, restricted: false, inlineExamples: false },
+    ).styles.map(({ href }) => href)
+  assert.deepEqual(plan("<p>Text</p>"), [])
+  assert.deepEqual(plan("<ul data-docs-file-list></ul>"), ["/lists.css"])
+  assert.deepEqual(plan("<ul data-docs-cards></ul>"), ["/lists.css"])
+  assert.deepEqual(plan("", "Files"), ["/lists.css"])
+  assert.deepEqual(plan("", "Other"), [])
+})
+
 test("the page plan bundles disclosure styles only with a sidebar that uses them", () => {
   const featureStyles = {
     "/theme.css": "theme",

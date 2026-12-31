@@ -26,6 +26,10 @@ export function planPageResources(
     chrome?: SiteThemeChrome
   },
 ) {
+  const islands =
+    assets.script && !options.restricted && assets.islandResources
+      ? planIslands(document, assets.islandResources, options.inlineExamples)
+      : undefined
   const features = new Set<SiteStyleFeature>()
   const availableFeatures = Object.values(assets.featureStyles ?? {})
   const customFeatures = availableFeatures.filter(
@@ -39,6 +43,7 @@ export function planPageResources(
       feature !== "article-rich" &&
       feature !== "article-rich-media" &&
       feature !== "article-tasks" &&
+      feature !== "content-lists" &&
       feature !== "article-tables" &&
       feature !== "article-tables-media" &&
       feature !== "docked-outline" &&
@@ -85,7 +90,11 @@ export function planPageResources(
     features.add("article-controls")
     features.add("article-tables")
   }
+  // Client-only previews may have no cards or file lists in the server markup.
+  if (islands?.resources?.files.some(({ href }) => assets.contentListModules?.includes(href)))
+    features.add("content-lists")
   if (options.native || options.customRenderers) {
+    features.add("content-lists")
     features.add("document-panel")
     for (const feature of customFeatures) features.add(feature)
     addNativeArticleStyles()
@@ -94,9 +103,13 @@ export function planPageResources(
     for (const { artifacts } of document.sections) {
       for (const artifact of artifacts) {
         const example = artifact.example || artifact.embeddedExamples?.length
-        if (artifact.islands?.length || example)
+        if (artifact.islands?.length || example) {
           for (const feature of customFeatures) features.add(feature)
+          if (!islands?.resources) features.add("content-lists")
+        }
         if (example) addNativeArticleStyles()
+        if (/\sdata-docs-(?:file-list|cards)(?:[\s=>])/.test(artifact.html))
+          features.add("content-lists")
         if (/data-docs-api-(?:endpoint|request)/.test(artifact.html))
           features.add("article-controls")
         if (/data-docs-surface=["']panel["']/.test(artifact.html)) features.add("document-panel")
@@ -239,9 +252,6 @@ export function planPageResources(
     nativeScript: options.native?.interactive ? assets.nativeScript : undefined,
     script: assets.script,
     diagramScript: assets.script && diagram ? assets.diagramScript : undefined,
-    islands:
-      assets.script && !options.restricted && assets.islandResources
-        ? planIslands(document, assets.islandResources, options.inlineExamples)
-        : undefined,
+    islands,
   }
 }

@@ -1064,7 +1064,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
       --docs-reference-ink: var(--fg);
       --docs-reference-divider: var(--line);
     }
+  }
+  /* docs:end-article */
 
+  /* docs:content-lists */
+  .prose {
     :where([data-docs-cards] > li) {
       --islands-reading-inset: 16px;
       --islands-reading-icon-size: 16px;
@@ -1149,7 +1153,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell]:not([data-docs-
         text-decoration: none;
       }
     }
+  }
+  /* docs:end-content-lists */
 
+  /* docs:article */
+  .prose {
     [data-docs-steps] {
       --islands-step-size: 26px;
       --islands-step-gap: 14px;

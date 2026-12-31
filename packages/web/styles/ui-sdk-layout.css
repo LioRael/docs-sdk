@@ -653,6 +653,10 @@
     }
   }
 
+}
+
+/* docs:content-lists */
+:where(:where(:scope):not([data-docs-skin="fumadocs"])) {
   .prose ul[data-docs-file-list],
   ul[data-docs-file-list] {
     font: 400 13px/1.5 var(--docs-typography-code, monospace);
@@ -732,6 +736,7 @@
     }
   }
 }
+/* docs:end-content-lists */
 
 :where(:scope) .docs-frame-tab,
 :where(:where(:scope):not([data-docs-skin="fumadocs"]))

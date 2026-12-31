@@ -85,6 +85,7 @@
 }
 /* docs:end-callout */
 
+/* docs:content-lists */
 :where(:where(:scope):not([data-docs-skin="fumadocs"])) {
   [data-docs-cards] {
     display: grid;
@@ -139,6 +140,10 @@
     }
   }
 
+}
+/* docs:end-content-lists */
+
+:where(:where(:scope):not([data-docs-skin="fumadocs"])) {
   [data-docs-steps] {
     --docs-step-gutter: 24px;
     margin-block: 32px;

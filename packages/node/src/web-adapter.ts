@@ -47,6 +47,7 @@ export type SiteStyleFeature =
   | "article-rich"
   | "article-rich-media"
   | "article-tasks"
+  | "content-lists"
   | "article-tables"
   | "article-tables-media"
   | "search-overlay"
@@ -74,6 +75,7 @@ export type SiteAssets = {
   script: string
   styles: string[]
   featureStyles?: Record<string, SiteStyleFeature>
+  contentListModules?: string[]
   diagramScript?: string
   readingRestore?: string
   compileCode?: false
