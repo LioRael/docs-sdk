@@ -1,0 +1,21 @@
+packages/web/src/feedback-state.ts
+  s_c52e749dd8ff9e::t_23ee0f54d62c8d 2,8
+packages/web/src/feedback.ts
+  s_c52e749dd8ff9e::t_06010cb12fac96 1,4-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6402c28349b5fc87aa2659be5a8864945f90b2c8",
+  "prompts": {},
+  "sessions": {
+    "s_c52e749dd8ff9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f4-1e7c-7151-8d1b-c0f90a4d51bb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
