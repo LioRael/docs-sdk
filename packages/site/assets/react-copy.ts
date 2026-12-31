@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
-import { CopyButton, CopyCode } from "@docs-sdk-dev/react/client"
+import { shareProps } from "./share-page.ts"
+import { CopyButton, CopyCode, SharePageButton } from "@docs-sdk-dev/react/client"
 import { mountCodeCopy } from "./code-copy.ts"
 import { copyFeedback } from "@docs-sdk-dev/web/copy"
 import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
@@ -12,6 +13,7 @@ export function mountCopy(signal: AbortSignal) {
   function enhance(button: HTMLElement, content: ReactNode) {
     const host = document.createElement("span")
     if (button.hasAttribute("data-docs-copy-page")) host.dataset.docsCopyPage = ""
+    else host.dataset.docsShareHost = ""
     button.replaceWith(host)
     const root = createRoot(host)
     root.render(content)
@@ -56,6 +58,10 @@ export function mountCopy(signal: AbortSignal) {
     )
     return () => root.unmount()
   })
+  for (const button of document.querySelectorAll<HTMLElement>(
+    "[data-docs-page-actions] [data-docs-share-page]",
+  ))
+    enhance(button, createElement(SharePageButton, shareProps(button, labels)))
   for (const button of document.querySelectorAll<HTMLElement>("[data-docs-copy-page]")) {
     const url = button.closest<HTMLElement>("[data-docs-page-actions]")?.dataset.docsMarkdown
     if (!url) continue

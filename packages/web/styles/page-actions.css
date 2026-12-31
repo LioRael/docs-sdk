@@ -27,7 +27,7 @@
 .page-action svg {
   flex: none;
 }
-[data-docs-page-actions] [data-docs-copy-page][hidden] {
+[data-docs-page-actions] :is([data-docs-copy-page], [data-docs-share-page])[hidden] {
   display: none;
 }
 .page-action:hover {
@@ -42,6 +42,69 @@
   color: var(--fg);
 }
 
+[data-docs-share-host] {
+  display: contents;
+}
+.docs-page-share {
+  box-sizing: border-box;
+  inline-size: min(20rem, calc(100vw - 16px));
+  padding: 10px;
+  border: 0;
+  border-radius: var(--docs-shape-panel-radius);
+  background: var(--docs-popup-surface, var(--bg));
+  color: var(--docs-popup-text, var(--fg));
+  box-shadow: var(--docs-popup-shadow, 0 6px 20px rgb(0 0 0 / .14));
+  font-size: var(--docs-typography-small-size);
+}
+.docs-page-share > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline-start: 8px;
+}
+.docs-page-share [data-slot="popover-title"] {
+  font: inherit;
+  font-weight: 600;
+  margin: 0;
+}
+.docs-page-share > div + div {
+  margin-block-start: 6px;
+  background: var(--subtle);
+  border-radius: var(--docs-popup-item-radius, 8px);
+  padding: 4px;
+  padding-inline-start: 8px;
+}
+.docs-page-share span[dir] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  user-select: all;
+}
+.docs-page-share button {
+  flex: none;
+  min-block-size: 32px;
+  min-inline-size: 32px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: var(--docs-popup-item-radius, 8px);
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.docs-page-share button:hover, .docs-page-share button:focus-visible {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.docs-page-share button:focus-visible {
+  outline: 2px solid var(--docs-color-focus, currentColor);
+  outline-offset: -2px;
+}
+.docs-page-share [data-slot="popover-close"] {
+  font-size: 18px;
+  color: var(--muted);
+}
 .outline-page-actions,
 .outline-page-actions span[data-docs-copy-page] {
   display: contents;

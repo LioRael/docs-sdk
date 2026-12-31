@@ -9,6 +9,7 @@ export {
 } from "./runtime.js"
 export { CodeBlock, createCodeBlockBehavior, type CodeSource } from "./code-block.js"
 export { ThemeSwitcher } from "./appearance.js"
+export { SharePageButton } from "./share-page.js"
 export { CopyButton, CopyCode } from "./copy.js"
 export { Document, useCurrentDocument, type PublishedDocument } from "./document-client.js"
 export { Outline, OutlineLink, useOutline, ScrollSpy } from "./outline.js"

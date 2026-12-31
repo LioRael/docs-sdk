@@ -46,7 +46,7 @@ test("outline actions copy the current Markdown through soft navigation", async 
   const actions = region.locator("[data-docs-page-actions]")
   await expect(actions).toBeVisible()
   await expect(region.getByRole("link", { name: "Open as Markdown" })).toBeVisible()
-  const copy = actions.locator("button")
+  const copy = actions.locator("[data-docs-copy-page] button")
   await expect(copy).toHaveCSS("border-radius", "10px")
   await expect(copy).toHaveCSS("border-width", "0px")
   await copy.hover()
@@ -84,6 +84,48 @@ test("outline actions copy the current Markdown through soft navigation", async 
   await checkClipboard("next")
 })
 
+test("Share copies the public route, recovers after failure and restores focus", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let denied = true
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async writeText(value: string) {
+          if (denied) {
+            denied = false
+            throw new Error("Denied")
+          }
+          document.body.dataset.copied = value
+        },
+      },
+    })
+  })
+  await open(page, "/guide/start/?preview=secret#draft")
+  const share = page.getByRole("button", { name: "Share", exact: true })
+  await share.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Share" })
+  await expect(dialog).toContainText("https://docs.example.test/guide/start/")
+  const copy = dialog.getByRole("button", { name: "Copy link" })
+  await expect(copy).toBeFocused()
+  await copy.press("Enter")
+  const retry = dialog.getByRole("button", { name: "Copy failed" })
+  await retry.click()
+  await expect(dialog.getByRole("button", { name: "Copied" })).toBeVisible()
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-copied",
+    "https://docs.example.test/guide/start/",
+  )
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(share).toBeFocused()
+  await page.getByRole("link", { name: "the next step" }).click()
+  await expect(page).toHaveURL(/\/guide\/next\/$/)
+  await share.click()
+  await expect(dialog).toContainText("https://docs.example.test/guide/next/")
+  await dialog.getByRole("button", { name: "Close" }).click()
+  await expect(dialog).toBeHidden()
+})
 test("related link buttons do not inherit prose underlines", async ({ page }) => {
   await open(page, "/guide/start/")
   const button = page.getByRole("link", { name: "Project website" })
@@ -100,6 +142,7 @@ test("without scripts the assistant link stays and Copy page, which needs one, i
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()
   await open(page, "/guide/start/")
+  await expect(page.locator("[data-docs-share-page]:visible")).toHaveCount(0)
   await expect(page.locator("[data-docs-copy-page]:visible")).toHaveCount(0)
   await expect(page.getByRole("link", { name: "Open in Claude" })).toBeVisible()
   await context.close()

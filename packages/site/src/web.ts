@@ -359,7 +359,7 @@ async function buildWeb(
         twoslash: "data-docs-twoslash",
         askAi: "data-docs-ask-ai",
         banner: "data-docs-banner-dismiss",
-        pageCopy: "data-docs-copy-page",
+        pageCopy: /data-docs-(?:copy|share)-page/,
         codeCopy: "<pre",
       } as const
       for (const [key, marker] of Object.entries(markers))

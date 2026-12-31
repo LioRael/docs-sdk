@@ -161,7 +161,7 @@ async function mountPage(initial = false, refresh = false) {
   mountWidget("pre[data-docs-twoslash] [data-docs-type]", features.twoslash)
   mountWidget("[data-docs-ask-ai]", features.askAi)
   mountWidget("[data-docs-banner-dismiss]", features.banner)
-  if (features.pageCopy && query("[data-docs-copy-page]"))
+  if (features.pageCopy && query("[data-docs-copy-page], [data-docs-share-page]"))
     enhance(features.pageCopy(), ({ mount }) => mount(signal, copied("markdown")))
   if (features.codeCopy && query(".prose pre"))
     enhance(features.codeCopy(), ({ mount }) => mount(signal, undefined, copied("code")))

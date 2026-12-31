@@ -6,6 +6,7 @@ import {
   type PageActionsOptions,
 } from "@docs-sdk-dev/web/page-actions"
 import type { ReactDocsTheme, ThemeRegionProps } from "./theme.js"
+import { SharePageButton } from "./share-page.js"
 import { CopyPageButton } from "./plugin-clients.js"
 
 export type { PageActionsOptions } from "@docs-sdk-dev/web/page-actions"
@@ -46,6 +47,7 @@ export function PageActions({
   const markdown = (options.markdown ?? defaultMarkdown)(document.route)
   const actions = pageActions({
     markdown,
+    pageUrl: root && root + document.route,
     absoluteMarkdown: root && markdown ? root + markdown : undefined,
     edit: options.edit?.(document.route),
     targets: options.targets,
@@ -63,6 +65,17 @@ export function PageActions({
       "data-docs-markdown": markdown,
     },
     ...actions.map((action) => {
+      if (action.kind === "share")
+        return createElement(SharePageButton, {
+          key: action.id,
+          url: action.url,
+          className: actionClass,
+          label: labels.sharePage,
+          copyLink: labels.copyLink,
+          close: labels.closeDocument,
+          copied: labels.copied,
+          failed: labels.copyFailed,
+        })
       if (action.kind === "copy")
         return createElement(CopyPageButton, {
           key: action.id,

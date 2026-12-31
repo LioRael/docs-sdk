@@ -157,7 +157,8 @@ test("Solid and React compose the same opt-in actions in an arbitrary region", a
     document: await compileInstall(),
     locale: "en",
     options: {
-      targets: ["markdown", "edit", "back-to-top"] as const,
+      url: "https://example.test/docs/",
+      targets: ["markdown", "edit", "back-to-top", "share"] as const,
       markdown: (route: string) => "/read" + route,
       edit: (route: string) => "https://example.test/edit" + route,
     },
@@ -169,6 +170,7 @@ test("Solid and React compose the same opt-in actions in an arbitrary region", a
     assert.match(html, /href="\/read\/help\/install\/"/)
     assert.match(html, /href="https:\/\/example\.test\/edit\/help\/install\/"/)
     assert.match(html, /href="#"/)
+    assert.ok(html.includes('data-docs-share-page="https://example.test/docs/help/install/"'))
   }
   assert.doesNotMatch(
     renderToString(() => SolidActions({ ...actionProps, visibility: "protected" })),

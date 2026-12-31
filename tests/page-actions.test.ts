@@ -39,3 +39,19 @@ test("assistants need an absolute URL, private pages offer nothing, and the them
     ["claude"],
   )
 })
+
+test("Share needs a public page and omits credentials, queries and fragments", () => {
+  const options = { markdown: "/m.md", targets: ["share"] as const }
+  for (const pageUrl of [
+    undefined,
+    "/a/",
+    "data:text/html,hello",
+    "https://user:password@example.org/",
+  ])
+    assert.deepEqual(pageActions({ ...options, pageUrl }), [])
+  const pageUrl = "https://example.org/docs/zh-CN/a/?draft=1#private"
+  assert.deepEqual(pageActions({ targets: ["share"], pageUrl }), [])
+  assert.deepEqual(pageActions({ ...options, pageUrl }), [
+    { kind: "share", id: "share", url: "https://example.org/docs/zh-CN/a/" },
+  ])
+})

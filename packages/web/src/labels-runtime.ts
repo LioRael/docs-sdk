@@ -75,6 +75,8 @@ export const englishLabels = {
   documentationSections: "Documentation sections",
   breadcrumb: "Breadcrumb",
   readAsMarkdown: "Read as Markdown ↗",
+  sharePage: "Share",
+  copyLink: "Copy link",
   openAsMarkdown: "Open as Markdown",
   exampleVerified: "Verified",
   exampleVerificationFailed: "Verification failed",
